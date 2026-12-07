@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Lock,
   Unlock,
-  Sparkles,
   AlertCircle,
   Check,
   X,
@@ -322,17 +321,16 @@ export default function MallaCurricular() {
     <div className="space-y-4 sm:space-y-5">
 
       {/* Banner Principal de Métricas Resumen (Compacto) */}
-      <div className="rounded-2xl liquid-glass-card glare-hover p-3.5 sm:p-4 md:p-5 space-y-3 sm:space-y-4 transition-all">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center space-x-1.5 px-2 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-500 dark:text-blue-400 text-[10px] sm:text-xs font-bold">
-                <Sparkles className="w-3 h-3" />
-                <span>{nombreCarrera}</span>
-              </div>
-            </div>
+      <div className={`rounded-2xl border p-3.5 sm:p-4 space-y-3 transition-colors ${
+        tema === 'dark' ? 'bg-[#121722] border-white/[0.08]' : 'bg-white border-slate-200'
+      }`}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="space-y-0.5">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 block">
+              {nombreCarrera}
+            </span>
             <h1 className={`text-base sm:text-xl font-extrabold tracking-tight ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>
-              Avance Curricular por Ciclos
+              Malla Curricular por Ciclos
             </h1>
           </div>
 
@@ -500,8 +498,8 @@ export default function MallaCurricular() {
                 : "bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100"
             }`}
           >
-            <Sparkles className="w-3 h-3 text-purple-400" />
-            <span>⚡ Electivos</span>
+            <Zap className="w-3 h-3 text-amber-500" />
+            <span>Electivos</span>
           </button>
 
           <button

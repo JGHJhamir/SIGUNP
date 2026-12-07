@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useTema } from "../../contexto/ContextoTema";
 import {
-  Sparkles,
   Plus,
   Trash2,
   Calendar,
@@ -339,41 +338,42 @@ export default function SimuladorSemestres() {
     <div className="space-y-6">
       
       {/* Header Banner */}
-      <div className="rounded-2xl liquid-glass-card glare-hover p-4 sm:p-6 md:p-8 space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className={`rounded-2xl border p-4 sm:p-5 ${
+        tema === 'dark' ? 'bg-[#121722] border-white/[0.08]' : 'bg-white border-slate-200'
+      }`}>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center space-x-2 px-2.5 py-0.5 rounded bg-purple-500/10 border border-purple-500/20 text-purple-500 dark:text-purple-400 text-xs font-bold">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>SIMULADOR DE CICLOS FUTUROS</span>
-              </div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                Planificación de Semestres
+              </span>
               {estadoNube === "sincronizado" && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-[11px] font-bold">
-                  <CheckCircle2 className="w-3 h-3" /> Sincronizado en la nube
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[10px] font-semibold">
+                  <CheckCircle2 className="w-3 h-3" /> Sincronizado
                 </span>
               )}
               {estadoNube === "guardando" && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[11px] font-bold">
-                  <Cloud className="w-3 h-3 animate-pulse" /> Guardando...
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/10 border border-blue-500/20 text-blue-500 text-[10px] font-semibold">
+                  <Cloud className="w-3 h-3" /> Guardando...
                 </span>
               )}
             </div>
-            <h1 className={`text-xl sm:text-2xl md:text-3xl font-black tracking-tight ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>
-              Planificación de Semestres
+            <h1 className={`text-lg sm:text-2xl font-extrabold tracking-tight ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+              Simulador de Ciclos Futuros
             </h1>
             <p className={`text-xs ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} max-w-lg`}>
-              Organiza de forma prospectiva tus asignaturas pendientes respetando prerrequisitos y límites de créditos.
+              Organiza tus asignaturas pendientes respetando prerrequisitos y límites de créditos.
             </p>
           </div>
 
           <Link
             to="/estudiante/malla"
-            className={`px-3.5 py-2 ${
-              tema === 'dark' ? 'bg-slate-800/80 border-slate-700 text-slate-200 hover:bg-slate-700' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm'
-            } text-xs font-bold rounded-xl border transition-all flex items-center space-x-2 shrink-0 cursor-pointer liquid-btn`}
+            className={`px-3 py-2 ${
+              tema === 'dark' ? 'bg-[#161c29] border-white/10 text-slate-200 hover:bg-slate-800' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+            } text-xs font-semibold rounded-xl border transition-colors flex items-center space-x-1.5 shrink-0 cursor-pointer`}
           >
             <span>Volver a Malla</span>
-            <ChevronRight className="w-4 h-4 text-purple-500" />
+            <ChevronRight className="w-4 h-4 text-blue-500" />
           </Link>
         </div>
       </div>

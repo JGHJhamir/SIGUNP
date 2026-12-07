@@ -268,26 +268,26 @@ export default function PerfilEstudiante() {
     <div className="space-y-6">
       
       {/* Encabezado del Perfil */}
-      <div className="p-4 sm:p-6 md:p-8 rounded-3xl liquid-glass-card relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6 shadow-2xl animate-scale-in glare-hover">
-        <div className="flex flex-col sm:flex-row items-center space-y-3 sm:space-y-0 sm:space-x-5 text-center sm:text-left z-10 w-full md:w-auto">
+      <div className={`p-4 sm:p-5 rounded-2xl border flex flex-col md:flex-row items-center justify-between gap-4 ${
+        tema === 'dark' ? 'bg-[#121722] border-white/[0.08]' : 'bg-white border-slate-200'
+      }`}>
+        <div className="flex flex-col sm:flex-row items-center space-y-2.5 sm:space-y-0 sm:space-x-4 text-center sm:text-left w-full md:w-auto">
           <div className="relative shrink-0">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 rounded-full bg-gradient-to-tr from-blue-600 via-sky-400 to-purple-600 p-1 shadow-2xl flex items-center justify-center hover-pop">
-              <div className="w-full h-full rounded-full bg-slate-950 flex items-center justify-center font-black text-xl sm:text-2xl text-white">
-                {nombres.charAt(0)}{apellidos.charAt(0)}
-              </div>
+            <div className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border flex items-center justify-center font-extrabold text-lg sm:text-xl ${
+              tema === 'dark' ? 'bg-[#1a2234] border-white/10 text-blue-400' : 'bg-blue-50 border-blue-200 text-blue-700'
+            }`}>
+              {nombres.charAt(0)}{apellidos.charAt(0)}
             </div>
-            <span className="absolute bottom-0 right-0 w-4 h-4 sm:w-5 sm:h-5 bg-emerald-500 border-2 border-slate-950 rounded-full animate-pulse-subtle"></span>
           </div>
 
           <div className="min-w-0">
-            <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-500 dark:text-blue-400 text-[10px] sm:text-[11px] font-extrabold mb-1 shadow-sm max-w-full truncate">
-              <GraduationCap className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{escuela || "Ingeniería Informática"}</span>
-            </div>
-            <h1 className={`text-xl sm:text-2xl md:text-3xl font-black ${tema === 'dark' ? 'text-white' : 'text-slate-900'} tracking-tight leading-tight`}>
+            <p className={`text-[11px] font-semibold ${tema === 'dark' ? 'text-blue-400' : 'text-blue-700'} truncate`}>
+              {escuela || "Ingeniería Informática"}
+            </p>
+            <h1 className={`text-lg sm:text-2xl font-extrabold ${tema === 'dark' ? 'text-white' : 'text-slate-900'} tracking-tight leading-tight`}>
               {nombres} {apellidos}
             </h1>
-            <p className={`text-[11px] sm:text-xs ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} font-semibold mt-0.5`}>
+            <p className={`text-xs ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} mt-0.5`}>
               {facultad || "Facultad de Ingeniería Industrial"} · UNP
             </p>
           </div>

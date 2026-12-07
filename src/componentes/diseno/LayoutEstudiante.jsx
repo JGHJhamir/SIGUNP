@@ -74,32 +74,20 @@ export default function LayoutEstudiante() {
   const itemActivo = menuItems.find((item) => item.ruta === localizacion.pathname) || menuItems[0];
 
   return (
-    <div className={`min-h-screen ${tema === 'dark' ? 'bg-[#060911] text-slate-100' : 'bg-slate-50 text-slate-900'} flex flex-col md:flex-row font-sans selection:bg-blue-600 selection:text-white relative overflow-hidden transition-colors duration-200`}>
-      
-      {/* Background Glowing Ambient Orbs for Liquid Glass Refraction */}
-      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-        <div className="absolute -top-20 -left-20 w-[550px] h-[550px] rounded-full bg-blue-600/15 dark:bg-blue-500/10 blur-[120px] animate-float-orb-1"></div>
-        <div className="absolute -bottom-20 -right-10 w-[650px] h-[650px] rounded-full bg-indigo-600/15 dark:bg-indigo-500/12 blur-[140px] animate-float-orb-2"></div>
-        <div className="absolute top-[35%] right-[25%] w-[450px] h-[450px] rounded-full bg-sky-500/10 dark:bg-purple-500/10 blur-[130px] animate-pulse-subtle"></div>
-      </div>
-      
+    <div className={`min-h-[100dvh] ${tema === 'dark' ? 'bg-[#0b0e14] text-slate-100' : 'bg-[#f5f6f8] text-slate-900'} flex flex-col md:flex-row font-sans selection:bg-blue-600 selection:text-white relative transition-colors duration-200`}>
+
       {/* Sidebar Lateral para Desktop */}
-      <aside className="hidden md:flex md:w-72 liquid-glass border-r border-white/10 dark:border-white/10 border-slate-200/80 flex-col shrink-0 relative z-30 transition-colors duration-200">
+      <aside className={`hidden md:flex md:w-64 border-r ${tema === 'dark' ? 'bg-[#101520] border-white/[0.08]' : 'bg-white border-slate-200'} flex-col shrink-0 sticky top-0 h-screen z-30 transition-colors duration-200`}>
         
         {/* Header del Sidebar */}
-        <div className={`p-5 border-b ${tema === 'dark' ? 'border-white/10' : 'border-slate-200/80'} space-y-4`}>
+        <div className={`p-4 border-b ${tema === 'dark' ? 'border-white/[0.08]' : 'border-slate-200'} space-y-3`}>
           <div className="flex items-center space-x-3">
-            <div className={`w-10 h-10 rounded-xl ${tema === 'dark' ? 'bg-slate-950 border-blue-500/40' : 'bg-white border-blue-500/30'} p-0.5 border flex items-center justify-center shadow-lg shrink-0 overflow-hidden hover-pop`}>
+            <div className={`w-9 h-9 rounded-lg ${tema === 'dark' ? 'bg-[#0b0e14] border-white/10' : 'bg-slate-50 border-slate-200'} p-0.5 border flex items-center justify-center shrink-0 overflow-hidden`}>
               <img src="/sigunp-logo.png" alt="SIGUNP Logo" style={{ clipPath: 'circle(49% at 50% 50%)' }} className="w-full h-full object-cover rounded-full" />
             </div>
             <div>
-              <div className="flex items-center space-x-2">
-                <h2 className={`text-base font-black tracking-tight ${tema === 'dark' ? 'text-white' : 'text-slate-900'} leading-none`}>SIGUNP</h2>
-                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-blue-500/15 text-blue-500 dark:text-blue-400 border border-blue-500/25 shadow-sm">
-                  v2.0 PRO
-                </span>
-              </div>
-              <p className={`text-[11px] ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} font-medium mt-0.5`}>Gestión Académica UNP</p>
+              <h2 className={`text-sm font-extrabold tracking-tight ${tema === 'dark' ? 'text-white' : 'text-slate-900'} leading-none`}>SIGUNP</h2>
+              <p className={`text-[11px] ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} font-medium mt-0.5`}>Portal Académico UNP</p>
             </div>
           </div>
 
@@ -107,33 +95,32 @@ export default function LayoutEstudiante() {
           <Link
             to="/estudiante/perfil"
             title="Editar Mi Perfil y Cambiar Contraseña"
-            className={`p-3 rounded-2xl ${
-              tema === 'dark' ? 'bg-[#0a1020]/75 border-white/10 hover:border-blue-500/50' : 'bg-white/80 border-slate-200/90 hover:border-blue-500/50'
-            } border flex items-center justify-between transition-all duration-300 group cursor-pointer liquid-btn glare-hover shadow-sm`}
+            className={`p-2.5 rounded-xl ${
+              tema === 'dark' ? 'bg-[#161c29] border-white/[0.08] hover:border-white/20' : 'bg-slate-50 border-slate-200 hover:border-slate-300'
+            } border flex items-center justify-between transition-colors group cursor-pointer`}
           >
-            <div className="flex items-center space-x-3 overflow-hidden">
-              <div className={`w-8.5 h-8.5 rounded-xl ${tema === 'dark' ? 'bg-slate-800/90 text-slate-200' : 'bg-slate-100 text-slate-800'} border border-slate-700/50 flex items-center justify-center font-bold text-xs shrink-0 shadow-sm`}>
-                {userRole === "Administrador" ? <ShieldAlert className="w-4 h-4 text-amber-500" /> : <UserCheck className="w-4 h-4 text-blue-500" />}
+            <div className="flex items-center space-x-2.5 overflow-hidden">
+              <div className={`w-8 h-8 rounded-lg ${tema === 'dark' ? 'bg-slate-800 text-slate-200' : 'bg-white text-slate-700 border border-slate-200'} flex items-center justify-center font-bold text-xs shrink-0`}>
+                {userRole === "Administrador" ? <ShieldAlert className="w-4 h-4 text-amber-500" /> : <UserCheck className="w-4 h-4 text-blue-600 dark:text-blue-400" />}
               </div>
               <div className="truncate">
-                <div className={`text-xs font-bold ${tema === 'dark' ? 'text-slate-100' : 'text-slate-800'} truncate group-hover:text-blue-500 transition-colors`}>
+                <div className={`text-xs font-bold truncate ${tema === 'dark' ? 'text-slate-100' : 'text-slate-900'}`}>
                   {localStorage.getItem("nombreEstudiante") ? localStorage.getItem("nombreEstudiante").split(" ")[0] : "Estudiante"}
                 </div>
-                <div className={`text-[10px] font-medium ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} truncate flex items-center space-x-1.5 mt-0.5`}>
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse-subtle"></span>
-                  <span>Mi Perfil (Editar)</span>
+                <div className={`text-[10px] font-medium ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} truncate`}>
+                  Mi Perfil
                 </div>
               </div>
             </div>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-500 group-hover:translate-x-0.5 transition-all" />
+            <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-500 transition-colors" />
           </Link>
         </div>
 
         {/* Links de Navegación Lateral */}
-        <nav className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto">
-          <div className={`px-3 mb-2 text-[10px] font-black ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} uppercase tracking-wider flex items-center space-x-1.5`}>
-            <Compass className="w-3 h-3 text-blue-500" />
-            <span>Módulos Académicos</span>
+        <nav className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
+          <div className={`px-2.5 mb-1.5 text-[10px] font-bold ${tema === 'dark' ? 'text-slate-500' : 'text-slate-400'} uppercase tracking-wider flex items-center space-x-1.5`}>
+            <Compass className="w-3 h-3" />
+            <span>Navegación</span>
           </div>
 
           {menuItems.map((item) => {
@@ -142,58 +129,55 @@ export default function LayoutEstudiante() {
               <Link
                 key={item.ruta}
                 to={item.ruta}
-                className={`group flex items-center justify-between px-4 py-3 rounded-2xl text-xs font-semibold transition-all duration-300 cursor-pointer hover-expand-item ${
+                className={`group flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                   estaActivo
-                    ? "liquid-btn-primary text-white font-black shadow-xl shadow-blue-500/30 scale-[1.03] border-blue-400/50"
+                    ? tema === 'dark'
+                      ? "bg-blue-600/15 text-blue-400 border border-blue-500/25 font-bold"
+                      : "bg-blue-50 text-blue-700 border border-blue-200 font-bold"
                     : tema === 'dark'
-                    ? "text-slate-300 hover:bg-white/10 hover:text-white hover:border-white/15 border border-transparent shadow-sm"
-                    : "text-slate-700 hover:bg-white/90 hover:text-slate-900 hover:border-slate-300 border border-transparent shadow-sm"
+                    ? "text-slate-300 hover:bg-white/[0.05] hover:text-white border border-transparent"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-transparent"
                 }`}
               >
-                <div className="flex items-center space-x-3.5">
-                  <span className={`${estaActivo ? "text-white scale-110" : "text-slate-400 group-hover:text-blue-500 group-hover:scale-125"} transition-all duration-300`}>
+                <div className="flex items-center space-x-3">
+                  <span className={estaActivo ? "text-blue-600 dark:text-blue-400" : "text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200"}>
                     {item.icono}
                   </span>
-                  <span className="tracking-tight">{item.etiqueta}</span>
+                  <span>{item.etiqueta}</span>
                 </div>
-
-                <ChevronRight className={`w-3.5 h-3.5 transition-all duration-300 ${
-                  estaActivo
-                    ? "text-white opacity-100 translate-x-0.5"
-                    : "text-slate-400 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 group-hover:text-blue-500"
-                }`} />
               </Link>
             );
           })}
         </nav>
 
         {/* Footer Sidebar */}
-        <div className={`p-4 border-t ${tema === 'dark' ? 'border-white/10 bg-[#070b16]/75' : 'border-slate-200 bg-slate-50/80'} space-y-2`}>
+        <div className={`p-3 border-t ${tema === 'dark' ? 'border-white/[0.08]' : 'border-slate-200'} space-y-1.5`}>
           <button
             type="button"
             onClick={alternarTema}
-            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer liquid-btn ${
+            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer border ${
               tema === 'dark'
-                ? "bg-slate-800/70 text-slate-200 hover:bg-slate-800 border border-white/10"
-                : "bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 shadow-sm"
+                ? "bg-[#161c29] text-slate-200 hover:bg-slate-800 border-white/[0.08]"
+                : "bg-slate-50 text-slate-700 hover:bg-slate-100 border-slate-200"
             }`}
           >
-            <div className="flex items-center space-x-2.5">
-              {tema === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-indigo-600" />}
+            <div className="flex items-center space-x-2">
+              {tema === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-slate-600" />}
               <span>{tema === 'dark' ? "Modo Claro" : "Modo Oscuro"}</span>
             </div>
-            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-500 dark:text-blue-400 border border-blue-500/20">
-              {tema === 'dark' ? "Oscuro" : "Claro"}
-            </span>
           </button>
 
           {userRole === "Administrador" && (
             <button
               type="button"
               onClick={() => navegar("/admin/inicio")}
-              className="w-full flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-purple-400 bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 transition-all cursor-pointer liquid-btn shadow-sm"
+              className={`w-full flex items-center space-x-2 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer border ${
+                tema === 'dark'
+                  ? "text-slate-200 bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08]"
+                  : "text-slate-700 bg-slate-50 hover:bg-slate-100 border-slate-200"
+              }`}
             >
-              <ShieldAlert className="w-3.5 h-3.5 shrink-0 text-purple-400" />
+              <ShieldAlert className="w-3.5 h-3.5 shrink-0 text-amber-500" />
               <span>Panel Administrador</span>
             </button>
           )}
@@ -201,9 +185,9 @@ export default function LayoutEstudiante() {
           <button
             type="button"
             onClick={manejarReconfigurar}
-            className={`w-full flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium ${
-              tema === 'dark' ? 'text-slate-400 hover:bg-slate-800/60 hover:text-amber-400' : 'text-slate-600 hover:bg-slate-100 hover:text-amber-600'
-            } transition-all cursor-pointer liquid-btn`}
+            className={`w-full flex items-center space-x-2 px-3 py-2 rounded-xl text-xs font-medium ${
+              tema === 'dark' ? 'text-slate-400 hover:bg-white/[0.05] hover:text-slate-200' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            } transition-colors cursor-pointer`}
           >
             <RotateCcw className="w-3.5 h-3.5 shrink-0 text-amber-500" />
             <span>Reconfigurar Malla</span>
@@ -212,174 +196,158 @@ export default function LayoutEstudiante() {
           <button
             type="button"
             onClick={manejarCerrarSesion}
-            className="w-full flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium text-rose-500 hover:bg-rose-500/15 transition-all cursor-pointer liquid-btn"
+            className="w-full flex items-center space-x-2 px-3 py-2 rounded-xl text-xs font-medium text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
           >
-            <LogOut className="w-3.5 h-3.5 shrink-0 text-rose-500" />
+            <LogOut className="w-3.5 h-3.5 shrink-0" />
             <span>Cerrar Sesión</span>
           </button>
         </div>
       </aside>
 
-      {/* Header en Móvil - Liquid Glass Estilo iPhone */}
-      <header className={`md:hidden w-full iphone-glass-header px-3.5 py-2 flex items-center justify-between sticky top-0 z-50 transition-colors`}>
-        <div className="flex items-center space-x-2.5 min-w-0">
-          <div className={`w-8 h-8 rounded-xl ${tema === 'dark' ? 'bg-slate-950 border-blue-500/40' : 'bg-white border-blue-500/30'} p-0.5 border flex items-center justify-center shadow-md shrink-0 overflow-hidden hover-pop`}>
+      {/* Header Móvil con Zona Segura iPhone (debajo de Dynamic Island / Face ID) */}
+      <header className="md:hidden w-full iphone-glass-header safe-header flex items-center justify-between sticky top-0 z-40 transition-colors">
+        {/* Esquina Izquierda: Identidad y Sección */}
+        <div className="flex items-center space-x-2 min-w-0">
+          <div className={`w-7 h-7 rounded-lg ${tema === 'dark' ? 'bg-[#121722] border-white/10' : 'bg-white border-slate-200'} p-0.5 border flex items-center justify-center shrink-0 overflow-hidden`}>
             <img src="/sigunp-logo.png" alt="SIGUNP" style={{ clipPath: 'circle(49% at 50% 50%)' }} className="w-full h-full object-cover rounded-full" />
           </div>
-          <div className="min-w-0">
-            <div className="flex items-center space-x-1.5">
-              <span className={`text-xs font-black ${tema === 'dark' ? 'text-white' : 'text-slate-900'} tracking-tight leading-none truncate`}>SIGUNP</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse-subtle shrink-0"></span>
-            </div>
-            <span className="text-[9.5px] text-blue-500 dark:text-blue-400 font-extrabold block mt-0.5 tracking-wide truncate">{itemActivo.etiqueta}</span>
+          <div className="min-w-0 leading-tight">
+            <span className={`text-xs font-extrabold ${tema === 'dark' ? 'text-white' : 'text-slate-900'} block truncate`}>
+              {itemActivo.etiqueta}
+            </span>
+            <span className={`text-[10px] ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} font-medium block truncate`}>
+              SIGUNP · UNP
+            </span>
           </div>
         </div>
 
-        <div className="flex items-center space-x-1 shrink-0">
-          <Link
-            to="/estudiante/perfil"
-            title="Mi Perfil"
-            className="p-1.5 rounded-xl text-blue-500 bg-blue-500/10 hover:bg-blue-500/20 active:scale-90 border border-blue-500/20 transition-all cursor-pointer hover-pop"
-          >
-            <User className="w-3.5 h-3.5" />
-          </Link>
-
-          <button
-            type="button"
-            onClick={alternarTema}
-            className={`p-1.5 rounded-xl border transition-all cursor-pointer hover-pop active:scale-90 ${
-              tema === 'dark' ? "bg-slate-800/80 border-white/10 text-amber-400 shadow-sm" : "bg-white border-slate-200 text-indigo-600 shadow-sm"
-            }`}
-            title="Alternar Modo Claro / Oscuro"
-          >
-            {tema === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-          </button>
-
+        {/* Esquina Derecha: Controles táctiles amplios debajo del área de Face ID */}
+        <div className="flex items-center space-x-1.5 shrink-0">
           <button
             type="button"
             onClick={manejarReconfigurar}
             title="Reconfigurar Malla"
-            className="p-1.5 rounded-xl text-amber-500 bg-amber-500/10 hover:bg-amber-500/20 active:scale-90 border border-amber-500/20 transition-all cursor-pointer hover-pop"
+            aria-label="Reconfigurar Malla"
+            className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
+              tema === 'dark'
+                ? 'bg-[#161c29] border-white/10 text-amber-400 active:bg-slate-800'
+                : 'bg-slate-50 border-slate-200 text-amber-600 active:bg-slate-100'
+            }`}
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-4 h-4" />
           </button>
-          
+
+          <button
+            type="button"
+            onClick={alternarTema}
+            aria-label={tema === 'dark' ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+            title={tema === 'dark' ? "Modo Claro" : "Modo Oscuro"}
+            className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
+              tema === 'dark'
+                ? "bg-[#161c29] border-white/10 text-amber-400 active:bg-slate-800"
+                : "bg-slate-50 border-slate-200 text-slate-700 active:bg-slate-100"
+            }`}
+          >
+            {tema === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+
           <button
             type="button"
             onClick={manejarCerrarSesion}
             title="Cerrar Sesión"
-            className="p-1.5 rounded-xl text-rose-500 bg-rose-500/10 hover:bg-rose-500/20 active:scale-90 border border-rose-500/20 transition-all cursor-pointer hover-pop"
+            aria-label="Cerrar Sesión"
+            className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
+              tema === 'dark'
+                ? 'bg-[#161c29] border-white/10 text-rose-400 active:bg-rose-500/20'
+                : 'bg-slate-50 border-slate-200 text-rose-600 active:bg-rose-50'
+            }`}
           >
-            <LogOut className="w-3.5 h-3.5" />
+            <LogOut className="w-4 h-4" />
           </button>
         </div>
       </header>
 
       {/* Contenido Principal */}
-      <main className={`flex-1 flex flex-col min-w-0 pb-24 md:pb-0 overflow-y-auto ${tema === 'dark' ? 'bg-transparent' : 'bg-transparent'} relative z-10 transition-colors`}>
+      <main className="flex-1 flex flex-col min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:pb-0 relative z-10 transition-colors">
         {/* Top App Bar Header Desktop */}
-        <header className="hidden md:flex items-center justify-between px-8 py-3.5 liquid-glass border-b sticky top-0 z-20 transition-colors">
+        <header className={`hidden md:flex items-center justify-between px-6 py-3 border-b sticky top-0 z-20 transition-colors ${
+          tema === 'dark' ? 'bg-[#0b0e14]/90 border-white/[0.08] backdrop-blur-md' : 'bg-white/90 border-slate-200 backdrop-blur-md'
+        }`}>
           <div className="flex items-center space-x-2 text-xs">
-            <span className={`${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} font-medium`}>Estudiante</span>
+            <span className={tema === 'dark' ? 'text-slate-400 font-medium' : 'text-slate-500 font-medium'}>Estudiante</span>
             <span className={tema === 'dark' ? 'text-slate-700' : 'text-slate-300'}>/</span>
-            <span className={`font-bold ${tema === 'dark' ? 'text-white' : 'text-slate-900'} flex items-center space-x-2`}>
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse-subtle"></span>
-              <span>{itemActivo.etiqueta}</span>
+            <span className={`font-bold ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+              {itemActivo.etiqueta}
             </span>
           </div>
 
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-2.5">
             <Link
               to="/estudiante/perfil"
-              title="Ver y Editar Mi Perfil"
-              className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer hover-pop ${
-                tema === 'dark' ? 'bg-slate-800/60 border-white/10 text-slate-200 hover:bg-slate-800 hover:border-blue-500/40' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100 shadow-sm hover:border-blue-500/40'
+              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                tema === 'dark' ? 'bg-[#121722] border-white/10 text-slate-200 hover:bg-slate-800' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
               }`}
             >
-              <User className="w-3.5 h-3.5 text-blue-500" />
+              <User className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
               <span>Mi Perfil</span>
             </Link>
 
             <button
               type="button"
               onClick={alternarTema}
-              className={`px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center space-x-2 hover-pop ${
+              className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer flex items-center space-x-1.5 ${
                 tema === 'dark'
-                  ? "bg-slate-800/60 border-white/10 text-amber-300 hover:bg-slate-800"
-                  : "bg-white border-slate-200 text-amber-600 hover:bg-slate-100 shadow-sm"
+                  ? "bg-[#121722] border-white/10 text-slate-200 hover:bg-slate-800"
+                  : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
               }`}
             >
               {tema === 'dark' ? (
                 <>
                   <Sun className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Modo Claro</span>
+                  <span>Claro</span>
                 </>
               ) : (
                 <>
-                  <Moon className="w-3.5 h-3.5 text-indigo-600" />
-                  <span>Modo Oscuro</span>
+                  <Moon className="w-3.5 h-3.5 text-slate-600" />
+                  <span>Oscuro</span>
                 </>
               )}
             </button>
-
-            <div className="px-3.5 py-1.5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-500 dark:text-blue-400 text-xs font-bold flex items-center space-x-1.5 shadow-sm">
-              <span>Universidad Nacional de Piura</span>
-            </div>
           </div>
         </header>
 
-        <div className="p-3 sm:p-5 md:p-8 max-w-7xl w-full mx-auto animate-fadeIn">
+        <div className="p-3 sm:p-5 md:p-6 max-w-7xl w-full mx-auto animate-fadeIn">
           <Outlet />
         </div>
       </main>
 
-      {/* Floating Bottom Dock Móvil - Liquid Glass Estilo iPhone / iOS 18 (WhatsApp Floating Pill) */}
-      <nav className="md:hidden fixed bottom-2 left-2 right-2 iphone-glass-dock rounded-[26px] p-1.5 z-50 flex flex-col items-center justify-between shadow-2xl transition-all">
-        <div className="w-full flex items-center justify-around space-x-0.5">
+      {/* Barra de Navegación Inferior Nativa iOS (Edge-to-Edge con Safe Area) */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 iphone-glass-dock safe-dock pt-1.5 z-50">
+        <div className="w-full flex items-center justify-around gap-1">
           {menuItems.map((item) => {
             const estaActivo = localizacion.pathname === item.ruta;
-            const esPerfil = item.ruta === "/estudiante/perfil";
-
             return (
               <Link
                 key={item.ruta}
                 to={item.ruta}
-                className={`flex flex-col items-center justify-center py-1.5 px-0.5 rounded-[18px] iphone-tab-item flex-1 min-w-0 transition-all duration-300 relative ${
+                className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-xl iphone-tab-item flex-1 min-w-0 ${
                   estaActivo
-                    ? "iphone-active-pill font-extrabold text-white scale-[1.02]"
+                    ? "iphone-active-pill font-bold"
                     : tema === 'dark'
-                    ? "text-slate-400 hover:text-slate-100"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "text-slate-400"
+                    : "text-slate-500"
                 }`}
               >
-                {/* Badge para el elemento activo */}
-                {estaActivo && !esPerfil && (
-                  <span className="absolute top-1 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse-subtle shadow-sm"></span>
-                )}
-
-                {/* Avatar para pestaña Perfil */}
-                {esPerfil ? (
-                  <div className="relative shrink-0 mb-0.5">
-                    <div className={`w-5.5 h-5.5 rounded-full ${estaActivo ? 'ring-2 ring-blue-400' : 'border border-slate-500/40'} bg-slate-800 flex items-center justify-center text-[9px] font-black text-white overflow-hidden`}>
-                      {localStorage.getItem("nombreEstudiante") ? localStorage.getItem("nombreEstudiante").charAt(0) : "E"}
-                    </div>
-                    <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 border border-slate-900"></span>
-                  </div>
-                ) : (
-                  <div className={`shrink-0 transition-transform duration-300 ${estaActivo ? "scale-110 text-white" : "scale-100 opacity-80"}`}>
-                    {React.cloneElement(item.icono, { className: "w-4.5 h-4.5" })}
-                  </div>
-                )}
-
-                <span className={`text-[9.5px] font-bold tracking-tight truncate w-full text-center mt-0.5 ${estaActivo ? "text-white font-black" : ""}`}>
+                <div className="shrink-0">
+                  {React.cloneElement(item.icono, { className: "w-4.5 h-4.5" })}
+                </div>
+                <span className="text-[10px] font-semibold tracking-tight truncate w-full text-center mt-0.5">
                   {item.etiquetaCorta}
                 </span>
               </Link>
             );
           })}
         </div>
-        {/* iPhone Home Bar Line */}
-        <div className="iphone-home-bar" />
       </nav>
 
     </div>

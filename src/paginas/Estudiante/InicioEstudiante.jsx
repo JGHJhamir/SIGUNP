@@ -6,7 +6,6 @@ import {
   BookOpen,
   Calendar,
   Layers,
-  Sparkles,
   Info,
   ChevronRight,
   GraduationCap,
@@ -188,98 +187,74 @@ export default function InicioEstudiante() {
     : "Estudiante";
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-3 sm:space-y-4">
 
-      {/* Hero Banner Principal */}
-      <div className="relative overflow-hidden rounded-2xl liquid-glass-card glare-hover p-4 sm:p-6 md:p-8 transition-all">
-        {/* Glow de fondo decorativo */}
-        <div className="absolute -top-12 -right-12 w-40 h-40 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 relative z-10">
-          <div className="flex items-center space-x-3 sm:space-x-4">
-            <div className="shrink-0 flex items-center justify-center">
-              <div className={`w-12 h-12 sm:w-16 sm:h-16 rounded-2xl ${
-                tema === 'dark' ? 'bg-[#090e1a]/90 border-white/10' : 'bg-white border-slate-200 shadow-md'
-              } border p-0.5 flex items-center justify-center overflow-hidden shadow-xs hover-scale-pop`}>
-                <img src="/sigunp-logo.png" alt="SIGUNP Logo" style={{ clipPath: 'circle(49% at 50% 50%)' }} className="w-full h-full object-cover rounded-full" />
-              </div>
+      {/* Cabecera Compacta y Editorial */}
+      <div className={`rounded-2xl border p-3.5 sm:p-5 transition-colors ${
+        tema === 'dark' ? 'bg-[#121722] border-white/[0.08]' : 'bg-white border-slate-200'
+      }`}>
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-blue-600 dark:text-blue-400 mb-0.5">
+              <span>{nombreCarrera}</span>
+              <span className="text-slate-400">·</span>
+              <span className={tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}>Periodo {periodoActivo}</span>
             </div>
-
-            <div className="space-y-0.5 sm:space-y-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className={`inline-flex items-center space-x-1.5 px-2 py-0.5 rounded-full text-[9px] sm:text-[11px] font-bold ${
-                  tema === 'dark' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' : 'bg-blue-50 text-blue-700 border-blue-200'
-                } border shadow-2xs`}>
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
-                  <span>PORTAL ACADÉMICO</span>
-                </span>
-                <span className={`hidden sm:inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium ${
-                  tema === 'dark' ? 'bg-slate-500/10 text-slate-400 border-slate-500/20' : 'bg-slate-100 text-slate-600 border-slate-200'
-                } border`}>
-                  <Info className="w-3 h-3 text-blue-500 shrink-0" />
-                  <span>{nombreCarrera}</span>
-                </span>
-              </div>
-
-              <h1 className={`text-lg sm:text-2xl md:text-3xl font-extrabold tracking-tight ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>
-                {saludo.texto}, {nombreEstudiante}! {saludo.icono}
-              </h1>
-              <p className={`text-[11px] sm:text-sm ${tema === 'dark' ? 'text-slate-400' : 'text-slate-600'} max-w-xl`}>
-                Plan Curricular Oficial · Universidad Nacional de Piura
-              </p>
-            </div>
+            <h1 className={`text-lg sm:text-2xl font-extrabold tracking-tight ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+              {saludo.texto}, {nombreEstudiante}
+            </h1>
           </div>
 
-          <div className="flex items-center space-x-2 shrink-0 self-stretch sm:self-auto justify-between sm:justify-start">
+          <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
             <button
               onClick={() => setMostrarGuia(true)}
-              className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-extrabold text-xs shadow-lg shadow-blue-500/20 flex items-center space-x-1.5 cursor-pointer hover:scale-105 active:scale-95 transition-all"
+              className={`flex-1 sm:flex-none px-3 py-2 rounded-xl border text-xs font-semibold flex items-center justify-center space-x-1.5 cursor-pointer transition-colors ${
+                tema === 'dark'
+                  ? 'bg-[#161c29] border-white/10 text-slate-200 hover:bg-slate-800'
+                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+              }`}
             >
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span>Guía Interactiva</span>
+              <Info className="w-3.5 h-3.5 text-blue-500" />
+              <span>Guía</span>
             </button>
 
-            <div className={`flex items-center space-x-2.5 ${
-              tema === 'dark' ? 'bg-[#090e1a]/80 border-white/10' : 'bg-white/90 border-slate-200 shadow-xs'
-            } border px-3 py-2 sm:px-4 sm:py-2 rounded-xl hover-scale-pop`}>
-              <div className="flex items-center space-x-2">
-                <Calendar className="w-4 h-4 sm:w-5 sm:h-5 text-blue-500 shrink-0" />
-                <div>
-                  <div className={`text-[8px] sm:text-[10px] uppercase tracking-wider font-bold ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>Semestre Activo</div>
-                  <div className={`text-xs sm:text-sm font-extrabold ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>{periodoActivo}</div>
-                </div>
-              </div>
-            </div>
+            <Link
+              to="/estudiante/horario"
+              className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 text-white font-semibold text-xs flex items-center justify-center space-x-1.5 transition-colors"
+            >
+              <Calendar className="w-3.5 h-3.5" />
+              <span>Mi Horario</span>
+            </Link>
           </div>
         </div>
       </div>
 
-      {/* Tarjetas de Métricas Resumen (KPIs) - Fila Única Responsive (Celular y Escritorio) */}
+      {/* Tarjetas de Métricas Resumen (KPIs) - Compactas para evitar scroll en iPhone */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         
         {/* Créditos Aprobados */}
-        <div className="p-2.5 sm:p-4 rounded-xl liquid-glass-card glare-hover hover-scale-pop flex flex-col justify-between">
+        <div className={`p-2.5 sm:p-4 rounded-xl border flex flex-col justify-between ${
+          tema === 'dark' ? 'bg-[#121722] border-white/[0.08]' : 'bg-white border-slate-200'
+        }`}>
           <div className="flex justify-between items-center">
-            <span className={`text-[9px] sm:text-[11px] font-bold ${tema === 'dark' ? 'text-slate-400' : 'text-slate-600'} uppercase tracking-wider truncate`}>
+            <span className={`text-[10px] sm:text-xs font-semibold ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} truncate`}>
               Créditos
             </span>
-            <div className={`w-5 h-5 sm:w-7 sm:h-7 rounded-md sm:rounded-lg ${tema === 'dark' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' : 'bg-blue-50 text-blue-600 border-blue-200'} border flex items-center justify-center shrink-0`}>
-              <Award className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-            </div>
+            <Award className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
           </div>
 
-          <div className="mt-1.5 sm:mt-2 space-y-1">
+          <div className="mt-1.5 space-y-1.5">
             <div className="flex items-baseline justify-between">
-              <div className="flex items-baseline space-x-0.5 sm:space-x-1">
-                <span className={`text-base sm:text-2xl font-extrabold tracking-tight ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>{creditosAprobados}</span>
-                <span className={`text-[9px] sm:text-[11px] font-medium ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>/{totalCreditosPlan}</span>
+              <div className="flex items-baseline space-x-0.5">
+                <span className={`text-base sm:text-2xl font-extrabold font-mono tracking-tight ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>{creditosAprobados}</span>
+                <span className={`text-[10px] sm:text-xs font-mono ${tema === 'dark' ? 'text-slate-500' : 'text-slate-400'}`}>/{totalCreditosPlan}</span>
               </div>
-              <span className="text-blue-500 font-bold text-[10px] sm:text-xs">{porcentajeProgreso}%</span>
+              <span className="text-blue-600 dark:text-blue-400 font-bold text-[10px] sm:text-xs font-mono">{porcentajeProgreso}%</span>
             </div>
 
-            <div className={`w-full ${tema === 'dark' ? 'bg-slate-800/80' : 'bg-slate-200'} h-1 sm:h-1.5 rounded-full overflow-hidden`}>
+            <div className={`w-full ${tema === 'dark' ? 'bg-slate-800' : 'bg-slate-200'} h-1.5 rounded-full overflow-hidden`}>
               <div
-                className="bg-blue-600 h-full rounded-full transition-all duration-500 ease-out"
+                className="bg-blue-600 h-full rounded-full transition-all duration-300"
                 style={{ width: `${porcentajeProgreso}%` }}
               />
             </div>
@@ -287,48 +262,46 @@ export default function InicioEstudiante() {
         </div>
 
         {/* Cursos Aprobados */}
-        <div className="p-2.5 sm:p-4 rounded-xl liquid-glass-card glare-hover hover-scale-pop flex flex-col justify-between">
+        <div className={`p-2.5 sm:p-4 rounded-xl border flex flex-col justify-between ${
+          tema === 'dark' ? 'bg-[#121722] border-white/[0.08]' : 'bg-white border-slate-200'
+        }`}>
           <div className="flex justify-between items-center">
-            <span className={`text-[9px] sm:text-[11px] font-bold ${tema === 'dark' ? 'text-slate-400' : 'text-slate-600'} uppercase tracking-wider truncate`}>
+            <span className={`text-[10px] sm:text-xs font-semibold ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} truncate`}>
               Cursos
             </span>
-            <div className={`w-5 h-5 sm:w-7 sm:h-7 rounded-md sm:rounded-lg ${tema === 'dark' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-emerald-50 text-emerald-600 border-emerald-200'} border flex items-center justify-center shrink-0`}>
-              <BookOpen className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-            </div>
+            <BookOpen className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
           </div>
 
-          <div className="mt-1.5 sm:mt-2 space-y-1">
+          <div className="mt-1.5 space-y-1.5">
             <div className="flex items-baseline justify-between">
-              <div className="flex items-baseline space-x-0.5 sm:space-x-1">
-                <span className={`text-base sm:text-2xl font-extrabold tracking-tight ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>{totalObligatoriosAprobados}</span>
-                <span className={`text-[9px] sm:text-[11px] font-medium ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>/{totalCursosPlan}</span>
+              <div className="flex items-baseline space-x-0.5">
+                <span className={`text-base sm:text-2xl font-extrabold font-mono tracking-tight ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>{totalObligatoriosAprobados}</span>
+                <span className={`text-[10px] sm:text-xs font-mono ${tema === 'dark' ? 'text-slate-500' : 'text-slate-400'}`}>/{totalCursosPlan}</span>
               </div>
-              <span className="text-emerald-500 font-bold text-[10px] sm:text-xs">{porcentajeObligatorios}%</span>
+              <span className="text-emerald-600 dark:text-emerald-400 font-bold text-[10px] sm:text-xs font-mono">{porcentajeObligatorios}%</span>
             </div>
 
-            <div className={`w-full ${tema === 'dark' ? 'bg-slate-800/80' : 'bg-slate-200'} h-1 sm:h-1.5 rounded-full overflow-hidden`}>
-              <div className="bg-emerald-500 h-full rounded-full transition-all duration-500 ease-out" style={{ width: `${porcentajeObligatorios}%` }} />
+            <div className={`w-full ${tema === 'dark' ? 'bg-slate-800' : 'bg-slate-200'} h-1.5 rounded-full overflow-hidden`}>
+              <div className="bg-emerald-500 h-full rounded-full transition-all duration-300" style={{ width: `${porcentajeObligatorios}%` }} />
             </div>
           </div>
         </div>
 
         {/* Ciclo Estimado */}
-        <div className="p-2.5 sm:p-4 rounded-xl liquid-glass-card glare-hover hover-scale-pop flex flex-col justify-between">
+        <div className={`p-2.5 sm:p-4 rounded-xl border flex flex-col justify-between ${
+          tema === 'dark' ? 'bg-[#121722] border-white/[0.08]' : 'bg-white border-slate-200'
+        }`}>
           <div className="flex justify-between items-center">
-            <span className={`text-[9px] sm:text-[11px] font-bold ${tema === 'dark' ? 'text-slate-400' : 'text-slate-600'} uppercase tracking-wider truncate`}>
-              Ciclo
+            <span className={`text-[10px] sm:text-xs font-semibold ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} truncate`}>
+              Ciclo Est.
             </span>
-            <div className={`w-5 h-5 sm:w-7 sm:h-7 rounded-md sm:rounded-lg ${tema === 'dark' ? 'bg-purple-500/10 text-purple-400 border-purple-500/20' : 'bg-purple-50 text-purple-600 border-purple-200'} border flex items-center justify-center shrink-0`}>
-              <Layers className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-            </div>
+            <Layers className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
           </div>
 
-          <div className="mt-1.5 sm:mt-2 flex items-center justify-between">
-            <span className={`text-sm sm:text-2xl font-extrabold tracking-tight ${tema === 'dark' ? 'text-white' : 'text-slate-900'} truncate`}>{nombreCiclo.replace("Ciclo ", "C-")}</span>
-            <span className={`font-bold text-[8px] sm:text-[10px] px-1.5 py-0.5 rounded-full ${
-              tema === 'dark'
-                ? 'text-purple-400 bg-purple-500/10 border border-purple-500/20'
-                : 'text-purple-700 bg-purple-50 border border-purple-200'
+          <div className="mt-1.5 flex items-baseline justify-between gap-1">
+            <span className={`text-sm sm:text-2xl font-extrabold font-mono tracking-tight ${tema === 'dark' ? 'text-white' : 'text-slate-900'} truncate`}>{nombreCiclo.replace("Ciclo ", "C-")}</span>
+            <span className={`font-mono font-semibold text-[9px] sm:text-[10px] ${
+              tema === 'dark' ? 'text-slate-400' : 'text-slate-500'
             }`}>
               {periodoActivo}
             </span>
@@ -338,250 +311,177 @@ export default function InicioEstudiante() {
       </div>
 
       {/* Grid Principal: Cursos Matriculados + Accesos Rápidos */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
 
         {/* Columna Izquierda (2/3): Cursos Matriculados en el Semestre */}
-        <div className="lg:col-span-2 space-y-4">
-          <div className="p-4 sm:p-6 rounded-2xl liquid-glass-card space-y-4">
+        <div className="lg:col-span-2">
+          <div className={`p-3.5 sm:p-5 rounded-2xl border space-y-3 ${
+            tema === 'dark' ? 'bg-[#121722] border-white/[0.08]' : 'bg-white border-slate-200'
+          }`}>
             
             <div className={`flex items-center justify-between border-b ${
-              tema === 'dark' ? 'border-slate-800/80' : 'border-slate-200'
-            } pb-3 sm:pb-4`}>
-              <div className="flex items-center space-x-2.5">
-                <div className="p-1.5 sm:p-2 rounded-xl bg-blue-500/10 text-blue-500 border border-blue-500/20">
-                  <BookMarked className="w-4 h-4 sm:w-5 sm:h-5" />
-                </div>
+              tema === 'dark' ? 'border-white/[0.08]' : 'border-slate-200'
+            } pb-2.5`}>
+              <div className="flex items-center space-x-2">
+                <BookMarked className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
                 <div>
-                  <h2 className={`text-sm sm:text-lg font-bold ${tema === 'dark' ? 'text-white' : 'text-slate-900'} tracking-tight`}>
+                  <h2 className={`text-sm font-bold ${tema === 'dark' ? 'text-white' : 'text-slate-900'} tracking-tight`}>
                     Asignaturas {periodoActivo}
                   </h2>
-                  <p className={`text-[11px] sm:text-xs ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
-                    {cursosInscritos.length} cursos registrados este semestre
+                  <p className={`text-[11px] ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
+                    {cursosInscritos.length} cursos en horario
                   </p>
                 </div>
               </div>
 
               <Link
                 to="/estudiante/horario"
-                className={`inline-flex items-center space-x-1 sm:space-x-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer ${
+                className={`inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer border ${
                   tema === 'dark'
-                    ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30 hover:bg-blue-600/30'
-                    : 'bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100'
+                    ? 'bg-[#161c29] text-blue-400 border-white/10 hover:bg-slate-800'
+                    : 'bg-slate-50 text-blue-700 border-slate-200 hover:bg-slate-100'
                 }`}
               >
-                <Calendar className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Ver Horario Semanal</span>
-                <span className="sm:hidden">Horario</span>
+                <span>Ver Horario</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </Link>
             </div>
 
             {/* Lista de Cursos Inscritos */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
-              {cursosInscritos.map((codigoCurso, index) => {
-                const infoCurso = planEstudiosCompleto.find((c) => c.id === codigoCurso) || { creditos: 4, ciclo: 4, nombre: codigoCurso };
-                const nombreCurso = infoCurso.nombre || mapaNombresCursos[codigoCurso] || codigoCurso;
+            {cursosInscritos.length === 0 ? (
+              <div className={`py-6 px-4 rounded-xl border border-dashed text-center space-y-2 ${
+                tema === 'dark' ? 'border-white/10 bg-[#0b0e14]/60' : 'border-slate-200 bg-slate-50'
+              }`}>
+                <p className={`text-xs font-medium ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
+                  Aún no has organizado cursos en tu horario para {periodoActivo}.
+                </p>
+                <Link
+                  to="/estudiante/horario"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-600 text-white text-xs font-semibold transition-colors"
+                >
+                  <Calendar className="w-3.5 h-3.5" /> Organizar ahora
+                </Link>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {cursosInscritos.map((codigoCurso) => {
+                  const infoCurso = planEstudiosCompleto.find((c) => c.id === codigoCurso) || { creditos: 4, ciclo: 4, nombre: codigoCurso };
+                  const nombreCurso = infoCurso.nombre || mapaNombresCursos[codigoCurso] || codigoCurso;
 
-                // Variación sutil de color de borde según índice
-                const coloresBorde = [
-                  "border-l-blue-500",
-                  "border-l-emerald-500",
-                  "border-l-purple-500",
-                  "border-l-amber-500",
-                  "border-l-sky-500"
-                ];
-                const colorBorde = coloresBorde[index % coloresBorde.length];
-
-                return (
-                  <div
-                    key={codigoCurso}
-                    className={`p-3.5 sm:p-4 rounded-xl border border-l-4 ${colorBorde} transition-all flex flex-col justify-between space-y-2.5 liquid-btn hover-scale-pop active:scale-98 ${
-                      tema === 'dark'
-                        ? 'bg-[#090e1a]/80 border-slate-800/80 text-white hover:border-blue-500/40'
-                        : 'bg-slate-50/90 border-slate-200 text-slate-900 hover:border-blue-500/40 shadow-xs'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={`px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-extrabold tracking-wide ${
+                  return (
+                    <div
+                      key={codigoCurso}
+                      className={`p-3 rounded-xl border transition-colors flex flex-col justify-between space-y-1.5 ${
                         tema === 'dark'
-                          ? 'bg-blue-500/15 text-blue-400 border border-blue-500/25'
-                          : 'bg-blue-100 text-blue-800 border border-blue-200'
-                      }`}>
-                        {codigoCurso}
-                      </span>
-                      <span className={`inline-flex items-center space-x-1 text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        tema === 'dark'
-                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                          : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                      }`}>
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span>En Horario</span>
-                      </span>
-                    </div>
+                          ? 'bg-[#0b0e14] border-white/[0.08] text-white'
+                          : 'bg-slate-50 border-slate-200 text-slate-900'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={`px-1.5 py-0.5 rounded font-mono text-[10px] font-bold ${
+                          tema === 'dark'
+                            ? 'bg-blue-500/15 text-blue-400'
+                            : 'bg-blue-50 text-blue-700'
+                        }`}>
+                          {codigoCurso}
+                        </span>
+                        <span className={`text-[10px] font-mono ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
+                          {infoCurso.creditos} CR · C-{NOMBRES_CICLO[(infoCurso.ciclo || 4) - 1]}
+                        </span>
+                      </div>
 
-                    <div className="space-y-1">
-                      <h3 className={`text-xs sm:text-sm font-bold line-clamp-2 leading-snug ${
+                      <h3 className={`text-xs font-semibold line-clamp-1 ${
                         tema === 'dark' ? 'text-slate-100' : 'text-slate-900'
                       }`}>
                         {nombreCurso}
                       </h3>
-                      <div className={`flex items-center space-x-2 text-[10px] sm:text-[11px] ${
-                        tema === 'dark' ? 'text-slate-400' : 'text-slate-500'
-                      }`}>
-                        <span className="flex items-center space-x-1">
-                          <BookOpen className="w-3 h-3 text-blue-500 shrink-0" />
-                          <span>{infoCurso.creditos} Créditos</span>
-                        </span>
-                        <span>•</span>
-                        <span>Ciclo {NOMBRES_CICLO[(infoCurso.ciclo || 4) - 1]}</span>
-                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
 
           </div>
         </div>
 
-        {/* Columna Derecha (1/3): Accesos Rápidos Hub (Grid en celular, Lista en escritorio) */}
-        <div className="space-y-4">
-          <div className="p-4 sm:p-6 rounded-2xl liquid-glass-card space-y-3 sm:space-y-4">
+        {/* Columna Derecha (1/3): Accesos Rápidos Hub (Grid 2x2 compacto en iPhone) */}
+        <div>
+          <div className={`p-3.5 sm:p-5 rounded-2xl border space-y-2.5 ${
+            tema === 'dark' ? 'bg-[#121722] border-white/[0.08]' : 'bg-white border-slate-200'
+          }`}>
             
-            <h2 className={`text-sm sm:text-base font-bold ${tema === 'dark' ? 'text-white' : 'text-slate-900'} tracking-tight pb-2 sm:pb-3 border-b ${
-              tema === 'dark' ? 'border-slate-800/80' : 'border-slate-200'
-            }`}>
+            <h2 className={`text-xs font-bold uppercase tracking-wider ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
               Accesos Rápidos
             </h2>
 
-            {/* Grid 2 columnas en celular, 1 columna en escritorio */}
-            <div className="grid grid-cols-2 sm:grid-cols-1 gap-2 sm:gap-2.5">
-              
-              {/* Horario */}
-              <Link
-                to="/estudiante/horario"
-                className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 sm:p-3.5 rounded-xl border transition-all group liquid-btn hover-scale-pop active:scale-95 ${
-                  tema === 'dark'
-                    ? 'bg-[#090e1a]/80 border-slate-800/80 hover:border-blue-500/40'
-                    : 'bg-slate-50/80 border-slate-200 hover:border-blue-500/40 shadow-xs'
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 sm:space-x-3">
-                  <div className="p-2 sm:p-2.5 rounded-xl bg-blue-500/10 text-blue-500 border border-blue-500/20 group-hover:scale-105 transition-transform shrink-0">
-                    <Calendar className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className={`text-xs font-bold ${tema === 'dark' ? 'text-slate-100' : 'text-slate-900'} group-hover:text-blue-500 transition-colors`}>
-                      Horario
-                    </div>
-                    <div className={`text-[9px] sm:text-[10px] ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} hidden sm:block`}>
-                      Clases, horas y aulas
-                    </div>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-blue-500 group-hover:translate-x-0.5 transition-all hidden sm:block" />
-              </Link>
-
-              {/* Organizar Cursos */}
-              <Link
-                to="/estudiante/horario"
-                className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 sm:p-3.5 rounded-xl border transition-all group liquid-btn hover-scale-pop active:scale-95 ${
-                  tema === 'dark'
-                    ? 'bg-[#090e1a]/80 border-slate-800/80 hover:border-amber-500/40'
-                    : 'bg-slate-50/80 border-slate-200 hover:border-amber-500/40 shadow-xs'
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 sm:space-x-3">
-                  <div className="p-2 sm:p-2.5 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20 group-hover:scale-105 transition-transform shrink-0">
-                    <GraduationCap className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className={`text-xs font-bold ${tema === 'dark' ? 'text-slate-100' : 'text-slate-900'} group-hover:text-amber-500 transition-colors`}>
-                      Organizar Horario
-                    </div>
-                    <div className={`text-[9px] sm:text-[10px] ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} hidden sm:block`}>
-                      Semestres, grupos y aulas
-                    </div>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-amber-500 group-hover:translate-x-0.5 transition-all hidden sm:block" />
-              </Link>
-
-              {/* Malla Curricular */}
+            <div className="grid grid-cols-2 lg:grid-cols-1 gap-2">
               <Link
                 to="/estudiante/malla"
-                className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 sm:p-3.5 rounded-xl border transition-all group liquid-btn hover-scale-pop active:scale-95 ${
+                className={`flex items-center justify-between p-2.5 sm:p-3 rounded-xl border transition-colors ${
                   tema === 'dark'
-                    ? 'bg-[#090e1a]/80 border-slate-800/80 hover:border-emerald-500/40'
-                    : 'bg-slate-50/80 border-slate-200 hover:border-emerald-500/40 shadow-xs'
+                    ? 'bg-[#0b0e14] border-white/[0.08] hover:border-white/20'
+                    : 'bg-slate-50 border-slate-200 hover:border-slate-300'
                 }`}
               >
-                <div className="flex items-center space-x-2.5 sm:space-x-3">
-                  <div className="p-2 sm:p-2.5 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 group-hover:scale-105 transition-transform shrink-0">
-                    <BookOpen className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className={`text-xs font-bold ${tema === 'dark' ? 'text-slate-100' : 'text-slate-900'} group-hover:text-emerald-500 transition-colors`}>
-                      Malla Curricular
-                    </div>
-                    <div className={`text-[9px] sm:text-[10px] ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} hidden sm:block`}>
-                      Plan 10 ciclos
-                    </div>
-                  </div>
+                <div className="flex items-center space-x-2.5 min-w-0">
+                  <GraduationCap className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span className={`text-xs font-semibold truncate ${tema === 'dark' ? 'text-slate-100' : 'text-slate-900'}`}>
+                    Malla Curricular
+                  </span>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-500 group-hover:translate-x-0.5 transition-all hidden sm:block" />
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400 hidden lg:block" />
               </Link>
 
-              {/* Simulador */}
+              <Link
+                to="/estudiante/horario"
+                className={`flex items-center justify-between p-2.5 sm:p-3 rounded-xl border transition-colors ${
+                  tema === 'dark'
+                    ? 'bg-[#0b0e14] border-white/[0.08] hover:border-white/20'
+                    : 'bg-slate-50 border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center space-x-2.5 min-w-0">
+                  <Calendar className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                  <span className={`text-xs font-semibold truncate ${tema === 'dark' ? 'text-slate-100' : 'text-slate-900'}`}>
+                    Horario Semanal
+                  </span>
+                </div>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400 hidden lg:block" />
+              </Link>
+
               <Link
                 to="/estudiante/simulador"
-                className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 sm:p-3.5 rounded-xl border transition-all group liquid-btn hover-scale-pop active:scale-95 ${
+                className={`flex items-center justify-between p-2.5 sm:p-3 rounded-xl border transition-colors ${
                   tema === 'dark'
-                    ? 'bg-[#090e1a]/80 border-slate-800/80 hover:border-purple-500/40'
-                    : 'bg-slate-50/80 border-slate-200 hover:border-purple-500/40 shadow-xs'
+                    ? 'bg-[#0b0e14] border-white/[0.08] hover:border-white/20'
+                    : 'bg-slate-50 border-slate-200 hover:border-slate-300'
                 }`}
               >
-                <div className="flex items-center space-x-2.5 sm:space-x-3">
-                  <div className="p-2 sm:p-2.5 rounded-xl bg-purple-500/10 text-purple-500 border border-purple-500/20 group-hover:scale-105 transition-transform shrink-0">
-                    <Sliders className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className={`text-xs font-bold ${tema === 'dark' ? 'text-slate-100' : 'text-slate-900'} group-hover:text-purple-500 transition-colors`}>
-                      Simulador
-                    </div>
-                    <div className={`text-[9px] sm:text-[10px] ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} hidden sm:block`}>
-                      Planificar futuro
-                    </div>
-                  </div>
+                <div className="flex items-center space-x-2.5 min-w-0">
+                  <Sliders className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <span className={`text-xs font-semibold truncate ${tema === 'dark' ? 'text-slate-100' : 'text-slate-900'}`}>
+                    Simulador
+                  </span>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-purple-500 group-hover:translate-x-0.5 transition-all hidden sm:block" />
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400 hidden lg:block" />
               </Link>
 
-              {/* Perfil */}
               <Link
                 to="/estudiante/perfil"
-                className={`col-span-2 sm:col-span-1 flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 sm:p-3.5 rounded-xl border transition-all group liquid-btn hover-scale-pop active:scale-95 ${
+                className={`flex items-center justify-between p-2.5 sm:p-3 rounded-xl border transition-colors ${
                   tema === 'dark'
-                    ? 'bg-[#090e1a]/80 border-slate-800/80 hover:border-sky-500/40'
-                    : 'bg-slate-50/80 border-slate-200 hover:border-sky-500/40 shadow-xs'
+                    ? 'bg-[#0b0e14] border-white/[0.08] hover:border-white/20'
+                    : 'bg-slate-50 border-slate-200 hover:border-slate-300'
                 }`}
               >
-                <div className="flex items-center space-x-2.5 sm:space-x-3">
-                  <div className="p-2 sm:p-2.5 rounded-xl bg-sky-500/10 text-sky-500 border border-sky-500/20 group-hover:scale-105 transition-transform shrink-0">
-                    <UserCheck className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className={`text-xs font-bold ${tema === 'dark' ? 'text-slate-100' : 'text-slate-900'} group-hover:text-sky-500 transition-colors`}>
-                      Perfil Académico
-                    </div>
-                    <div className={`text-[9px] sm:text-[10px] ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} hidden sm:block`}>
-                      Datos del alumno
-                    </div>
-                  </div>
+                <div className="flex items-center space-x-2.5 min-w-0">
+                  <UserCheck className="w-4 h-4 text-slate-500 dark:text-slate-300 shrink-0" />
+                  <span className={`text-xs font-semibold truncate ${tema === 'dark' ? 'text-slate-100' : 'text-slate-900'}`}>
+                    Mi Perfil
+                  </span>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-sky-500 group-hover:translate-x-0.5 transition-all hidden sm:block" />
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400 hidden lg:block" />
               </Link>
-
             </div>
 
           </div>

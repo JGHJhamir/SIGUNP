@@ -1,7 +1,6 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Sparkles,
   CheckCircle2,
   BookOpen,
   Award,
@@ -10,7 +9,6 @@ import {
   CheckSquare,
   Square,
   SlidersHorizontal,
-  GraduationCap,
   Sun,
   Moon,
   Lock,
@@ -276,97 +274,78 @@ export default function ConfiguracionInicial() {
   };
 
   return (
-    <div className={`min-h-screen ${
-      tema === 'dark' ? 'bg-[#060911] text-slate-100' : 'bg-slate-50 text-slate-900'
-    } flex items-center justify-center p-4 md:p-8 font-sans selection:bg-blue-600 selection:text-white relative overflow-hidden transition-colors duration-300`}>
+    <div className={`min-h-[100dvh] ${
+      tema === 'dark' ? 'bg-[#0b0e14] text-slate-100' : 'bg-[#f5f6f8] text-slate-900'
+    } flex flex-col justify-center safe-screen font-sans selection:bg-blue-600 selection:text-white transition-colors duration-200`}>
 
-      {/* Background Glowing Ambient Orbs */}
-      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-        <div className="absolute -top-20 -left-20 w-[600px] h-[600px] rounded-full bg-blue-600/15 dark:bg-blue-500/12 blur-[130px] animate-float-orb-1"></div>
-        <div className="absolute -bottom-20 -right-20 w-[700px] h-[700px] rounded-full bg-indigo-600/15 dark:bg-purple-500/12 blur-[150px] animate-float-orb-2"></div>
-      </div>
-
-      <div className="w-full max-w-5xl liquid-glass-modal rounded-3xl border p-4 sm:p-6 md:p-10 relative overflow-hidden z-10 animate-scale-in transition-colors duration-300 shadow-2xl">
+      <div className={`w-full max-w-4xl mx-auto rounded-2xl border p-4 sm:p-6 relative transition-colors duration-200 ${
+        tema === 'dark' ? 'bg-[#121722] border-white/[0.08]' : 'bg-white border-slate-200 shadow-xs'
+      }`}>
         
-        {/* Step Indicator Bar */}
-        <div className={`flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 border-b ${tema === 'dark' ? 'border-slate-800' : 'border-slate-200'} pb-4 gap-3`}>
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-600/10 text-blue-500 border border-blue-500/30 flex items-center justify-center font-black text-xs shadow-sm shrink-0">
-              01
+        {/* Barra Superior con Controles en las Esquinas */}
+        <div className={`flex flex-wrap justify-between items-center mb-4 border-b ${tema === 'dark' ? 'border-white/[0.08]' : 'border-slate-200'} pb-3 gap-2`}>
+          <div className="flex items-center space-x-2.5 min-w-0">
+            <div className={`w-8 h-8 rounded-lg ${tema === 'dark' ? 'bg-[#0b0e14] border-white/10' : 'bg-slate-50 border-slate-200'} p-0.5 border flex items-center justify-center shrink-0 overflow-hidden`}>
+              <img src="/sigunp-logo.png" alt="SIGUNP" style={{ clipPath: 'circle(49% at 50% 50%)' }} className="w-full h-full object-cover rounded-full" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center space-x-2">
-                <span className={`text-xs font-black ${tema === 'dark' ? 'text-white' : 'text-slate-900'} tracking-tight`}>
-                  Calibración Malla: Ciclo {cicloActivo}
-                </span>
-                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded border bg-blue-500/10 text-blue-500 border-blue-500/30">
-                  Cursos Obligatorios
+                <span className={`text-xs sm:text-sm font-extrabold ${tema === 'dark' ? 'text-white' : 'text-slate-900'} tracking-tight truncate`}>
+                  Calibración · Ciclo {cicloActivo}
                 </span>
               </div>
-              <span className={`text-[10px] ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} block font-medium mt-0.5`}>
-                Marca las asignaturas obligatorias que ya has aprobado respetando su cadena de prerrequisitos.
+              <span className={`text-[10px] ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} block truncate`}>
+                {nombreCarrera}
               </span>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={manejarConfirmar}
-              className="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-black transition-all cursor-pointer flex items-center space-x-1.5 shadow-md"
-              title="Guardar avance actual y finalizar la calibración"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span>Finalizar y Guardar</span>
-            </button>
-
+          <div className="flex items-center gap-1.5 shrink-0">
             {tutorialPrevioCompletado && (
               <button
                 type="button"
                 onClick={() => navigate("/estudiante/inicio")}
-                className={`px-3.5 py-1.5 rounded-lg border text-xs font-bold transition-all cursor-pointer flex items-center space-x-2 shadow-sm ${
+                className={`h-9 px-2.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer flex items-center space-x-1.5 ${
                   tema === 'dark'
-                    ? "bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-750"
-                    : "bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200"
+                    ? "bg-[#161c29] border-white/10 text-slate-200 hover:bg-slate-800"
+                    : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
                 }`}
               >
-                <ArrowLeft className="w-3.5 h-3.5 text-blue-500" />
-                <span>Volver al Panel</span>
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Volver</span>
               </button>
             )}
 
             <button
               type="button"
               onClick={alternarTema}
-              className={`px-3.5 py-1.5 rounded-lg border text-xs font-bold transition-all cursor-pointer flex items-center space-x-2 shadow-sm ${
+              aria-label="Cambiar tema"
+              className={`w-9 h-9 sm:w-auto sm:px-3 rounded-xl border text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center sm:space-x-1.5 ${
                 tema === 'dark'
-                  ? "bg-slate-800 border-slate-700 text-amber-300 hover:bg-slate-750"
-                  : "bg-slate-100 border-slate-300 text-amber-700 hover:bg-slate-200"
+                  ? "bg-[#161c29] border-white/10 text-amber-400 hover:bg-slate-800"
+                  : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
               }`}
             >
-              {tema === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-indigo-600" />}
+              {tema === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               <span className="hidden sm:inline">{tema === 'dark' ? "Claro" : "Oscuro"}</span>
             </button>
 
-            <div className={`hidden sm:flex items-center space-x-2 text-xs ${
-              tema === 'dark' ? 'text-slate-400 bg-slate-950/60 border-slate-800' : 'text-slate-600 bg-slate-100 border-slate-200'
-            } font-semibold px-3 py-1.5 rounded-lg border`}>
-              <GraduationCap className="w-4 h-4 text-blue-500" />
-              <span>{nombreCarrera}</span>
-            </div>
+            <button
+              type="button"
+              onClick={manejarConfirmar}
+              className="h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer flex items-center space-x-1.5"
+              title="Guardar avance actual y finalizar la calibración"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Guardar</span>
+            </button>
           </div>
         </div>
 
-        {/* Encabezado Principal */}
-        <div className="text-center mb-6 sm:mb-8">
-          <div className="inline-flex items-center justify-center mb-3 sm:mb-4">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-slate-900 border border-slate-700 p-0.5 flex items-center justify-center overflow-hidden shadow-sm">
-              <img src="/sigunp-logo.png" alt="SIGUNP" style={{ clipPath: 'circle(49% at 50% 50%)' }} className="w-full h-full object-cover rounded-full" />
-            </div>
-          </div>
-
-          <h1 className={`text-xl sm:text-2xl md:text-3xl font-black ${tema === 'dark' ? 'text-white' : 'text-slate-900'} tracking-tight`}>
-            Indica tus Asignaturas Aprobadas
+        {/* Encabezado Principal Compacto */}
+        <div className="mb-4">
+          <h1 className={`text-lg sm:text-xl font-extrabold ${tema === 'dark' ? 'text-white' : 'text-slate-900'} tracking-tight`}>
+            Marca tus asignaturas aprobadas
           </h1>
           <p className={`text-xs md:text-sm ${tema === 'dark' ? 'text-slate-400' : 'text-slate-600'} mt-1.5 max-w-xl mx-auto leading-relaxed`}>
             Marca las asignaturas aprobadas. Las asignaturas con prerrequisitos pendientes se mantendrán bloqueadas 🔒.
@@ -473,7 +452,7 @@ export default function ConfiguracionInicial() {
         {mensajeExito && (
           <div className="p-3.5 mb-5 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold flex items-center justify-between space-x-2 animate-fadeIn">
             <div className="flex items-center space-x-2">
-              <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>{mensajeExito}</span>
             </div>
             <button onClick={() => setMensajeExito(null)} className="text-emerald-400 hover:text-white p-1 cursor-pointer">
@@ -641,7 +620,7 @@ export default function ConfiguracionInicial() {
               title="Guardar avance actual y finalizar la calibración"
             >
               <span>Finalizar y Guardar</span>
-              <Sparkles className="w-4 h-4 text-amber-300" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-200" />
             </button>
           </div>
         </div>

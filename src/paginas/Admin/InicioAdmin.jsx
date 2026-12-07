@@ -201,40 +201,34 @@ export default function InicioAdmin() {
     <div className="space-y-8 animate-fadeIn">
       
       {/* Banner de Bienvenida Ejecutivo */}
-      <div className="p-5 sm:p-6 md:p-8 rounded-3xl liquid-glass-card border relative overflow-hidden transition-all shadow-2xl glare-hover animate-scale-in">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="flex items-center space-x-4">
-            <div className="shrink-0 hidden sm:flex items-center justify-center">
-              <div className="w-16 h-16 rounded-2xl bg-slate-900 border border-purple-500/40 p-0.5 flex items-center justify-center overflow-hidden shadow-lg hover-pop">
-                <img src="/sigunp-logo.png" alt="SIGUNP Logo" style={{ clipPath: 'circle(49% at 50% 50%)' }} className="w-full h-full object-cover rounded-full" />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-purple-500/15 text-purple-400 border border-purple-500/30 text-[11px] font-extrabold uppercase tracking-wider shadow-sm">
-                <span>SIGUNP — Administrador Principal</span>
-              </div>
-              <h2 className={`text-xl sm:text-2xl md:text-3xl font-black tracking-tight ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>
-                ¡Bienvenido al Panel, {usuarioNombre.split(" ")[0]}!
-              </h2>
-              <p className={`text-xs sm:text-sm ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} max-w-2xl`}>
-                Gestión centralizada del Sistema Integral de Gestión de la Universidad Nacional de Piura. Administra facultades, carreras, usuarios, mallas curriculares y periodos lectivos.
-              </p>
-            </div>
+      <div className={`p-4 sm:p-5 rounded-2xl border transition-colors ${
+        tema === 'dark' ? 'bg-[#121722] border-white/[0.08]' : 'bg-white border-slate-200'
+      }`}>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+              Panel de Administración · SIGUNP
+            </span>
+            <h2 className={`text-lg sm:text-2xl font-extrabold tracking-tight ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+              Bienvenido, {usuarioNombre.split(" ")[0]}
+            </h2>
+            <p className={`text-xs ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} max-w-2xl`}>
+              Gestión centralizada de facultades, carreras, usuarios, mallas curriculares y periodos lectivos.
+            </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Link
               to="/admin/usuarios"
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold text-xs shadow-lg shadow-purple-500/25 transition-all flex items-center gap-2 liquid-btn"
+              className="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 text-white font-semibold text-xs transition-colors flex items-center gap-1.5"
             >
               <UserPlus className="w-4 h-4" /> Nuevo Usuario
             </Link>
             <Link
               to="/admin/configuracion"
-              className={`px-4 py-2.5 rounded-xl border font-bold text-xs transition-all liquid-btn ${
+              className={`px-3.5 py-2 rounded-xl border font-semibold text-xs transition-colors ${
                 tema === 'dark'
-                  ? 'bg-slate-800/80 border-white/10 text-slate-200 hover:bg-slate-800'
-                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm'
+                  ? 'bg-[#161c29] border-white/10 text-slate-200 hover:bg-slate-800'
+                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
               }`}
             >
               Configurar Periodo
