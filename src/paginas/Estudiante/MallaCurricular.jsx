@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useTema } from "../../contexto/ContextoTema";
 import { supabase } from "../../lib/supabase";
+import { obtenerIdentificadorEstudiante } from "../../lib/sesion";
 import {
   Search,
   CheckCircle2,
@@ -83,7 +84,7 @@ export default function MallaCurricular() {
         numeroCiclo: sem.numeroCiclo
       }))
     );
-  }, []);
+  }, [planEstudios]);
 
   // Mapeo ID -> Curso
   const mapaCursos = useMemo(() => {
@@ -108,18 +109,19 @@ export default function MallaCurricular() {
   useEffect(() => {
     const cargarCursos = async () => {
       const storageKey = `cursosAprobados_${carreraKey}`;
-      const codigoUni = localStorage.getItem("codigoUniversitario");
-      if (codigoUni) {
+      const idEstudiante = obtenerIdentificadorEstudiante();
+      if (idEstudiante) {
         try {
           const { data } = await supabase
             .from("estudiante_cursos_aprobados")
             .select("curso_id")
-            .eq("codigo_universitario", codigoUni)
+            .eq("codigo_universitario", idEstudiante)
             .eq("carrera", carreraKey);
           if (data && data.length > 0) {
             const ids = data.map((r) => r.curso_id);
             setAprobados(ids);
             localStorage.setItem(storageKey, JSON.stringify(ids));
+            localStorage.setItem("cursosAprobados", JSON.stringify(ids));
             return;
           }
         } catch (e) {
@@ -148,19 +150,20 @@ export default function MallaCurricular() {
     setAprobados(nuevaLista);
     const storageKey = `cursosAprobados_${carreraKey}`;
     localStorage.setItem(storageKey, JSON.stringify(nuevaLista));
+    localStorage.setItem("cursosAprobados", JSON.stringify(nuevaLista));
 
-    const codigoUni = localStorage.getItem("codigoUniversitario");
-    if (codigoUni) {
+    const idEstudiante = obtenerIdentificadorEstudiante();
+    if (idEstudiante) {
       try {
         await supabase
           .from("estudiante_cursos_aprobados")
           .delete()
-          .eq("codigo_universitario", codigoUni)
+          .eq("codigo_universitario", idEstudiante)
           .eq("carrera", carreraKey);
 
         if (nuevaLista.length > 0) {
           const payload = nuevaLista.map((id) => ({
-            codigo_universitario: codigoUni,
+            codigo_universitario: idEstudiante,
             curso_id: id,
             carrera: carreraKey
           }));

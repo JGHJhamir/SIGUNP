@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   BookOpenCheck,
   Plus,
@@ -7,72 +7,41 @@ import {
   Trash2,
   CheckCircle2,
   X,
-  GraduationCap
+  GraduationCap,
+  Cloud
 } from "lucide-react";
 import { useTema } from "../../contexto/ContextoTema";
+import { CARRERAS_DISPONIBLES } from "../../datos/planesEstudio";
+import { supabase } from "../../lib/supabase";
 
-// Malla inicial de Ingeniería Informática
-const cursosIniciales = [
-  { id: "ED1292", nombre: "Actividad Deportiva", creditos: 2, requisitos: [], ciclo: 1, tipo: "Obligatorio" },
-  { id: "SI1447", nombre: "Algoritmos", creditos: 4, requisitos: [], ciclo: 1, tipo: "Obligatorio" },
-  { id: "ED1331", nombre: "Comunicación", creditos: 3, requisitos: [], ciclo: 1, tipo: "Obligatorio" },
-  { id: "MA1470", nombre: "Geometría Analítica", creditos: 4, requisitos: [], ciclo: 1, tipo: "Obligatorio" },
-  { id: "SI1358", nombre: "Herramientas Ofimáticas para la Vida Universitaria", creditos: 3, requisitos: [], ciclo: 1, tipo: "Obligatorio" },
-  { id: "SI1216", nombre: "Introducción a la Ingeniería Informática", creditos: 2, requisitos: [], ciclo: 1, tipo: "Obligatorio" },
-  { id: "MA1408", nombre: "Matemática Básica", creditos: 4, requisitos: [], ciclo: 1, tipo: "Obligatorio" },
-  { id: "ED1297", nombre: "Metodología de los Estudios Superiores Universitarios", creditos: 2, requisitos: [], ciclo: 1, tipo: "Obligatorio" },
-
-  { id: "CB1324", nombre: "Biología y Educación Ambiental", creditos: 3, requisitos: [], ciclo: 2, tipo: "Obligatorio" },
-  { id: "MA1435", nombre: "Cálculo I", creditos: 4, requisitos: ["MA1408", "MA1470"], ciclo: 2, tipo: "Obligatorio" },
-  { id: "FI1363", nombre: "Concepción Física del Universo", creditos: 3, requisitos: [], ciclo: 2, tipo: "Obligatorio" },
-  { id: "SI1445", nombre: "Estructuras Discretas", creditos: 4, requisitos: ["SI1447"], ciclo: 2, tipo: "Obligatorio" },
-  { id: "CS1286", nombre: "Filosofía y Ética", creditos: 2, requisitos: [], ciclo: 2, tipo: "Obligatorio" },
-  { id: "SI1435", nombre: "Programación I", creditos: 4, requisitos: ["SI1216", "SI1447"], ciclo: 2, tipo: "Obligatorio" },
-  { id: "QU1363", nombre: "Química General", creditos: 3, requisitos: [], ciclo: 2, tipo: "Obligatorio" },
-
-  { id: "CA2337", nombre: "Administración", creditos: 3, requisitos: [], ciclo: 3, tipo: "Obligatorio" },
-  { id: "MA2441", nombre: "Cálculo II", creditos: 4, requisitos: ["MA1435"], ciclo: 3, tipo: "Obligatorio" },
-  { id: "EC2201", nombre: "Economía General", creditos: 2, requisitos: [], ciclo: 3, tipo: "Obligatorio" },
-  { id: "FI2410", nombre: "Física I", creditos: 4, requisitos: ["FI1363", "MA1435"], ciclo: 3, tipo: "Obligatorio" },
-  { id: "SI2422", nombre: "Programación II", creditos: 4, requisitos: ["SI1435"], ciclo: 3, tipo: "Obligatorio" },
-  { id: "CS2397", nombre: "Realidad Nacional y Regional", creditos: 3, requisitos: [], ciclo: 3, tipo: "Obligatorio" },
-  { id: "CS2258", nombre: "Sociología", creditos: 2, requisitos: [], ciclo: 3, tipo: "Obligatorio" },
-  { id: "ED2278", nombre: "Taller de Arte", creditos: 2, requisitos: [], ciclo: 3, tipo: "Obligatorio" },
-
-  { id: "MA2333", nombre: "Álgebra Lineal", creditos: 3, requisitos: ["MA1435"], ciclo: 4, tipo: "Obligatorio" },
-  { id: "ES2300", nombre: "Estadística General", creditos: 3, requisitos: ["SI1358"], ciclo: 4, tipo: "Obligatorio" },
-  { id: "SI2418", nombre: "Estructura de Datos", creditos: 4, requisitos: ["SI1435", "SI1445"], ciclo: 4, tipo: "Obligatorio" },
-  { id: "FI2411", nombre: "Física II", creditos: 4, requisitos: ["FI2410"], ciclo: 4, tipo: "Obligatorio" },
-  { id: "SI2452", nombre: "Ingeniería de Procesos de Negocios", creditos: 4, requisitos: ["CA2337"], ciclo: 4, tipo: "Obligatorio" },
-  { id: "CO2201", nombre: "Introducción a la Contabilidad", creditos: 2, requisitos: [], ciclo: 4, tipo: "Obligatorio" },
-
-  { id: "SI3422", nombre: "Análisis y Diseño de Sistemas I", creditos: 4, requisitos: ["SI2452"], ciclo: 5, tipo: "Obligatorio" },
-  { id: "MA3412", nombre: "Cálculo III", creditos: 4, requisitos: ["MA2441"], ciclo: 5, tipo: "Obligatorio" },
-  { id: "FI3492", nombre: "Circuitos Eléctricos y Electrónicos", creditos: 4, requisitos: ["FI2411"], ciclo: 5, tipo: "Obligatorio" },
-  { id: "SI3421", nombre: "Modelado de Datos", creditos: 4, requisitos: ["SI2418"], ciclo: 5, tipo: "Obligatorio" },
-
-  { id: "SI3423", nombre: "Análisis y Diseño de Sistemas II", creditos: 4, requisitos: ["SI3422"], ciclo: 6, tipo: "Obligatorio" },
-  { id: "SI3400", nombre: "Arquitectura de Computadores", creditos: 4, requisitos: ["FI3492"], ciclo: 6, tipo: "Obligatorio" },
-  { id: "SI3420", nombre: "Base de Datos", creditos: 4, requisitos: ["SI3421"], ciclo: 6, tipo: "Obligatorio" }
-];
+const aplanarPlanCarrera = (carreraObj) => {
+  if (!carreraObj) return [];
+  return carreraObj.plan.flatMap((sem) =>
+    sem.cursos.map((c) => ({
+      id: c.id,
+      nombre: c.nombre,
+      creditos: c.creditos,
+      requisitos: c.requisitos || [],
+      ciclo: sem.numeroCiclo,
+      tipo: c.tipo === "E" ? "Electivo" : "Obligatorio"
+    }))
+  );
+};
 
 export default function GestionCursos() {
   const { tema } = useTema();
 
-  const [cursos, setCursos] = useState(() => {
-    const guardados = localStorage.getItem("unpCursosAdmin");
-    if (guardados) {
-      try {
-        return JSON.parse(guardados);
-      } catch (e) {
-        console.error("Error al leer cursos admin", e);
-      }
-    }
-    return cursosIniciales;
-  });
+  const [carreraKey, setCarreraKey] = useState("informatica");
+  const carreraSeleccionada = useMemo(
+    () => CARRERAS_DISPONIBLES.find((c) => c.key === carreraKey) || CARRERAS_DISPONIBLES[0],
+    [carreraKey]
+  );
 
-  const [facultad, setFacultad] = useState("Facultad de Ingeniería Industrial");
-  const [escuela, setEscuela] = useState("Ingeniería Informática");
+  const [cursos, setCursos] = useState(() => aplanarPlanCarrera(CARRERAS_DISPONIBLES[0]));
+  const [sincronizadoNube, setSincronizadoNube] = useState(false);
+
+  const facultad = carreraSeleccionada.facultad;
+  const escuela = carreraSeleccionada.nombre;
   const [busqueda, setBusqueda] = useState("");
   const [filtroCiclo, setFiltroCiclo] = useState("Todos");
 
@@ -91,9 +60,81 @@ export default function GestionCursos() {
 
   const [notificacion, setNotificacion] = useState(null);
 
+  // Cargar malla completa desde Supabase o plan oficial por carrera
   useEffect(() => {
-    localStorage.setItem("unpCursosAdmin", JSON.stringify(cursos));
-  }, [cursos]);
+    const cargarMallaCarrera = async () => {
+      const storageKey = `unpCursosAdmin_${carreraKey}`;
+      const baseOficial = aplanarPlanCarrera(carreraSeleccionada);
+      setSincronizadoNube(false);
+
+      const guardados = localStorage.getItem(storageKey);
+      if (guardados) {
+        try {
+          const parsed = JSON.parse(guardados);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setCursos(parsed);
+          } else {
+            setCursos(baseOficial);
+          }
+        } catch {
+          setCursos(baseOficial);
+        }
+      } else {
+        setCursos(baseOficial);
+      }
+
+      try {
+        const { data, error } = await supabase
+          .from("mallas_personalizadas")
+          .select("cursos")
+          .eq("carrera_key", carreraKey)
+          .maybeSingle();
+
+        if (!error && data && Array.isArray(data.cursos) && data.cursos.length > 0) {
+          setCursos(data.cursos);
+          localStorage.setItem(storageKey, JSON.stringify(data.cursos));
+          setSincronizadoNube(true);
+        }
+      } catch (e) {
+        console.warn("Fallback local en GestionCursos:", e);
+      }
+    };
+
+    cargarMallaCarrera();
+  }, [carreraKey, carreraSeleccionada]);
+
+  const persistirMalla = async (nuevaLista, resumenEvento) => {
+    setCursos(nuevaLista);
+    localStorage.setItem(`unpCursosAdmin_${carreraKey}`, JSON.stringify(nuevaLista));
+    localStorage.setItem("unpCursosAdmin", JSON.stringify(nuevaLista));
+
+    try {
+      const { error } = await supabase.from("mallas_personalizadas").upsert(
+        {
+          carrera_key: carreraKey,
+          facultad,
+          escuela,
+          cursos: nuevaLista,
+          updated_at: new Date().toISOString()
+        },
+        { onConflict: "carrera_key" }
+      );
+
+      if (!error) {
+        setSincronizadoNube(true);
+        if (resumenEvento) {
+          await supabase.from("auditoria_sistema").insert({
+            evento: "Actualización de Malla Curricular",
+            detalle: `${resumenEvento} (${escuela}).`,
+            tipo: "info",
+            usuario: localStorage.getItem("nombreEstudiante") || "Administrador UNP"
+          });
+        }
+      }
+    } catch (e) {
+      console.warn("Error sincronizando malla en Supabase:", e);
+    }
+  };
 
   const mostrarNotificacion = (texto, tipo = "success") => {
     setNotificacion({ texto, tipo });
@@ -153,15 +194,17 @@ export default function GestionCursos() {
     };
 
     if (modoEdicion) {
-      setCursos((prev) => prev.map((c) => (c.id === idLimpio ? objetoCurso : c)));
-      mostrarNotificacion(`Curso ${idLimpio} actualizado.`);
+      const nuevaLista = cursos.map((c) => (c.id === idLimpio ? objetoCurso : c));
+      persistirMalla(nuevaLista, `Curso ${idLimpio} (${objetoCurso.nombre}) actualizado`);
+      mostrarNotificacion(`Curso ${idLimpio} actualizado y sincronizado.`);
     } else {
       if (cursos.some((c) => c.id === idLimpio)) {
         mostrarNotificacion(`El código ${idLimpio} ya está en uso.`, "error");
         return;
       }
-      setCursos((prev) => [...prev, objetoCurso]);
-      mostrarNotificacion(`Curso ${idLimpio} registrado.`);
+      const nuevaLista = [...cursos, objetoCurso];
+      persistirMalla(nuevaLista, `Curso ${idLimpio} (${objetoCurso.nombre}) agregado`);
+      mostrarNotificacion(`Curso ${idLimpio} registrado y sincronizado.`);
     }
 
     setModalCurso(false);
@@ -170,7 +213,8 @@ export default function GestionCursos() {
   // Eliminar Curso
   const eliminarCurso = (id) => {
     if (window.confirm(`¿Eliminar el curso con código ${id}?`)) {
-      setCursos((prev) => prev.filter((c) => c.id !== id));
+      const nuevaLista = cursos.filter((c) => c.id !== id);
+      persistirMalla(nuevaLista, `Curso ${id} eliminado`);
       mostrarNotificacion(`Curso ${id} eliminado.`);
     }
   };
@@ -229,22 +273,39 @@ export default function GestionCursos() {
             <div className="w-9 h-9 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-500 font-bold">
               <GraduationCap className="w-5 h-5" />
             </div>
-            <div>
-              <span className={`text-xs font-bold block ${tema === 'dark' ? 'text-slate-200' : 'text-slate-800'}`}>
-                {escuela}
-              </span>
+            <div className="space-y-1">
+              <select
+                value={carreraKey}
+                onChange={(e) => {
+                  setCarreraKey(e.target.value);
+                  setFiltroCiclo("Todos");
+                }}
+                className={`text-xs font-bold rounded-lg px-2.5 py-1.5 border outline-none cursor-pointer ${
+                  tema === 'dark'
+                    ? 'bg-slate-950 border-slate-700 text-slate-100'
+                    : 'bg-slate-50 border-slate-300 text-slate-800'
+                }`}
+              >
+                {CARRERAS_DISPONIBLES.map((car) => (
+                  <option key={car.key} value={car.key}>
+                    {car.nombre}
+                  </option>
+                ))}
+              </select>
               <span className={`text-[10px] block ${tema === 'dark' ? 'text-slate-500' : 'text-slate-400'}`}>
                 {facultad}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center space-x-2 text-xs font-semibold">
-            <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-              Plan de Estudios 2026 Active
-            </span>
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+            {sincronizadoNube && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                <Cloud className="w-3.5 h-3.5" /> Nube activa
+              </span>
+            )}
             <span className="px-2.5 py-1 rounded-full bg-purple-500/10 text-purple-500 border border-purple-500/20">
-              {cursos.length} Cursos
+              {cursos.length} Cursos (Ciclos I–X)
             </span>
           </div>
         </div>

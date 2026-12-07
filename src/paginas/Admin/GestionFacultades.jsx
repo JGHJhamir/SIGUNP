@@ -18,6 +18,7 @@ import {
   Link as LinkIcon
 } from "lucide-react";
 import { useTema } from "../../contexto/ContextoTema";
+import { supabase } from "../../lib/supabase";
 
 const unpEstructuraInicial = {
   "Facultad de Ingeniería Industrial": [
@@ -47,7 +48,7 @@ const unpEstructuraInicial = {
     { nombre: "Administración", estado: "En desarrollo" }
   ],
   "Facultad de Ciencias Contables y Financieras": [
-    { nombre: "Contabilidad", estado: "En desarrollo" }
+    { nombre: "Contabilidad", estado: "Habilitada" }
   ],
   "Facultad de Economía": [
     { nombre: "Economía", estado: "En desarrollo" }
@@ -137,14 +138,57 @@ export default function GestionFacultades() {
   const fileInputRef = useRef(null);
 
   const [mensajeNotificacion, setMensajeNotificacion] = useState(null);
+  const cargadoCloudRef = useRef(false);
+
+  // Cargar estructura y logos desde Supabase al iniciar
+  useEffect(() => {
+    const cargarFacultadesCloud = async () => {
+      try {
+        const { data, error } = await supabase
+          .from("configuracion_facultades")
+          .select("estructura, logos")
+          .eq("id", 1)
+          .maybeSingle();
+
+        if (!error && data) {
+          if (data.estructura && Object.keys(data.estructura).length > 0) {
+            setEstructura(data.estructura);
+            localStorage.setItem("unpEstructuraAdmin", JSON.stringify(data.estructura));
+          }
+          if (data.logos && Object.keys(data.logos).length > 0) {
+            setLogos(data.logos);
+            localStorage.setItem("unpLogosFacultades", JSON.stringify(data.logos));
+          }
+        }
+      } catch (e) {
+        console.warn("Fallback local en GestionFacultades:", e);
+      } finally {
+        cargadoCloudRef.current = true;
+      }
+    };
+    cargarFacultadesCloud();
+  }, []);
 
   useEffect(() => {
     localStorage.setItem("unpEstructuraAdmin", JSON.stringify(estructura));
-  }, [estructura]);
-
-  useEffect(() => {
     localStorage.setItem("unpLogosFacultades", JSON.stringify(logos));
-  }, [logos]);
+    if (!cargadoCloudRef.current) return;
+
+    supabase
+      .from("configuracion_facultades")
+      .upsert(
+        {
+          id: 1,
+          estructura,
+          logos,
+          updated_at: new Date().toISOString()
+        },
+        { onConflict: "id" }
+      )
+      .then(({ error }) => {
+        if (error) console.warn("Aviso guardando facultades en Supabase:", error.message);
+      });
+  }, [estructura, logos]);
 
   const notificar = (texto, tipo = "success") => {
     setMensajeNotificacion({ texto, tipo });

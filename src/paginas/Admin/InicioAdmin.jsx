@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
   Building2,
@@ -6,59 +6,162 @@ import {
   BookOpenCheck,
   GraduationCap,
   Calendar,
-  Sparkles,
   ArrowUpRight,
-  TrendingUp,
-  ShieldCheck,
   Activity,
   CheckCircle2,
   AlertTriangle,
   UserPlus,
-  PlusCircle,
   Database,
   Layers,
-  Clock
+  Clock,
+  RefreshCw
 } from "lucide-react";
 import { useTema } from "../../contexto/ContextoTema";
+import { supabase } from "../../lib/supabase";
+import {
+  ESTRUCTURA_FACULTADES_DISPONIBLES,
+  CARRERAS_DISPONIBLES
+} from "../../datos/planesEstudio";
+import { cargarConfiguracionSistemaGlobal } from "../../lib/sesion";
+
+function formatearTiempoRelativo(fechaIso) {
+  if (!fechaIso) return "Reciente";
+  const diffMs = Date.now() - new Date(fechaIso).getTime();
+  const min = Math.floor(diffMs / 60000);
+  if (min < 1) return "Hace instantes";
+  if (min < 60) return `Hace ${min} min`;
+  const hrs = Math.floor(min / 60);
+  if (hrs < 24) return `Hace ${hrs} h`;
+  const dias = Math.floor(hrs / 24);
+  return `Hace ${dias} d`;
+}
 
 export default function InicioAdmin() {
   const { tema } = useTema();
 
   const usuarioNombre = localStorage.getItem("nombreEstudiante") || "Administrador UNP";
 
-  // Estadísticas clave del sistema
+  const [cargando, setCargando] = useState(true);
+  const [conexionOk, setConexionOk] = useState(true);
+  const [totalUsuarios, setTotalUsuarios] = useState(0);
+  const [totalAprobados, setTotalAprobados] = useState(0);
+  const [totalHorarios, setTotalHorarios] = useState(0);
+  const [periodoActivo, setPeriodoActivo] = useState("2026-II");
+  const [matriculaAbierta, setMatriculaAbierta] = useState(true);
+  const [actividadesRecientes, setActividadesRecientes] = useState([]);
+
+  const metricasPlan = useMemo(() => {
+    const totalFacultades = ESTRUCTURA_FACULTADES_DISPONIBLES.length;
+    const totalEscuelas = ESTRUCTURA_FACULTADES_DISPONIBLES.reduce(
+      (acc, f) => acc + f.escuelas.length,
+      0
+    );
+    const escuelasHabilitadas = ESTRUCTURA_FACULTADES_DISPONIBLES.reduce(
+      (acc, f) => acc + f.escuelas.filter((e) => e.disponible).length,
+      0
+    );
+    const totalCursos = CARRERAS_DISPONIBLES.reduce(
+      (acc, c) => acc + c.plan.reduce((s, sem) => s + sem.cursos.length, 0),
+      0
+    );
+    return { totalFacultades, totalEscuelas, escuelasHabilitadas, totalCursos };
+  }, []);
+
+  const cargarResumenReal = async () => {
+    setCargando(true);
+    try {
+      const [
+        resEstudiantes,
+        resAprobados,
+        resHorarios,
+        resAuditoria,
+        configGlobal
+      ] = await Promise.all([
+        supabase.from("estudiantes").select("id", { count: "exact", head: true }),
+        supabase.from("estudiante_cursos_aprobados").select("id", { count: "exact", head: true }),
+        supabase.from("estudiante_horarios").select("id", { count: "exact", head: true }),
+        supabase
+          .from("auditoria_sistema")
+          .select("id, evento, detalle, tipo, usuario, created_at")
+          .order("created_at", { ascending: false })
+          .limit(5),
+        cargarConfiguracionSistemaGlobal()
+      ]);
+
+      const hayError = Boolean(resEstudiantes.error);
+      setConexionOk(!hayError);
+      setTotalUsuarios(resEstudiantes.count ?? 0);
+      setTotalAprobados(resAprobados.count ?? 0);
+      setTotalHorarios(resHorarios.count ?? 0);
+      setPeriodoActivo(configGlobal?.periodo_activo || "2026-II");
+      setMatriculaAbierta(
+        typeof configGlobal?.matricula_abierta === "boolean"
+          ? configGlobal.matricula_abierta
+          : true
+      );
+
+      if (!resAuditoria.error && Array.isArray(resAuditoria.data) && resAuditoria.data.length > 0) {
+        setActividadesRecientes(
+          resAuditoria.data.map((row) => ({
+            id: row.id,
+            evento: row.evento,
+            detalle: row.detalle,
+            tiempo: formatearTiempoRelativo(row.created_at),
+            tipo: row.tipo || "info"
+          }))
+        );
+      } else {
+        setActividadesRecientes([]);
+      }
+    } catch (e) {
+      console.warn("Error cargando resumen admin:", e);
+      setConexionOk(false);
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  useEffect(() => {
+    cargarResumenReal();
+  }, []);
+
+  // Estadísticas reales del sistema
   const stats = [
     {
       titulo: "Facultades UNP",
-      valor: "14",
-      subtexto: "Facultades constituidas",
+      valor: String(metricasPlan.totalFacultades),
+      subtexto: `${metricasPlan.totalEscuelas} escuelas registradas`,
       icono: <Building2 className="w-5 h-5 text-purple-500" />,
-      badge: "100% Operativo",
+      badge: `${metricasPlan.escuelasHabilitadas} carreras activas`,
       badgeColor: "bg-purple-500/10 text-purple-500 border-purple-500/20"
     },
     {
-      titulo: "Escuelas Profesionales",
-      valor: "30",
-      subtexto: "Ingeniería Informática activa",
+      titulo: "Escuelas Activas",
+      valor: `${metricasPlan.escuelasHabilitadas}/${metricasPlan.totalEscuelas}`,
+      subtexto: "Informática y Contabilidad",
       icono: <GraduationCap className="w-5 h-5 text-blue-500" />,
-      badge: "Ing. Informática habilitada",
+      badge: `Periodo ${periodoActivo}`,
       badgeColor: "bg-blue-500/10 text-blue-500 border-blue-500/20"
     },
     {
-      titulo: "Usuarios Registrados",
-      valor: "1,248",
-      subtexto: "Estudiantes y administradores",
+      titulo: "Usuarios en Nube",
+      valor: cargando ? "..." : String(totalUsuarios),
+      subtexto: "Estudiantes y administradores reales",
       icono: <Users className="w-5 h-5 text-emerald-500" />,
-      badge: "+12% este ciclo",
-      badgeColor: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
+      badge: conexionOk ? "Supabase en vivo" : "Sin conexión",
+      badgeColor: conexionOk
+        ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
+        : "bg-rose-500/10 text-rose-500 border-rose-500/20"
     },
     {
-      titulo: "Cursos Registrados",
-      valor: "64",
-      subtexto: "Malla curricular activa (Ing. Informática)",
+      titulo: "Cursos en Mallas",
+      valor: String(metricasPlan.totalCursos),
+      subtexto: `${CARRERAS_DISPONIBLES.length} planes activos (Ciclos I a X)`,
       icono: <BookOpenCheck className="w-5 h-5 text-amber-500" />,
-      badge: "Ciclos I a X",
-      badgeColor: "bg-amber-500/10 text-amber-500 border-amber-500/20"
+      badge: matriculaAbierta ? "Matrícula abierta" : "Matrícula cerrada",
+      badgeColor: matriculaAbierta
+        ? "bg-amber-500/10 text-amber-500 border-amber-500/20"
+        : "bg-rose-500/10 text-rose-500 border-rose-500/20"
     }
   ];
 
@@ -91,38 +194,6 @@ export default function InicioAdmin() {
       ruta: "/admin/configuracion",
       icono: <Calendar className="w-5 h-5 text-amber-500" />,
       btnTexto: "Ajustes Sistema"
-    }
-  ];
-
-  // Logs recientes de actividad del sistema
-  const actividadesRecientes = [
-    {
-      id: 1,
-      evento: "Registro de estudiante verificado en Supabase",
-      detalle: "Administrador Principal UNP (0512000001) ingresó con rol Administrador",
-      tiempo: "Hace 2 minutos",
-      tipo: "success"
-    },
-    {
-      id: 2,
-      evento: "Actualización de Malla Curricular",
-      detalle: "Cursos del Ciclo V sincronizados con éxito para Ingeniería Informática",
-      tiempo: "Hace 15 minutos",
-      tipo: "info"
-    },
-    {
-      id: 3,
-      evento: "Apertura de Periodo Académico",
-      detalle: "Semestre 2026-I marcado como Activo para Matrícula",
-      tiempo: "Hace 1 hora",
-      tipo: "warning"
-    },
-    {
-      id: 4,
-      evento: "Resguardo de Base de Datos",
-      detalle: "Copia de respaldo en Supabase completada automáticamente",
-      tiempo: "Hace 3 horas",
-      tipo: "success"
     }
   ];
 
@@ -256,35 +327,55 @@ export default function InicioAdmin() {
           <div className={`p-6 rounded-2xl ${
             tema === 'dark' ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200'
           } border space-y-4`}>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div className="flex items-center space-x-3">
-                <Database className="w-5 h-5 text-emerald-500" />
+                <Database className={`w-5 h-5 ${conexionOk ? 'text-emerald-500' : 'text-rose-500'}`} />
                 <div>
                   <h4 className={`font-bold text-sm ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>
                     Integración Supabase Backend Cloud
                   </h4>
                   <p className={`text-xs ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
-                    https://wancdsnnloiqjdnnopeq.supabase.co
+                    Sincronización en tiempo real de usuarios, mallas y horarios
                   </p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Conectado
-              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={cargarResumenReal}
+                  disabled={cargando}
+                  className={`p-1.5 rounded-lg border text-xs cursor-pointer transition-all ${
+                    tema === 'dark'
+                      ? 'bg-slate-800 border-slate-700 text-slate-300 hover:text-white'
+                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900'
+                  }`}
+                  title="Actualizar métricas"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${cargando ? 'animate-spin' : ''}`} />
+                </button>
+                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${
+                  conexionOk
+                    ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+                    : 'bg-rose-500/10 text-rose-500 border-rose-500/20'
+                }`}>
+                  <span className={`w-2 h-2 rounded-full ${conexionOk ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`}></span>
+                  {conexionOk ? 'Conectado' : 'Sin conexión'}
+                </span>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-semibold">
               <div className={`p-3 rounded-xl ${tema === 'dark' ? 'bg-slate-950/60' : 'bg-slate-50'} border ${tema === 'dark' ? 'border-slate-800' : 'border-slate-200'}`}>
-                <span className={`text-[10px] block font-bold ${tema === 'dark' ? 'text-slate-500' : 'text-slate-600'}`}>TABLA ESTUDIANTES</span>
-                <span className={tema === 'dark' ? 'text-slate-200' : 'text-slate-800'}>Sincronizada</span>
+                <span className={`text-[10px] block font-bold ${tema === 'dark' ? 'text-slate-500' : 'text-slate-600'}`}>ESTUDIANTES REGISTRADOS</span>
+                <span className={tema === 'dark' ? 'text-slate-200' : 'text-slate-800'}>{cargando ? "Cargando..." : `${totalUsuarios} cuentas`}</span>
               </div>
               <div className={`p-3 rounded-xl ${tema === 'dark' ? 'bg-slate-950/60' : 'bg-slate-50'} border ${tema === 'dark' ? 'border-slate-800' : 'border-slate-200'}`}>
                 <span className={`text-[10px] block font-bold ${tema === 'dark' ? 'text-slate-500' : 'text-slate-600'}`}>CURSOS APROBADOS</span>
-                <span className={tema === 'dark' ? 'text-slate-200' : 'text-slate-800'}>Persistencia Activa</span>
+                <span className={tema === 'dark' ? 'text-slate-200' : 'text-slate-800'}>{cargando ? "Cargando..." : `${totalAprobados} registros`}</span>
               </div>
               <div className={`p-3 rounded-xl ${tema === 'dark' ? 'bg-slate-950/60' : 'bg-slate-50'} border ${tema === 'dark' ? 'border-slate-800' : 'border-slate-200'}`}>
-                <span className={`text-[10px] block font-bold ${tema === 'dark' ? 'text-slate-500' : 'text-slate-600'}`}>AUTENTICACIÓN RLS</span>
-                <span className={tema === 'dark' ? 'text-slate-200' : 'text-slate-800'}>Superusuario Validado</span>
+                <span className={`text-[10px] block font-bold ${tema === 'dark' ? 'text-slate-500' : 'text-slate-600'}`}>HORARIOS EN NUBE</span>
+                <span className={tema === 'dark' ? 'text-slate-200' : 'text-slate-800'}>{cargando ? "Cargando..." : `${totalHorarios} semestres`}</span>
               </div>
             </div>
           </div>
@@ -300,31 +391,43 @@ export default function InicioAdmin() {
             tema === 'dark' ? 'app-surface-card' : 'app-surface-card'
           } space-y-4`}>
             <div className="space-y-3">
-              {actividadesRecientes.map((act) => (
-                <div
-                  key={act.id}
-                  className={`p-3.5 rounded-xl border transition-all duration-200 ${
-                    tema === 'dark'
-                      ? 'bg-slate-950/50 border-slate-800/80 hover:border-purple-500/40'
-                      : 'bg-slate-50 border-slate-200 hover:border-purple-300'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center space-x-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                      <span className={`text-xs font-bold ${tema === 'dark' ? 'text-slate-200' : 'text-slate-900'}`}>
-                        {act.evento}
-                      </span>
+              {actividadesRecientes.length === 0 ? (
+                <div className={`p-4 rounded-xl border text-center text-xs ${
+                  tema === 'dark' ? 'bg-slate-950/50 border-slate-800 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-500'
+                }`}>
+                  {cargando ? "Cargando registros de auditoría..." : "Aún no hay eventos registrados."}
+                </div>
+              ) : (
+                actividadesRecientes.map((act) => (
+                  <div
+                    key={act.id}
+                    className={`p-3.5 rounded-xl border transition-all duration-200 ${
+                      tema === 'dark'
+                        ? 'bg-slate-950/50 border-slate-800/80 hover:border-purple-500/40'
+                        : 'bg-slate-50 border-slate-200 hover:border-purple-300'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center space-x-2">
+                        {act.tipo === "warning" ? (
+                          <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
+                        ) : (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                        )}
+                        <span className={`text-xs font-bold ${tema === 'dark' ? 'text-slate-200' : 'text-slate-900'}`}>
+                          {act.evento}
+                        </span>
+                      </div>
+                    </div>
+                    <p className={`text-[11px] mt-1 ${tema === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
+                      {act.detalle}
+                    </p>
+                    <div className="flex items-center gap-1 text-[10px] text-slate-400 mt-2 font-mono">
+                      <Clock className="w-3 h-3" /> {act.tiempo}
                     </div>
                   </div>
-                  <p className={`text-[11px] mt-1 ${tema === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
-                    {act.detalle}
-                  </p>
-                  <div className="flex items-center gap-1 text-[10px] text-slate-400 mt-2 font-mono">
-                    <Clock className="w-3 h-3" /> {act.tiempo}
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
 
             <Link

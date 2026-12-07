@@ -24,6 +24,11 @@ import {
 } from "lucide-react";
 import { useTema } from "../../contexto/ContextoTema";
 import { supabase } from "../../lib/supabase";
+import {
+  resolverCarreraKey,
+  limpiarDatosSesionAnterior,
+  cargarConfiguracionSistemaGlobal
+} from "../../lib/sesion";
 import { ESTRUCTURA_FACULTADES_DISPONIBLES } from "../../datos/planesEstudio";
 
 
@@ -149,34 +154,79 @@ export default function IniciarSesion() {
       }
 
       const rolFinal = esSuperusuario ? modoIngreso : (usuario.rol || "Estudiante");
+      const escuelaUsuario = usuario.escuela || "Ingeniería Informática";
+      const facultadUsuario = usuario.facultad || "Facultad de Ingeniería Industrial";
+      const carreraKey = resolverCarreraKey(escuelaUsuario);
+      const idNube =
+        (usuario.codigo_universitario || "").trim() ||
+        (usuario.dni || "").trim() ||
+        (usuario.email || "").trim().toLowerCase();
 
-      if (usuario.codigo_universitario) {
+      // Verificar si el usuario ya completó calibración previa en este navegador o en la nube
+      const mismoUsuarioPrevio =
+        (localStorage.getItem("codigoUniversitario") && localStorage.getItem("codigoUniversitario") === (usuario.codigo_universitario || "")) ||
+        (localStorage.getItem("dniEstudiante") && localStorage.getItem("dniEstudiante") === (usuario.dni || "")) ||
+        (localStorage.getItem("emailEstudiante") && localStorage.getItem("emailEstudiante") === (usuario.email || ""));
+      let tutorialCompletado = mismoUsuarioPrevio && localStorage.getItem("tutorialCompletado") === "true";
+
+      if (!mismoUsuarioPrevio) {
+        limpiarDatosSesionAnterior();
+      }
+
+      if (idNube) {
         const { data: aprobadosBD } = await supabase
           .from("estudiante_cursos_aprobados")
-          .select("curso_id")
-          .eq("codigo_universitario", usuario.codigo_universitario);
+          .select("curso_id, carrera")
+          .eq("codigo_universitario", idNube);
 
         if (aprobadosBD && aprobadosBD.length > 0) {
-          const ids = aprobadosBD.map((r) => r.curso_id);
+          const deEstaCarrera = aprobadosBD.filter((r) => !r.carrera || r.carrera === carreraKey);
+          const ids = (deEstaCarrera.length > 0 ? deEstaCarrera : aprobadosBD).map((r) => r.curso_id);
+          localStorage.setItem(`cursosAprobados_${carreraKey}`, JSON.stringify(ids));
           localStorage.setItem("cursosAprobados", JSON.stringify(ids));
+          tutorialCompletado = true;
+        }
+
+        // También restaurar horarios guardados para determinar si ya usó el portal antes
+        const { data: horariosBD } = await supabase
+          .from("estudiante_horarios")
+          .select("semestre, cursos, detalles")
+          .eq("codigo_universitario", idNube)
+          .eq("carrera", carreraKey);
+
+        if (horariosBD && horariosBD.length > 0) {
+          const mapaHorarios = {};
+          horariosBD.forEach((row) => {
+            mapaHorarios[row.semestre] = {
+              cursos: row.cursos || [],
+              detalles: row.detalles || {}
+            };
+          });
+          localStorage.setItem(`horario_semestres_${carreraKey}`, JSON.stringify(mapaHorarios));
+          tutorialCompletado = true;
         }
       }
 
+      await cargarConfiguracionSistemaGlobal();
+
       localStorage.setItem("userRole", rolFinal);
+      localStorage.setItem("carreraActiva", carreraKey);
       localStorage.setItem("codigoUniversitario", usuario.codigo_universitario || "");
       localStorage.setItem("dniEstudiante", usuario.dni || "");
       localStorage.setItem("emailEstudiante", usuario.email || "");
       localStorage.setItem("nombreEstudiante", `${usuario.nombres} ${usuario.apellidos}`);
-      localStorage.setItem("facultadEstudiante", usuario.facultad || "Facultad de Ingeniería Industrial");
-      localStorage.setItem("escuelaEstudiante", usuario.escuela || "Ingeniería Informática");
+      localStorage.setItem("facultadEstudiante", facultadUsuario);
+      localStorage.setItem("escuelaEstudiante", escuelaUsuario);
       localStorage.setItem("storageVersion", "2");
+      if (tutorialCompletado) {
+        localStorage.setItem("tutorialCompletado", "true");
+      }
 
       setMensaje({
         tipo: "success",
         texto: `¡Bienvenido(a) ${usuario.nombres}! Ingresando como ${rolFinal}...`
       });
 
-      const tutorialCompletado = localStorage.getItem("tutorialCompletado") === "true";
       setTimeout(() => {
         if (rolFinal === "Administrador") {
           navegar("/admin/inicio");
@@ -274,8 +324,7 @@ export default function IniciarSesion() {
       const emailLimpio = email.trim() ? email.trim().toLowerCase() : `${dniLimpio || codigoLimpio}@estudiante.unp.edu.pe`;
       const rolFinal = esSuperusuario ? modoIngreso : "Estudiante";
 
-      const carreraKey = escuela.toLowerCase().includes("contab") ? "contabilidad" : "informatica";
-      localStorage.setItem("carreraActiva", carreraKey);
+      const carreraKey = resolverCarreraKey(escuela);
 
       const payload = {
         nombres: nombres.trim(),
@@ -307,7 +356,11 @@ export default function IniciarSesion() {
         return;
       }
 
+      limpiarDatosSesionAnterior();
+      await cargarConfiguracionSistemaGlobal();
+
       localStorage.setItem("userRole", rolFinal);
+      localStorage.setItem("carreraActiva", carreraKey);
       localStorage.setItem("codigoUniversitario", codigoLimpio || "");
       localStorage.setItem("dniEstudiante", dniLimpio || "");
       localStorage.setItem("emailEstudiante", emailLimpio || "");

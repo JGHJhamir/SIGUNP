@@ -14,11 +14,11 @@
 ## 🚀 Características Principales
 
 - **🎓 Portal de Estudiantes:**
-  - Consulta interactiva de Malla Curricular por ciclos.
+  - Consulta interactiva de Malla Curricular por ciclos (Ingeniería Informática y Contabilidad).
   - Simulador dinámico de avance de créditos obligatorios y electivos.
-  - Generador y gestor de Horarios de Matrícula.
-  - Simulador de Semestres y proyección de notas.
-  - Cuaderno digital de apuntes integrado.
+  - Generador y gestor de Horarios de Matrícula sincronizado en la nube.
+  - Simulador de Semestres futuros sincronizado con Supabase.
+  - Gestión de Perfil y actualización de datos académicos.
 
 - **🛡️ Panel de Administración (`/admin/*`):**
   - **Estructura UNP:** Gestión centralizada de Facultades y Escuelas Profesionales.
@@ -36,7 +36,7 @@
 
 ## 🛠️ Tecnologías Utilizadas
 
-- **Frontend:** React 18, React Router DOM, Lucide React Icons.
+- **Frontend:** React 19, React Router DOM, Lucide React Icons.
 - **Estilos:** Tailwind CSS, Glassmorphism & Custom Ambient Glow Utilities.
 - **Backend / Database:** Supabase (PostgreSQL, Auth, RLS).
 - **Herramientas:** Vite, Oxlint.

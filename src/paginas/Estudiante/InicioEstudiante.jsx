@@ -19,6 +19,13 @@ import {
 } from "lucide-react";
 import { obtenerPlanEstudiosActual, obtenerNombreCarreraActual } from "../../datos/planesEstudio";
 import ModalGuiaInteractiva from "../../componentes/ModalGuiaInteractiva";
+import { supabase } from "../../lib/supabase";
+import {
+  obtenerCarreraActiva,
+  obtenerIdentificadorEstudiante,
+  obtenerPeriodoActivoLocal,
+  cargarConfiguracionSistemaGlobal
+} from "../../lib/sesion";
 
 const NOMBRES_CICLO = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 
@@ -26,9 +33,10 @@ export default function InicioEstudiante() {
   const { tema } = useTema();
   const [cursosAprobados, setCursosAprobados] = useState([]);
   const [cursosInscritos, setCursosInscritos] = useState([]);
+  const [periodoActivo, setPeriodoActivo] = useState(() => obtenerPeriodoActivoLocal());
   const [mostrarGuia, setMostrarGuia] = useState(false);
 
-  const carreraKey = (localStorage.getItem("carreraActiva") || "").toLowerCase().includes("contab") ? "contabilidad" : "informatica";
+  const carreraKey = obtenerCarreraActiva();
   const planActual = obtenerPlanEstudiosActual();
   const nombreCarrera = obtenerNombreCarreraActual();
 
@@ -66,24 +74,97 @@ export default function InicioEstudiante() {
   const totalCursosPlan = planEstudiosCompleto.length;
 
   useEffect(() => {
-    const storageKeyAprobados = `cursosAprobados_${carreraKey}`;
-    let aprobados = JSON.parse(localStorage.getItem(storageKeyAprobados) || localStorage.getItem("cursosAprobados") || "[]");
-    setCursosAprobados(aprobados);
+    const cargarDatosInicio = async () => {
+      const storageKeyAprobados = `cursosAprobados_${carreraKey}`;
+      let aprobadosLocal = [];
+      try {
+        aprobadosLocal = JSON.parse(localStorage.getItem(storageKeyAprobados) || localStorage.getItem("cursosAprobados") || "[]");
+      } catch (e) {
+        aprobadosLocal = [];
+      }
+      setCursosAprobados(aprobadosLocal);
 
-    const matriculas = JSON.parse(localStorage.getItem(`matriculas_${carreraKey}`) || localStorage.getItem("matriculasPorSemestre") || "{}");
-    const inscritos = matriculas["2026-II"]?.cursos || JSON.parse(localStorage.getItem("cursosInscritos") || "[]");
-    setCursosInscritos(inscritos);
+      const configGlobal = await cargarConfiguracionSistemaGlobal();
+      const periodo = configGlobal?.periodo_activo || obtenerPeriodoActivoLocal();
+      setPeriodoActivo(periodo);
+
+      // Leer horario guardado localmente (clave actual horario_semestres_ y legacy matriculas_)
+      let horariosLocal = {};
+      try {
+        horariosLocal = JSON.parse(
+          localStorage.getItem(`horario_semestres_${carreraKey}`) ||
+          localStorage.getItem(`matriculas_${carreraKey}`) ||
+          localStorage.getItem("matriculasPorSemestre") ||
+          "{}"
+        );
+      } catch (e) {
+        horariosLocal = {};
+      }
+      const inscritosLocal =
+        horariosLocal[periodo]?.cursos ||
+        Object.values(horariosLocal).find((h) => Array.isArray(h?.cursos) && h.cursos.length > 0)?.cursos ||
+        JSON.parse(localStorage.getItem("cursosInscritos") || "[]");
+      setCursosInscritos(inscritosLocal);
+
+      const idEstudiante = obtenerIdentificadorEstudiante();
+      if (!idEstudiante) return;
+
+      // Sincronizar cursos aprobados y horarios desde Supabase
+      try {
+        const [{ data: aprobadosBD }, { data: horariosBD }] = await Promise.all([
+          supabase
+            .from("estudiante_cursos_aprobados")
+            .select("curso_id")
+            .eq("codigo_universitario", idEstudiante)
+            .eq("carrera", carreraKey),
+          supabase
+            .from("estudiante_horarios")
+            .select("semestre, cursos, detalles")
+            .eq("codigo_universitario", idEstudiante)
+            .eq("carrera", carreraKey)
+        ]);
+
+        if (aprobadosBD && aprobadosBD.length > 0) {
+          const ids = aprobadosBD.map((r) => r.curso_id);
+          setCursosAprobados(ids);
+          localStorage.setItem(storageKeyAprobados, JSON.stringify(ids));
+          localStorage.setItem("cursosAprobados", JSON.stringify(ids));
+        }
+
+        if (horariosBD && horariosBD.length > 0) {
+          const mapaCloud = {};
+          horariosBD.forEach((row) => {
+            mapaCloud[row.semestre] = {
+              cursos: row.cursos || [],
+              detalles: row.detalles || {}
+            };
+          });
+          localStorage.setItem(`horario_semestres_${carreraKey}`, JSON.stringify(mapaCloud));
+          const cursosDelPeriodo =
+            mapaCloud[periodo]?.cursos ||
+            horariosBD.find((row) => Array.isArray(row.cursos) && row.cursos.length > 0)?.cursos ||
+            [];
+          setCursosInscritos(cursosDelPeriodo);
+        }
+      } catch (e) {
+        console.warn("Fallback local en InicioEstudiante:", e);
+      }
+    };
+
+    cargarDatosInicio();
   }, [carreraKey]);
 
   const creditosAprobados = planEstudiosCompleto
     .filter((c) => cursosAprobados.includes(c.id))
     .reduce((acc, c) => acc + c.creditos, 0);
 
-  const totalObligatoriosAprobados = cursosAprobados.length;
+  const totalObligatoriosAprobados = planEstudiosCompleto.filter((c) =>
+    cursosAprobados.includes(c.id)
+  ).length;
   const porcentajeObligatorios = Math.round((totalObligatoriosAprobados / (totalCursosPlan || 1)) * 100);
 
   const calcularCicloEstimado = () => {
-    if (cursosAprobados.length === 0) return "Ciclo I";
+    if (totalObligatoriosAprobados === 0) return "Ciclo I";
     for (let c = 1; c <= 10; c++) {
       const obligatoriosDelCiclo = planEstudiosCompleto.filter(
         (curso) => curso.ciclo === c
@@ -99,7 +180,10 @@ export default function InicioEstudiante() {
   };
 
   const nombreCiclo = calcularCicloEstimado();
-  const porcentajeProgreso = Math.min(100, Math.round((creditosAprobados / 205) * 100));
+  const porcentajeProgreso = Math.min(
+    100,
+    Math.round((creditosAprobados / (totalCreditosPlan || 205)) * 100)
+  );
 
   const nombreEstudiante = localStorage.getItem("nombreEstudiante")
     ? localStorage.getItem("nombreEstudiante").split(" ")[0]
@@ -164,7 +248,7 @@ export default function InicioEstudiante() {
                 <Calendar className="w-4 h-4 sm:w-5 sm:h-5 text-blue-500 shrink-0" />
                 <div>
                   <div className={`text-[8px] sm:text-[10px] uppercase tracking-wider font-bold ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>Semestre Activo</div>
-                  <div className={`text-xs sm:text-sm font-extrabold ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>2026-I</div>
+                  <div className={`text-xs sm:text-sm font-extrabold ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>{periodoActivo}</div>
                 </div>
               </div>
             </div>
@@ -190,7 +274,7 @@ export default function InicioEstudiante() {
             <div className="flex items-baseline justify-between">
               <div className="flex items-baseline space-x-0.5 sm:space-x-1">
                 <span className={`text-base sm:text-2xl font-extrabold tracking-tight ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>{creditosAprobados}</span>
-                <span className={`text-[9px] sm:text-[11px] font-medium ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>/205</span>
+                <span className={`text-[9px] sm:text-[11px] font-medium ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>/{totalCreditosPlan}</span>
               </div>
               <span className="text-blue-500 font-bold text-[10px] sm:text-xs">{porcentajeProgreso}%</span>
             </div>
@@ -219,7 +303,7 @@ export default function InicioEstudiante() {
             <div className="flex items-baseline justify-between">
               <div className="flex items-baseline space-x-0.5 sm:space-x-1">
                 <span className={`text-base sm:text-2xl font-extrabold tracking-tight ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>{totalObligatoriosAprobados}</span>
-                <span className={`text-[9px] sm:text-[11px] font-medium ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>/63</span>
+                <span className={`text-[9px] sm:text-[11px] font-medium ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>/{totalCursosPlan}</span>
               </div>
               <span className="text-emerald-500 font-bold text-[10px] sm:text-xs">{porcentajeObligatorios}%</span>
             </div>
@@ -247,7 +331,9 @@ export default function InicioEstudiante() {
               tema === 'dark'
                 ? 'text-purple-400 bg-purple-500/10 border border-purple-500/20'
                 : 'text-purple-700 bg-purple-50 border border-purple-200'
-            }`}>2026-I</span>
+            }`}>
+              {periodoActivo}
+            </span>
           </div>
         </div>
 
@@ -269,7 +355,7 @@ export default function InicioEstudiante() {
                 </div>
                 <div>
                   <h2 className={`text-sm sm:text-lg font-bold ${tema === 'dark' ? 'text-white' : 'text-slate-900'} tracking-tight`}>
-                    Asignaturas 2026-I
+                    Asignaturas {periodoActivo}
                   </h2>
                   <p className={`text-[11px] sm:text-xs ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
                     {cursosInscritos.length} cursos registrados este semestre

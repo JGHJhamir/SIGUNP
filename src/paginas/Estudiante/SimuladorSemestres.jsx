@@ -8,9 +8,13 @@ import {
   Calendar,
   Layers,
   AlertTriangle,
-  ChevronRight
+  ChevronRight,
+  Cloud,
+  CheckCircle2
 } from "lucide-react";
 import { obtenerPlanEstudiosActual, obtenerNombreCarreraActual } from "../../datos/planesEstudio";
+import { supabase } from "../../lib/supabase";
+import { obtenerCarreraActiva, obtenerIdentificadorEstudiante } from "../../lib/sesion";
 
 const ROMANOS = { 1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII", 8: "VIII", 9: "IX", 10: "X" };
 
@@ -20,7 +24,9 @@ export default function SimuladorSemestres() {
   const [semestresSimulados, setSemestresSimulados] = useState([]);
   const [asignacionCursos, setAsignacionCursos] = useState({});
   const [aprobadosSimulacion, setAprobadosSimulacion] = useState([]);
+  const [estadoNube, setEstadoNube] = useState("local"); // "local" | "guardando" | "sincronizado"
 
+  const carreraKey = obtenerCarreraActiva();
   const planActual = obtenerPlanEstudiosActual();
   const nombreCarrera = obtenerNombreCarreraActual();
 
@@ -45,25 +51,111 @@ export default function SimuladorSemestres() {
   const [modoCompacto, setModoCompacto] = useState(false);
   const [mostrarHistorial, setMostrarHistorial] = useState(true);
 
-  // Cargar datos locales al iniciar
+  // Cargar datos desde localStorage y sincronizar con Supabase al iniciar
   useEffect(() => {
-    const reales = JSON.parse(localStorage.getItem("cursosAprobados") || "[]");
-    setCursosAprobadosReales(reales);
+    const cargarSimulacionYAvance = async () => {
+      const storageKeyAprobados = `cursosAprobados_${carreraKey}`;
+      const realesLocal = JSON.parse(localStorage.getItem(storageKeyAprobados) || localStorage.getItem("cursosAprobados") || "[]");
+      setCursosAprobadosReales(realesLocal);
 
-    const semestresGuardados = JSON.parse(localStorage.getItem("simulacionSemestres") || "[]");
-    const asignacionGuardada = JSON.parse(localStorage.getItem("simulacionAsignacion") || "{}");
-    const aprobadosGuardados = JSON.parse(localStorage.getItem("simulacionAprobados") || "[]");
+      const semestresGuardados = JSON.parse(
+        localStorage.getItem(`simulacionSemestres_${carreraKey}`) ||
+        localStorage.getItem("simulacionSemestres") ||
+        "[]"
+      );
+      const asignacionGuardada = JSON.parse(
+        localStorage.getItem(`simulacionAsignacion_${carreraKey}`) ||
+        localStorage.getItem("simulacionAsignacion") ||
+        "{}"
+      );
+      const aprobadosGuardados = JSON.parse(
+        localStorage.getItem(`simulacionAprobados_${carreraKey}`) ||
+        localStorage.getItem("simulacionAprobados") ||
+        "[]"
+      );
 
-    setSemestresSimulados(semestresGuardados);
-    setAsignacionCursos(asignacionGuardada);
-    setAprobadosSimulacion(aprobadosGuardados);
-  }, []);
+      setSemestresSimulados(semestresGuardados);
+      setAsignacionCursos(asignacionGuardada);
+      setAprobadosSimulacion(aprobadosGuardados);
 
-  // Guardar datos automáticos en localStorage al cambiar estados
-  const guardarSimulacion = (semestres, asignacion, aprobados) => {
+      const idEstudiante = obtenerIdentificadorEstudiante();
+      if (!idEstudiante) return;
+
+      try {
+        const [{ data: aprobadosBD }, { data: simBD }] = await Promise.all([
+          supabase
+            .from("estudiante_cursos_aprobados")
+            .select("curso_id")
+            .eq("codigo_universitario", idEstudiante)
+            .eq("carrera", carreraKey),
+          supabase
+            .from("estudiante_simulaciones")
+            .select("semestres, asignacion, aprobados")
+            .eq("codigo_universitario", idEstudiante)
+            .eq("carrera", carreraKey)
+            .maybeSingle()
+        ]);
+
+        if (aprobadosBD && aprobadosBD.length > 0) {
+          const ids = aprobadosBD.map((r) => r.curso_id);
+          setCursosAprobadosReales(ids);
+          localStorage.setItem(storageKeyAprobados, JSON.stringify(ids));
+          localStorage.setItem("cursosAprobados", JSON.stringify(ids));
+        }
+
+        if (simBD) {
+          const semCloud = Array.isArray(simBD.semestres) ? simBD.semestres : [];
+          const asigCloud = simBD.asignacion && typeof simBD.asignacion === "object" ? simBD.asignacion : {};
+          const aprobCloud = Array.isArray(simBD.aprobados) ? simBD.aprobados : [];
+          setSemestresSimulados(semCloud);
+          setAsignacionCursos(asigCloud);
+          setAprobadosSimulacion(aprobCloud);
+          localStorage.setItem(`simulacionSemestres_${carreraKey}`, JSON.stringify(semCloud));
+          localStorage.setItem(`simulacionAsignacion_${carreraKey}`, JSON.stringify(asigCloud));
+          localStorage.setItem(`simulacionAprobados_${carreraKey}`, JSON.stringify(aprobCloud));
+          setEstadoNube("sincronizado");
+        }
+      } catch (e) {
+        console.warn("Fallback local en SimuladorSemestres:", e);
+      }
+    };
+
+    cargarSimulacionYAvance();
+  }, [carreraKey]);
+
+  // Guardar datos automáticos en localStorage y Supabase al cambiar estados
+  const guardarSimulacion = async (semestres, asignacion, aprobados) => {
+    localStorage.setItem(`simulacionSemestres_${carreraKey}`, JSON.stringify(semestres));
+    localStorage.setItem(`simulacionAsignacion_${carreraKey}`, JSON.stringify(asignacion));
+    localStorage.setItem(`simulacionAprobados_${carreraKey}`, JSON.stringify(aprobados));
     localStorage.setItem("simulacionSemestres", JSON.stringify(semestres));
     localStorage.setItem("simulacionAsignacion", JSON.stringify(asignacion));
     localStorage.setItem("simulacionAprobados", JSON.stringify(aprobados));
+
+    const idEstudiante = obtenerIdentificadorEstudiante();
+    if (!idEstudiante) return;
+
+    setEstadoNube("guardando");
+    try {
+      const { error } = await supabase
+        .from("estudiante_simulaciones")
+        .upsert(
+          {
+            codigo_universitario: idEstudiante,
+            carrera: carreraKey,
+            semestres,
+            asignacion,
+            aprobados,
+            updated_at: new Date().toISOString()
+          },
+          { onConflict: "codigo_universitario, carrera" }
+        );
+
+      setEstadoNube(error ? "local" : "sincronizado");
+    } catch (e) {
+      console.warn("Error guardando simulación en Supabase:", e);
+      setEstadoNube("local");
+    }
   };
 
   // Cronología y ordenación de semestres
@@ -251,9 +343,21 @@ export default function SimuladorSemestres() {
       <div className="rounded-2xl liquid-glass-card glare-hover p-4 sm:p-6 md:p-8 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center space-x-2 px-2.5 py-0.5 rounded bg-purple-500/10 border border-purple-500/20 text-purple-500 dark:text-purple-400 text-xs font-bold">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>SIMULADOR DE CICLOS FUTUROS</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center space-x-2 px-2.5 py-0.5 rounded bg-purple-500/10 border border-purple-500/20 text-purple-500 dark:text-purple-400 text-xs font-bold">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>SIMULADOR DE CICLOS FUTUROS</span>
+              </div>
+              {estadoNube === "sincronizado" && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-[11px] font-bold">
+                  <CheckCircle2 className="w-3 h-3" /> Sincronizado en la nube
+                </span>
+              )}
+              {estadoNube === "guardando" && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[11px] font-bold">
+                  <Cloud className="w-3 h-3 animate-pulse" /> Guardando...
+                </span>
+              )}
             </div>
             <h1 className={`text-xl sm:text-2xl md:text-3xl font-black tracking-tight ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>
               Planificación de Semestres

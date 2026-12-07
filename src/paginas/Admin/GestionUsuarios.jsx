@@ -15,70 +15,14 @@ import {
 import { useTema } from "../../contexto/ContextoTema";
 import { supabase } from "../../lib/supabase";
 
-// Usuarios demo iniciales para rellenar la tabla
-const usuariosIniciales = [
-  {
-    codigo_universitario: "0512000001",
-    nombres: "Administrador",
-    apellidos: "Principal UNP",
-    facultad: "Facultad de Ingeniería Industrial",
-    escuela: "Ingeniería Informática",
-    rol: "Administrador",
-    estado: "Activo"
-  },
-  {
-    codigo_universitario: "0512021001",
-    nombres: "Carlos Alberto",
-    apellidos: "Mendoza Ruiz",
-    facultad: "Facultad de Ingeniería Industrial",
-    escuela: "Ingeniería Informática",
-    rol: "Estudiante",
-    estado: "Activo"
-  },
-  {
-    codigo_universitario: "0512021045",
-    nombres: "María Fernanda",
-    apellidos: "Paredes Castillo",
-    facultad: "Facultad de Ingeniería Industrial",
-    escuela: "Ingeniería Informática",
-    rol: "Estudiante",
-    estado: "Activo"
-  },
-  {
-    codigo_universitario: "1002018090",
-    nombres: "Dr. Roberto",
-    apellidos: "Gomez Farfán",
-    facultad: "Facultad de Ingeniería Industrial",
-    escuela: "Ingeniería Informática",
-    rol: "Docente",
-    estado: "Activo"
-  },
-  {
-    codigo_universitario: "0512021088",
-    nombres: "Ana Sofía",
-    apellidos: "Vargas Llosa",
-    facultad: "Facultad de Ciencias",
-    escuela: "Estadística",
-    rol: "Estudiante",
-    estado: "Inactivo"
-  }
-];
+// Utilidad para obtener el identificador visible del usuario
+const obtenerIdentificadorVisible = (u) =>
+  u.codigo_universitario || u.dni || u.email || "Sin ID";
 
 export default function GestionUsuarios() {
   const { tema } = useTema();
 
-  const [usuarios, setUsuarios] = useState(() => {
-    const guardados = localStorage.getItem("unpUsuariosAdmin");
-    if (guardados) {
-      try {
-        return JSON.parse(guardados);
-      } catch (e) {
-        console.error("Error al leer usuarios locales", e);
-      }
-    }
-    return usuariosIniciales;
-  });
-
+  const [usuarios, setUsuarios] = useState([]);
   const [busqueda, setBusqueda] = useState("");
   const [filtroRol, setFiltroRol] = useState("Todos");
   const [cargandoSupabase, setCargandoSupabase] = useState(false);
@@ -106,11 +50,6 @@ export default function GestionUsuarios() {
     cargarUsuariosDesdeSupabase();
   }, []);
 
-  // Guardar en localStorage
-  useEffect(() => {
-    localStorage.setItem("unpUsuariosAdmin", JSON.stringify(usuarios));
-  }, [usuarios]);
-
   const mostrarNotificacion = (texto, tipo = "success") => {
     setNotificacion({ texto, tipo });
     setTimeout(() => setNotificacion(null), 3500);
@@ -121,12 +60,15 @@ export default function GestionUsuarios() {
     try {
       const { data, error } = await supabase
         .from("estudiantes")
-        .select("*");
+        .select("id, codigo_universitario, dni, email, nombres, apellidos, facultad, escuela, rol, fecha_registro")
+        .order("fecha_registro", { ascending: false });
 
-      if (data && data.length > 0) {
-        // Mezclar datos de Supabase asegurando campos requeridos
+      if (!error && Array.isArray(data)) {
         const formateados = data.map((u) => ({
-          codigo_universitario: u.codigo_universitario,
+          id: u.id,
+          codigo_universitario: u.codigo_universitario || "",
+          dni: u.dni || "",
+          email: u.email || "",
           nombres: u.nombres || "",
           apellidos: u.apellidos || "",
           facultad: u.facultad || "Facultad de Ingeniería Industrial",
@@ -134,18 +76,14 @@ export default function GestionUsuarios() {
           rol: u.rol || "Estudiante",
           estado: "Activo"
         }));
-
-        // Combinar con los existentes sin duplicados por codigo
-        setUsuarios((prev) => {
-          const mapa = new Map();
-          [...prev, ...formateados].forEach((item) => {
-            mapa.set(item.codigo_universitario, item);
-          });
-          return Array.from(mapa.values());
-        });
+        setUsuarios(formateados);
+        localStorage.setItem("unpUsuariosAdmin", JSON.stringify(formateados));
+      } else if (error) {
+        mostrarNotificacion(`Error al cargar usuarios: ${error.message}`, "error");
       }
     } catch (err) {
       console.warn("Aviso al consultar Supabase:", err);
+      mostrarNotificacion("No se pudo conectar con Supabase para listar usuarios.", "error");
     } finally {
       setCargandoSupabase(false);
     }
@@ -166,44 +104,47 @@ export default function GestionUsuarios() {
       return;
     }
 
-    const nuevoObj = {
-      ...formNuevo,
+    const payload = {
       codigo_universitario: codigo,
+      email: `${codigo}@estudiante.unp.edu.pe`,
+      password_hash: codigo,
       nombres: formNuevo.nombres.trim(),
-      apellidos: formNuevo.apellidos.trim()
+      apellidos: formNuevo.apellidos.trim(),
+      facultad: formNuevo.facultad,
+      escuela: formNuevo.escuela,
+      rol: formNuevo.rol
     };
 
-    // 1. Guardar en estado local
-    setUsuarios((prev) => [nuevoObj, ...prev]);
-
-    // 2. Intentar guardar en Supabase
     try {
-      await supabase.from("estudiantes").upsert(
-        {
-          codigo_universitario: codigo,
-          nombres: nuevoObj.nombres,
-          apellidos: nuevoObj.apellidos,
-          facultad: nuevoObj.facultad,
-          escuela: nuevoObj.escuela,
-          rol: nuevoObj.rol
-        },
-        { onConflict: "codigo_universitario" }
-      );
+      const { error } = await supabase.from("estudiantes").insert(payload);
+      if (error) {
+        mostrarNotificacion(`No se pudo crear el usuario: ${error.message}`, "error");
+        return;
+      }
+
+      await supabase.from("auditoria_sistema").insert({
+        evento: "Nuevo usuario creado",
+        detalle: `${payload.nombres} ${payload.apellidos} (${codigo}) registrado como ${payload.rol}.`,
+        tipo: "success",
+        usuario: localStorage.getItem("nombreEstudiante") || "Administrador UNP"
+      });
+
+      await cargarUsuariosDesdeSupabase();
+      setModalCrear(false);
+      setFormNuevo({
+        codigo_universitario: "",
+        nombres: "",
+        apellidos: "",
+        facultad: "Facultad de Ingeniería Industrial",
+        escuela: "Ingeniería Informática",
+        rol: "Estudiante",
+        estado: "Activo"
+      });
+      mostrarNotificacion(`Usuario ${codigo} registrado en Supabase (clave inicial: su código).`);
     } catch (err) {
       console.warn("Aviso Supabase:", err);
+      mostrarNotificacion("Error de conexión al crear usuario.", "error");
     }
-
-    setModalCrear(false);
-    setFormNuevo({
-      codigo_universitario: "",
-      nombres: "",
-      apellidos: "",
-      facultad: "Facultad de Ingeniería Industrial",
-      escuela: "Ingeniería Informática",
-      rol: "Estudiante",
-      estado: "Activo"
-    });
-    mostrarNotificacion(`Usuario ${codigo} registrado correctamente.`);
   };
 
   // Guardar Cambios Editar Usuario
@@ -211,38 +152,78 @@ export default function GestionUsuarios() {
     e.preventDefault();
     if (!usuarioEditar) return;
 
-    setUsuarios((prev) =>
-      prev.map((u) =>
-        u.codigo_universitario === usuarioEditar.codigo_universitario ? usuarioEditar : u
-      )
-    );
-
     try {
-      await supabase.from("estudiantes").upsert(
-        {
-          codigo_universitario: usuarioEditar.codigo_universitario,
+      let query = supabase
+        .from("estudiantes")
+        .update({
           nombres: usuarioEditar.nombres,
           apellidos: usuarioEditar.apellidos,
           facultad: usuarioEditar.facultad,
           escuela: usuarioEditar.escuela,
           rol: usuarioEditar.rol
-        },
-        { onConflict: "codigo_universitario" }
-      );
+        });
+
+      query = usuarioEditar.id
+        ? query.eq("id", usuarioEditar.id)
+        : query.eq("codigo_universitario", usuarioEditar.codigo_universitario);
+
+      const { error } = await query;
+      if (error) {
+        mostrarNotificacion(`Error al actualizar usuario: ${error.message}`, "error");
+        return;
+      }
+
+      await supabase.from("auditoria_sistema").insert({
+        evento: "Usuario actualizado",
+        detalle: `Datos/rol de ${usuarioEditar.nombres} ${usuarioEditar.apellidos} (${obtenerIdentificadorVisible(usuarioEditar)}) actualizados a ${usuarioEditar.rol}.`,
+        tipo: "info",
+        usuario: localStorage.getItem("nombreEstudiante") || "Administrador UNP"
+      });
+
+      await cargarUsuariosDesdeSupabase();
+      setModalEditar(false);
+      setUsuarioEditar(null);
+      mostrarNotificacion(`Datos de ${usuarioEditar.nombres} actualizados en Supabase.`);
     } catch (err) {
       console.warn("Aviso Supabase edit:", err);
+      mostrarNotificacion("Error de conexión al actualizar usuario.", "error");
     }
-
-    setModalEditar(false);
-    setUsuarioEditar(null);
-    mostrarNotificacion(`Datos de ${usuarioEditar.nombres} actualizados.`);
   };
 
   // Eliminar Usuario
-  const eliminarUsuario = (codigo) => {
-    if (window.confirm(`¿Eliminar usuario con código ${codigo}?`)) {
-      setUsuarios((prev) => prev.filter((u) => u.codigo_universitario !== codigo));
-      mostrarNotificacion(`Usuario ${codigo} eliminado.`);
+  const eliminarUsuario = async (user) => {
+    const etiqueta = obtenerIdentificadorVisible(user);
+    if (!window.confirm(`¿Eliminar permanentemente a ${user.nombres} (${etiqueta})?`)) {
+      return;
+    }
+
+    try {
+      let query = supabase.from("estudiantes").delete();
+      query = user.id
+        ? query.eq("id", user.id)
+        : query.eq("codigo_universitario", user.codigo_universitario);
+
+      const { error } = await query;
+      if (error) {
+        mostrarNotificacion(`No se pudo eliminar el usuario: ${error.message}`, "error");
+        return;
+      }
+
+      setUsuarios((prev) =>
+        prev.filter((u) => (user.id ? u.id !== user.id : u.codigo_universitario !== user.codigo_universitario))
+      );
+
+      await supabase.from("auditoria_sistema").insert({
+        evento: "Usuario eliminado",
+        detalle: `Cuenta ${user.nombres} ${user.apellidos} (${etiqueta}) eliminada desde el panel de administración.`,
+        tipo: "warning",
+        usuario: localStorage.getItem("nombreEstudiante") || "Administrador UNP"
+      });
+
+      mostrarNotificacion(`Usuario ${etiqueta} eliminado de Supabase.`);
+    } catch (err) {
+      console.warn("Error eliminando usuario:", err);
+      mostrarNotificacion("Error de conexión al eliminar usuario.", "error");
     }
   };
 
@@ -252,6 +233,8 @@ export default function GestionUsuarios() {
     const q = busqueda.toLowerCase();
     const coincideBusqueda =
       (u.codigo_universitario && u.codigo_universitario.toLowerCase().includes(q)) ||
+      (u.dni && u.dni.toLowerCase().includes(q)) ||
+      (u.email && u.email.toLowerCase().includes(q)) ||
       (u.nombres && u.nombres.toLowerCase().includes(q)) ||
       (u.apellidos && u.apellidos.toLowerCase().includes(q)) ||
       (u.facultad && u.facultad.toLowerCase().includes(q)) ||
@@ -377,7 +360,7 @@ export default function GestionUsuarios() {
 
                   return (
                     <tr
-                      key={user.codigo_universitario}
+                      key={user.id || obtenerIdentificadorVisible(user)}
                       className={`transition-colors ${
                         tema === 'dark' ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50'
                       }`}
@@ -391,9 +374,9 @@ export default function GestionUsuarios() {
                                 ? "bg-blue-500/10 text-blue-500 border border-blue-500/20"
                                 : "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
                           }`}>
-                            {user.nombres.charAt(0)}
+                            {(user.nombres || "U").charAt(0).toUpperCase()}
                           </div>
-                          <span>{user.codigo_universitario}</span>
+                          <span>{obtenerIdentificadorVisible(user)}</span>
                         </div>
                       </td>
 
@@ -449,8 +432,8 @@ export default function GestionUsuarios() {
                             <Edit className="w-4 h-4" />
                           </button>
                           <button
-                            onClick={() => eliminarUsuario(user.codigo_universitario)}
-                            className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/10 transition-colors"
+                            onClick={() => eliminarUsuario(user)}
+                            className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
                             title="Eliminar Usuario"
                           >
                             <Trash2 className="w-4 h-4" />

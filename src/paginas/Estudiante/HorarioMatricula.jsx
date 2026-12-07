@@ -2,6 +2,11 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useTema } from "../../contexto/ContextoTema";
 import { supabase } from "../../lib/supabase";
 import {
+  obtenerIdentificadorEstudiante,
+  obtenerPeriodoActivoLocal,
+  cargarConfiguracionSistemaGlobal
+} from "../../lib/sesion";
+import {
   Calendar,
   Clock,
   Coffee,
@@ -202,8 +207,12 @@ export default function HorarioMatricula() {
   const { tema } = useTema();
 
   // Estados principales de semestres y configuración
-  const [semestres, setSemestres] = useState(["2026-II", "2027-I", "2027-II"]);
-  const [semestreVista, setSemestreVista] = useState("2026-II");
+  const periodoInicial = obtenerPeriodoActivoLocal();
+  const [semestres, setSemestres] = useState(() => {
+    const base = ["2026-I", "2026-II", "2027-I", "2027-II"];
+    return base.includes(periodoInicial) ? base : [periodoInicial, ...base];
+  });
+  const [semestreVista, setSemestreVista] = useState(periodoInicial);
   
   // Estructura de datos del horario por semestre:
   // { [semestre]: { cursos: ["SI1435"], detalles: { "SI1435": { grupo: "grupo01", aula: "Aula 102", docente: "Ing. Perez" } } } }
@@ -223,6 +232,9 @@ export default function HorarioMatricula() {
   const [mensajeCopiado, setMensajeCopiado] = useState(false);
   const [guardandoEnCloud, setGuardandoEnCloud] = useState(false);
   const [mensajeNotificacion, setMensajeNotificacion] = useState(null);
+  const [matriculaAbierta, setMatriculaAbierta] = useState(
+    () => localStorage.getItem("unpMatriculaAbierta") !== "false"
+  );
 
   // Carrera y Plan de estudios
   const carreraKey = (localStorage.getItem("carreraActiva") || "").toLowerCase().includes("contab") ? "contabilidad" : "informatica";
@@ -252,27 +264,36 @@ export default function HorarioMatricula() {
   // ── CARGAR DATOS DESDE SUPABASE & LOCALSTORAGE ──
   useEffect(() => {
     const cargarHorarios = async () => {
-      const codigoUni = localStorage.getItem("codigoUniversitario");
+      const idEstudiante = obtenerIdentificadorEstudiante();
       const storageKey = `horario_semestres_${carreraKey}`;
+
+      // Sincronizar periodo activo global y estado de matrícula configurados por administración
+      const configGlobal = await cargarConfiguracionSistemaGlobal();
+      const periodoGlobal = configGlobal?.periodo_activo || obtenerPeriodoActivoLocal();
+      setSemestreVista((prev) => prev || periodoGlobal);
+      if (typeof configGlobal?.matricula_abierta === "boolean") {
+        setMatriculaAbierta(configGlobal.matricula_abierta);
+      }
       
       // Cargar Cursos Aprobados de la Malla desde LocalStorage y Supabase
-      const aprobadosGuardados = localStorage.getItem(`cursosAprobados_${carreraKey}`);
+      const aprobadosGuardados = localStorage.getItem(`cursosAprobados_${carreraKey}`) || localStorage.getItem("cursosAprobados");
       if (aprobadosGuardados) {
         try { setAprobados(JSON.parse(aprobadosGuardados)); } catch (e) {}
       }
 
-      if (codigoUni) {
+      if (idEstudiante) {
         try {
           const { data: dataAprobados } = await supabase
             .from("estudiante_cursos_aprobados")
             .select("curso_id")
-            .eq("codigo_universitario", codigoUni)
+            .eq("codigo_universitario", idEstudiante)
             .eq("carrera", carreraKey);
 
           if (dataAprobados && dataAprobados.length > 0) {
             const idsAprobadosBD = dataAprobados.map((r) => r.curso_id);
             setAprobados(idsAprobadosBD);
             localStorage.setItem(`cursosAprobados_${carreraKey}`, JSON.stringify(idsAprobadosBD));
+            localStorage.setItem("cursosAprobados", JSON.stringify(idsAprobadosBD));
           }
         } catch (e) {
           console.warn("Supabase aprobados fallback local", e);
@@ -280,23 +301,35 @@ export default function HorarioMatricula() {
       }
 
       // Cargar Semestres personalizados
+      let listaBaseSemestres = ["2026-I", "2026-II", "2027-I", "2027-II"];
+      if (!listaBaseSemestres.includes(periodoGlobal)) {
+        listaBaseSemestres = [periodoGlobal, ...listaBaseSemestres];
+      }
       const semestresGuardados = localStorage.getItem(`semestres_lista_${carreraKey}`);
       if (semestresGuardados) {
-        try { setSemestres(JSON.parse(semestresGuardados)); } catch (e) {}
+        try {
+          const parsedLista = JSON.parse(semestresGuardados);
+          if (Array.isArray(parsedLista) && parsedLista.length > 0) {
+            listaBaseSemestres = parsedLista.includes(periodoGlobal)
+              ? parsedLista
+              : [periodoGlobal, ...parsedLista];
+          }
+        } catch (e) {}
       }
+      setSemestres(listaBaseSemestres);
 
       // 1. Intentar cargar desde Supabase si existe usuario
-      if (codigoUni) {
+      if (idEstudiante) {
         try {
-          const { data, error } = await supabase
+          const { data } = await supabase
             .from("estudiante_horarios")
             .select("semestre, cursos, detalles")
-            .eq("codigo_universitario", codigoUni)
+            .eq("codigo_universitario", idEstudiante)
             .eq("carrera", carreraKey);
 
           if (data && data.length > 0) {
             const mapaCloud = {};
-            const semestresEncontrados = new Set(semestres);
+            const semestresEncontrados = new Set(listaBaseSemestres);
 
             data.forEach((row) => {
               mapaCloud[row.semestre] = {
@@ -439,7 +472,7 @@ export default function HorarioMatricula() {
     localStorage.setItem(storageKey, JSON.stringify(nuevosHorarios));
     localStorage.setItem(`semestres_lista_${carreraKey}`, JSON.stringify(listaSemestres));
 
-    let codigoUni = localStorage.getItem("codigoUniversitario") || localStorage.getItem("dniEstudiante") || localStorage.getItem("emailEstudiante") || localStorage.getItem("session_cloud_id");
+    let codigoUni = obtenerIdentificadorEstudiante() || localStorage.getItem("session_cloud_id");
     if (!codigoUni) {
       codigoUni = "GUEST_" + Math.random().toString(36).substring(2, 10);
       localStorage.setItem("session_cloud_id", codigoUni);
@@ -453,7 +486,8 @@ export default function HorarioMatricula() {
         carrera: carreraKey,
         semestre: semestreVista,
         cursos: datosSemestre.cursos,
-        detalles: datosSemestre.detalles
+        detalles: datosSemestre.detalles,
+        updated_at: new Date().toISOString()
       };
 
       const { error } = await supabase
@@ -462,13 +496,13 @@ export default function HorarioMatricula() {
 
       if (error) {
         console.warn("Aviso guardado en la nube:", error.message);
-        mostrarToast("¡Horario guardado en la nube! ☁️");
+        mostrarToast("Horario guardado localmente (sin conexión a la nube).");
       } else {
         mostrarToast("¡Horario guardado y sincronizado en la nube! ☁️");
       }
     } catch (e) {
       console.warn("Excepción guardado en la nube:", e);
-      mostrarToast("¡Horario guardado en la nube! ☁️");
+      mostrarToast("Horario guardado localmente (sin conexión a la nube).");
     } finally {
       setGuardandoEnCloud(false);
     }
@@ -736,6 +770,20 @@ export default function HorarioMatricula() {
         <div className="fixed top-4 right-4 z-50 p-3.5 bg-emerald-600 text-white rounded-2xl shadow-2xl flex items-center space-x-2 text-xs font-bold animate-fadeIn">
           <CloudCheck className="w-4 h-4 text-emerald-200" />
           <span>{mensajeNotificacion}</span>
+        </div>
+      )}
+
+      {/* Aviso Global de Matrícula Cerrada */}
+      {!matriculaAbierta && (
+        <div className={`p-3.5 rounded-2xl border flex items-center space-x-3 text-xs font-bold ${
+          tema === 'dark'
+            ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+            : 'bg-amber-50 border-amber-200 text-amber-800'
+        }`}>
+          <AlertCircle className="w-4 h-4 text-amber-500 shrink-0" />
+          <span>
+            El proceso oficial de matrícula figura actualmente cerrado por administración. Puedes seguir consultando, organizando e imprimiendo tu horario de referencia.
+          </span>
         </div>
       )}
 

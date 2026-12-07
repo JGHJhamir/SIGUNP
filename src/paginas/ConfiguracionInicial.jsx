@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Sparkles,
@@ -21,6 +21,7 @@ import {
 import { useTema } from "../contexto/ContextoTema";
 import { obtenerPlanEstudiosActual, obtenerElectivosActuales, obtenerNombreCarreraActual } from "../datos/planesEstudio";
 import { supabase } from "../lib/supabase";
+import { obtenerIdentificadorEstudiante } from "../lib/sesion";
 
 const NOMBRES_CICLO = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 
@@ -81,6 +82,30 @@ export default function ConfiguracionInicial() {
     }
     return [];
   });
+
+  // Sincronizar cursos aprobados desde Supabase al entrar a calibrar/recalibrar
+  useEffect(() => {
+    const cargarDesdeNube = async () => {
+      const idEstudiante = obtenerIdentificadorEstudiante();
+      if (!idEstudiante) return;
+      try {
+        const { data } = await supabase
+          .from("estudiante_cursos_aprobados")
+          .select("curso_id")
+          .eq("codigo_universitario", idEstudiante)
+          .eq("carrera", carreraKey);
+        if (data && data.length > 0) {
+          const ids = data.map((r) => r.curso_id);
+          setAprobados(ids);
+          localStorage.setItem(`cursosAprobados_${carreraKey}`, JSON.stringify(ids));
+          localStorage.setItem("cursosAprobados", JSON.stringify(ids));
+        }
+      } catch (e) {
+        console.warn("Error Supabase cargar aprobados en calibración", e);
+      }
+    };
+    cargarDesdeNube();
+  }, [carreraKey]);
   
   const [cicloActivo, setCicloActivo] = useState("I");
   const [mensajeError, setMensajeError] = useState(null);
@@ -133,18 +158,18 @@ export default function ConfiguracionInicial() {
     localStorage.setItem(`cursosAprobados_${carreraKey}`, JSON.stringify(aprobados));
     localStorage.setItem("cursosAprobados", JSON.stringify(aprobados));
 
-    const codigoUni = localStorage.getItem("codigoUniversitario");
-    if (codigoUni) {
+    const idEstudiante = obtenerIdentificadorEstudiante();
+    if (idEstudiante) {
       try {
         await supabase
           .from("estudiante_cursos_aprobados")
           .delete()
-          .eq("codigo_universitario", codigoUni)
+          .eq("codigo_universitario", idEstudiante)
           .eq("carrera", carreraKey);
 
         if (aprobados.length > 0) {
           const payload = aprobados.map((id) => ({
-            codigo_universitario: codigoUni,
+            codigo_universitario: idEstudiante,
             curso_id: id,
             carrera: carreraKey
           }));
