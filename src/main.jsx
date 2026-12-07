@@ -28,3 +28,12 @@ createRoot(document.getElementById('root')).render(
     </ProveedorTema>
   </StrictMode>,
 )
+
+// Registrar Service Worker para soporte PWA instalable (iOS Safari y Android/Chrome)
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((err) => {
+      console.warn('[SIGUNP PWA] No se pudo registrar el Service Worker:', err);
+    });
+  });
+}
