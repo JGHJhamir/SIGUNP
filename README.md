@@ -23,7 +23,7 @@
 - **🛡️ Panel de Administración (`/admin/*`):**
   - **Estructura UNP:** Gestión centralizada de Facultades y Escuelas Profesionales.
   - **Gestor Independiente de Logos:** Subida de logos oficiales por Facultad y por Carrera con soporte para **Ctrl+V (Portapapeles)**, **Drag & Drop** y **URL**.
-  - **Control de Usuarios:** Gestión de perfiles para estudiantes, docentes y superusuarios sincronizados con Supabase.
+  - **Control de Usuarios:** Gestión de perfiles para estudiantes y administradores sincronizados con Supabase.
   - **Gestión de Cursos & Mallas:** Creación, edición y asignación de prerrequisitos.
   - **Parámetros del Sistema:** Control de apertura de periodos lectivos y matrículas con exportación de copias de seguridad en JSON.
 

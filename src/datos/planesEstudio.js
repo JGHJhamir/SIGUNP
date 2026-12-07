@@ -1,4 +1,28 @@
 // Mallas Curriculares Oficiales de la Universidad Nacional de Piura (UNP)
+import { supabase } from "../lib/supabase";
+
+const ROMANOS_CICLO = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+
+function reconstruirPlanPorCiclos(listaPlana) {
+  const porCiclo = Array.from({ length: 10 }, (_, idx) => ({
+    ciclo: `Ciclo ${ROMANOS_CICLO[idx]}`,
+    numeroCiclo: idx + 1,
+    cursos: []
+  }));
+
+  listaPlana.forEach((c) => {
+    const num = Math.min(10, Math.max(1, Number(c.ciclo) || 1));
+    porCiclo[num - 1].cursos.push({
+      id: c.id,
+      nombre: c.nombre,
+      creditos: Number(c.creditos) || 3,
+      tipo: c.tipo === "Electivo" || c.tipo === "E" ? "E" : "O",
+      requisitos: Array.isArray(c.requisitos) ? c.requisitos : []
+    });
+  });
+
+  return porCiclo;
+}
 
 export const planEstudiosInformatica = [
   {
@@ -299,6 +323,41 @@ export const cursosElectivosContabilidad = [
   { id: "EL06", nombre: "NIIF e Instrumentos Financieros Complejos", creditos: 3, tipo: "E", requisitos: [] }
 ];
 
+export function obtenerPlanPorKey(carreraKey = "informatica") {
+  const key = String(carreraKey).toLowerCase().includes("contab") ? "contabilidad" : "informatica";
+  try {
+    const personalizado = localStorage.getItem(`planPersonalizado_${key}`);
+    if (personalizado) {
+      const parsed = JSON.parse(personalizado);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return reconstruirPlanPorCiclos(parsed);
+      }
+    }
+  } catch {
+    // Usar malla oficial local si el caché falla
+  }
+  return key === "contabilidad" ? planEstudiosContabilidad : planEstudiosInformatica;
+}
+
+export async function cargarPlanEstudiosDesdeNube(carreraKey = "informatica") {
+  const key = String(carreraKey).toLowerCase().includes("contab") ? "contabilidad" : "informatica";
+  try {
+    const { data, error } = await supabase
+      .from("mallas_personalizadas")
+      .select("cursos")
+      .eq("carrera_key", key)
+      .maybeSingle();
+
+    if (!error && data && Array.isArray(data.cursos) && data.cursos.length > 0) {
+      localStorage.setItem(`planPersonalizado_${key}`, JSON.stringify(data.cursos));
+      return reconstruirPlanPorCiclos(data.cursos);
+    }
+  } catch (e) {
+    console.warn("Usando malla oficial local:", e);
+  }
+  return obtenerPlanPorKey(key);
+}
+
 export function obtenerPlanEstudiosActual() {
   const escuela = (localStorage.getItem("escuelaEstudiante") || "").toLowerCase();
   const carreraSeleccionada = (localStorage.getItem("carreraActiva") || "").toLowerCase();
@@ -309,10 +368,10 @@ export function obtenerPlanEstudiosActual() {
     carreraSeleccionada.includes("contab") ||
     carreraSeleccionada.includes("financier")
   ) {
-    return planEstudiosContabilidad;
+    return obtenerPlanPorKey("contabilidad");
   }
   
-  return planEstudiosInformatica;
+  return obtenerPlanPorKey("informatica");
 }
 
 export function obtenerElectivosActuales() {

@@ -29,7 +29,11 @@ import {
   limpiarDatosSesionAnterior,
   cargarConfiguracionSistemaGlobal
 } from "../../lib/sesion";
-import { ESTRUCTURA_FACULTADES_DISPONIBLES } from "../../datos/planesEstudio";
+import { hashearPassword, verificarPassword } from "../../lib/seguridad";
+import {
+  ESTRUCTURA_FACULTADES_DISPONIBLES,
+  cargarPlanEstudiosDesdeNube
+} from "../../datos/planesEstudio";
 
 
 export default function IniciarSesion() {
@@ -46,6 +50,13 @@ export default function IniciarSesion() {
   const [identificadorLogin, setIdentificadorLogin] = useState("");
   const [passwordLogin, setPasswordLogin] = useState("");
   const [mostrarPasswordLogin, setMostrarPasswordLogin] = useState(false);
+
+  // ── ESTADOS DE RECUPERACIÓN DE CONTRASEÑA ──
+  const [recuperarIdentificador, setRecuperarIdentificador] = useState("");
+  const [recuperarApellidos, setRecuperarApellidos] = useState("");
+  const [recuperarNuevaClave, setRecuperarNuevaClave] = useState("");
+  const [recuperarConfirmarClave, setRecuperarConfirmarClave] = useState("");
+  const [mostrarClaveRecuperar, setMostrarClaveRecuperar] = useState(false);
 
   // ── ESTADOS DE REGISTRO PASO A PASO ──
   const [nombres, setNombres] = useState("");
@@ -138,7 +149,8 @@ export default function IniciarSesion() {
         return;
       }
 
-      if (usuario.password_hash && usuario.password_hash !== passwordLogin) {
+      const { valida, requiereMigracion } = await verificarPassword(passwordLogin, usuario.password_hash);
+      if (usuario.password_hash && !valida) {
         setMensaje({
           tipo: "error",
           texto: "Contraseña incorrecta. Por favor verifícala e inténtalo nuevamente."
@@ -151,6 +163,15 @@ export default function IniciarSesion() {
         setMensaje({ tipo: "error", texto: "La contraseña debe tener al menos 6 caracteres." });
         setCargando(false);
         return;
+      }
+
+      // Migrar automáticamente cuentas legadas en texto plano a hash SHA-256
+      if (requiereMigracion && usuario.id) {
+        const hashNuevo = await hashearPassword(passwordLogin);
+        await supabase
+          .from("estudiantes")
+          .update({ password_hash: hashNuevo })
+          .eq("id", usuario.id);
       }
 
       const rolFinal = esSuperusuario ? modoIngreso : (usuario.rol || "Estudiante");
@@ -207,7 +228,10 @@ export default function IniciarSesion() {
         }
       }
 
-      await cargarConfiguracionSistemaGlobal();
+      await Promise.all([
+        cargarConfiguracionSistemaGlobal(),
+        cargarPlanEstudiosDesdeNube(carreraKey)
+      ]);
 
       localStorage.setItem("userRole", rolFinal);
       localStorage.setItem("carreraActiva", carreraKey);
@@ -240,6 +264,84 @@ export default function IniciarSesion() {
     } catch (err) {
       console.error("Error en login:", err);
       setMensaje({ tipo: "error", texto: "Ocurrió un error al iniciar sesión." });
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  // ── RECUPERAR CONTRASEÑA (VERIFICACIÓN DE IDENTIDAD) ──
+  const ejecutarRecuperacion = async (e) => {
+    e.preventDefault();
+    setMensaje(null);
+
+    const idLimpio = recuperarIdentificador.trim();
+    const apellidosLimpio = recuperarApellidos.trim().toLowerCase();
+
+    if (!idLimpio || !apellidosLimpio) {
+      setMensaje({ tipo: "error", texto: "Ingresa tu DNI/Código/Correo y tus apellidos registrados." });
+      return;
+    }
+
+    if (recuperarNuevaClave.length < 6) {
+      setMensaje({ tipo: "error", texto: "La nueva contraseña debe tener al menos 6 caracteres." });
+      return;
+    }
+
+    if (recuperarNuevaClave !== recuperarConfirmarClave) {
+      setMensaje({ tipo: "error", texto: "Las contraseñas no coinciden." });
+      return;
+    }
+
+    setCargando(true);
+    try {
+      const { data: usuarioBD, error } = await supabase
+        .from("estudiantes")
+        .select("id, apellidos")
+        .or(`dni.eq.${idLimpio},codigo_universitario.eq.${idLimpio},email.eq.${idLimpio}`)
+        .maybeSingle();
+
+      if (error || !usuarioBD) {
+        setMensaje({ tipo: "error", texto: "No encontramos una cuenta con ese identificador." });
+        setCargando(false);
+        return;
+      }
+
+      const apellidosBD = String(usuarioBD.apellidos || "").trim().toLowerCase();
+      if (!apellidosBD || apellidosBD !== apellidosLimpio) {
+        setMensaje({
+          tipo: "error",
+          texto: "Los apellidos ingresados no coinciden con los registrados en tu cuenta."
+        });
+        setCargando(false);
+        return;
+      }
+
+      const hashSeguro = await hashearPassword(recuperarNuevaClave);
+      const { error: errorUpdate } = await supabase
+        .from("estudiantes")
+        .update({ password_hash: hashSeguro })
+        .eq("id", usuarioBD.id);
+
+      if (errorUpdate) {
+        setMensaje({ tipo: "error", texto: `No se pudo restablecer la contraseña: ${errorUpdate.message}` });
+        setCargando(false);
+        return;
+      }
+
+      setIdentificadorLogin(idLimpio);
+      setPasswordLogin("");
+      setRecuperarIdentificador("");
+      setRecuperarApellidos("");
+      setRecuperarNuevaClave("");
+      setRecuperarConfirmarClave("");
+      setMensaje({
+        tipo: "success",
+        texto: "¡Contraseña restablecida con éxito! Ahora puedes iniciar sesión con tu nueva clave."
+      });
+      setTimeout(() => setVista("login"), 1200);
+    } catch (err) {
+      console.error("Error recuperando contraseña:", err);
+      setMensaje({ tipo: "error", texto: "Error de conexión al intentar recuperar la cuenta." });
     } finally {
       setCargando(false);
     }
@@ -325,6 +427,7 @@ export default function IniciarSesion() {
       const rolFinal = esSuperusuario ? modoIngreso : "Estudiante";
 
       const carreraKey = resolverCarreraKey(escuela);
+      const passwordCifrado = await hashearPassword(passwordRegistro);
 
       const payload = {
         nombres: nombres.trim(),
@@ -332,7 +435,7 @@ export default function IniciarSesion() {
         dni: dniLimpio,
         codigo_universitario: codigoLimpio,
         email: emailLimpio,
-        password_hash: passwordRegistro,
+        password_hash: passwordCifrado,
         facultad,
         escuela,
         rol: rolFinal
@@ -357,7 +460,10 @@ export default function IniciarSesion() {
       }
 
       limpiarDatosSesionAnterior();
-      await cargarConfiguracionSistemaGlobal();
+      await Promise.all([
+        cargarConfiguracionSistemaGlobal(),
+        cargarPlanEstudiosDesdeNube(carreraKey)
+      ]);
 
       localStorage.setItem("userRole", rolFinal);
       localStorage.setItem("carreraActiva", carreraKey);
@@ -649,6 +755,135 @@ export default function IniciarSesion() {
               className="w-full py-4 rounded-2xl font-black text-white tracking-wide transition-all shadow-xl bg-gradient-to-r from-blue-600 via-sky-500 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 active:scale-[0.99] flex items-center justify-center space-x-2 text-sm cursor-pointer disabled:opacity-50"
             >
               {cargando ? <span>Verificando...</span> : <><span>Ingresar al Portal Académico</span><ArrowRight className="w-4 h-4" /></>}
+            </button>
+
+            <div className="text-center pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setMensaje(null);
+                  setRecuperarIdentificador(identificadorLogin);
+                  setVista("recuperar");
+                }}
+                className="text-xs font-bold text-blue-500 hover:text-blue-400 underline underline-offset-4 cursor-pointer"
+              >
+                ¿Olvidaste tu contraseña? Recupérala aquí
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* ── 2B. PANTALLA: RECUPERAR CONTRASEÑA ── */}
+        {vista === "recuperar" && (
+          <form onSubmit={ejecutarRecuperacion} className="space-y-4 animate-fadeIn">
+            <div className="flex items-center justify-between mb-2">
+              <button
+                type="button"
+                onClick={() => { setMensaje(null); setVista("login"); }}
+                className="text-xs font-bold text-slate-400 hover:text-white flex items-center space-x-1 cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Volver a Iniciar Sesión</span>
+              </button>
+              <span className="text-xs font-black text-amber-500 uppercase tracking-wider">Recuperar Acceso</span>
+            </div>
+
+            <p className="text-xs text-slate-400">
+              Verifica tu identidad con tu identificador registrado (DNI, Código UNP o Correo) y tus apellidos exactos para definir una nueva contraseña.
+            </p>
+
+            <div>
+              <label className={`block text-[11px] font-bold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'} uppercase tracking-wider mb-1.5`}>
+                DNI, Código Universitario o Correo
+              </label>
+              <input
+                type="text"
+                value={recuperarIdentificador}
+                onChange={(e) => setRecuperarIdentificador(e.target.value)}
+                placeholder="Ej. 70000000 o 0512000000"
+                className={`w-full px-4 py-3 rounded-2xl ${
+                  tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
+                } border text-xs font-semibold focus:outline-none focus:border-amber-500`}
+                required
+              />
+            </div>
+
+            <div>
+              <label className={`block text-[11px] font-bold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'} uppercase tracking-wider mb-1.5`}>
+                Apellidos Registrados
+              </label>
+              <input
+                type="text"
+                value={recuperarApellidos}
+                onChange={(e) => setRecuperarApellidos(e.target.value)}
+                placeholder="Ej. Pérez Gómez"
+                className={`w-full px-4 py-3 rounded-2xl ${
+                  tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
+                } border text-xs font-semibold focus:outline-none focus:border-amber-500`}
+                required
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className={`block text-[11px] font-bold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'} uppercase tracking-wider mb-1.5`}>
+                  Nueva Contraseña
+                </label>
+                <div className="relative">
+                  <input
+                    type={mostrarClaveRecuperar ? "text" : "password"}
+                    value={recuperarNuevaClave}
+                    onChange={(e) => setRecuperarNuevaClave(e.target.value)}
+                    minLength={6}
+                    placeholder="Mínimo 6 caracteres"
+                    className={`w-full px-3.5 py-2.5 pr-10 rounded-xl ${
+                      tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
+                    } border text-xs focus:outline-none focus:border-amber-500`}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setMostrarClaveRecuperar(!mostrarClaveRecuperar)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 cursor-pointer p-1"
+                  >
+                    {mostrarClaveRecuperar ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className={`block text-[11px] font-bold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'} uppercase tracking-wider mb-1.5`}>
+                  Confirmar Contraseña
+                </label>
+                <input
+                  type={mostrarClaveRecuperar ? "text" : "password"}
+                  value={recuperarConfirmarClave}
+                  onChange={(e) => setRecuperarConfirmarClave(e.target.value)}
+                  minLength={6}
+                  placeholder="Repite tu contraseña"
+                  className={`w-full px-3.5 py-2.5 rounded-xl ${
+                    tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
+                  } border text-xs focus:outline-none focus:border-amber-500`}
+                  required
+                />
+              </div>
+            </div>
+
+            {mensaje && (
+              <div className={`p-3.5 rounded-2xl border flex items-start space-x-2 text-xs font-semibold ${
+                mensaje.tipo === "success" ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-rose-500/10 border-rose-500/30 text-rose-400"
+              }`}>
+                {mensaje.tipo === "success" ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+                <span>{mensaje.texto}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={cargando}
+              className="w-full py-4 rounded-2xl font-black text-white tracking-wide transition-all shadow-xl bg-gradient-to-r from-amber-600 via-orange-500 to-rose-600 hover:from-amber-500 hover:to-rose-500 active:scale-[0.99] flex items-center justify-center space-x-2 text-sm cursor-pointer disabled:opacity-50"
+            >
+              {cargando ? <span>Actualizando...</span> : <><span>Restablecer Contraseña</span><ArrowRight className="w-4 h-4" /></>}
             </button>
           </form>
         )}

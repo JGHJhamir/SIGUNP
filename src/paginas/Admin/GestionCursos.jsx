@@ -232,14 +232,13 @@ export default function GestionCursos() {
 
   return (
     <div className="space-y-8 animate-fadeIn">
-      
+
       {/* Toast Notificación */}
       {notificacion && (
-        <div className={`fixed top-6 right-6 z-50 px-4 py-3 rounded-2xl border shadow-xl flex items-center space-x-3 ${
-          notificacion.tipo === 'error'
+        <div className={`fixed top-6 right-6 z-50 px-4 py-3 rounded-2xl border shadow-xl flex items-center space-x-3 ${notificacion.tipo === 'error'
             ? 'bg-rose-500 text-white border-rose-600'
             : 'bg-emerald-500 text-white border-emerald-600'
-        } animate-fadeIn`}>
+          } animate-fadeIn`}>
           <CheckCircle2 className="w-5 h-5" />
           <span className="text-xs font-bold">{notificacion.texto}</span>
         </div>
@@ -266,7 +265,7 @@ export default function GestionCursos() {
 
       {/* Selector de Carrera + Barra de Búsqueda */}
       <div className={`p-4 rounded-2xl ${tema === 'dark' ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200'} border space-y-4`}>
-        
+
         {/* Selector de Carrera */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pb-4 border-b border-slate-800/60">
           <div className="flex items-center space-x-3 w-full sm:w-auto">
@@ -280,11 +279,10 @@ export default function GestionCursos() {
                   setCarreraKey(e.target.value);
                   setFiltroCiclo("Todos");
                 }}
-                className={`text-xs font-bold rounded-lg px-2.5 py-1.5 border outline-none cursor-pointer ${
-                  tema === 'dark'
+                className={`text-xs font-bold rounded-lg px-2.5 py-1.5 border outline-none cursor-pointer ${tema === 'dark'
                     ? 'bg-slate-950 border-slate-700 text-slate-100'
                     : 'bg-slate-50 border-slate-300 text-slate-800'
-                }`}
+                  }`}
               >
                 {CARRERAS_DISPONIBLES.map((car) => (
                   <option key={car.key} value={car.key}>
@@ -319,11 +317,10 @@ export default function GestionCursos() {
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               placeholder="Buscar curso por nombre o código (Ej. SI1435)..."
-              className={`w-full pl-10 pr-4 py-2 text-xs rounded-xl border outline-none transition-all ${
-                tema === 'dark'
+              className={`w-full pl-10 pr-4 py-2 text-xs rounded-xl border outline-none transition-all ${tema === 'dark'
                   ? 'bg-slate-950 border-slate-800 text-slate-200 focus:border-purple-500'
                   : 'bg-slate-50 border-slate-200 text-slate-800 focus:border-purple-600'
-              }`}
+                }`}
             />
           </div>
 
@@ -334,13 +331,12 @@ export default function GestionCursos() {
             </span>
             <button
               onClick={() => setFiltroCiclo("Todos")}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
-                filtroCiclo === "Todos"
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${filtroCiclo === "Todos"
                   ? "bg-purple-600 text-white"
                   : tema === 'dark'
                     ? "bg-slate-950 text-slate-400 hover:text-slate-200"
                     : "bg-slate-100 text-slate-600 hover:text-slate-900"
-              }`}
+                }`}
             >
               Todos
             </button>
@@ -348,13 +344,12 @@ export default function GestionCursos() {
               <button
                 key={num}
                 onClick={() => setFiltroCiclo(String(num))}
-                className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-all ${
-                  filtroCiclo === String(num)
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-all ${filtroCiclo === String(num)
                     ? "bg-purple-600 text-white"
                     : tema === 'dark'
                       ? "bg-slate-950 text-slate-400 hover:text-slate-200"
                       : "bg-slate-100 text-slate-600 hover:text-slate-900"
-                }`}
+                  }`}
               >
                 C{num}
               </button>
@@ -390,22 +385,20 @@ export default function GestionCursos() {
                 {cursosDelCiclo.map((curso) => (
                   <div
                     key={curso.id}
-                    className={`p-4 rounded-2xl border flex flex-col justify-between space-y-3 transition-all duration-200 ${
-                      tema === 'dark'
+                    className={`p-4 rounded-2xl border flex flex-col justify-between space-y-3 transition-all duration-200 ${tema === 'dark'
                         ? 'bg-slate-900/80 border-slate-800/80 hover:border-slate-700'
                         : 'bg-white border-slate-200 hover:border-slate-300 shadow-sm'
-                    }`}
+                      }`}
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="font-mono text-xs font-black text-purple-400 px-2 py-0.5 rounded bg-purple-500/10 border border-purple-500/20">
                           {curso.id}
                         </span>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                          curso.tipo === 'Electivo'
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${curso.tipo === 'Electivo'
                             ? 'bg-amber-500/10 text-amber-500 border border-amber-500/20'
                             : 'bg-blue-500/10 text-blue-500 border border-blue-500/20'
-                        }`}>
+                          }`}>
                           {curso.creditos} Créditos • {curso.tipo || 'Obligatorio'}
                         </span>
                       </div>
@@ -462,9 +455,8 @@ export default function GestionCursos() {
       {/* Modal Crear / Editar Curso */}
       {modalCurso && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className={`w-full max-w-md p-6 rounded-3xl border shadow-2xl ${
-            tema === 'dark' ? 'bg-slate-900 border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
-          } animate-fadeIn`}>
+          <div className={`w-full max-w-md p-6 rounded-3xl border shadow-2xl ${tema === 'dark' ? 'bg-slate-900 border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
+            } animate-fadeIn`}>
             <div className="flex items-center justify-between pb-4 border-b border-slate-800">
               <h3 className="text-base font-bold flex items-center gap-2">
                 <BookOpenCheck className="w-5 h-5 text-purple-500" />
@@ -488,9 +480,8 @@ export default function GestionCursos() {
                     placeholder="Ej. SI1447"
                     value={formCurso.id}
                     onChange={(e) => setFormCurso({ ...formCurso, id: e.target.value })}
-                    className={`w-full p-2.5 text-xs font-mono rounded-xl border outline-none ${
-                      tema === 'dark' ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                    } ${modoEdicion ? 'opacity-60 cursor-not-allowed' : ''}`}
+                    className={`w-full p-2.5 text-xs font-mono rounded-xl border outline-none ${tema === 'dark' ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                      } ${modoEdicion ? 'opacity-60 cursor-not-allowed' : ''}`}
                   />
                 </div>
                 <div>
@@ -504,9 +495,8 @@ export default function GestionCursos() {
                     required
                     value={formCurso.ciclo}
                     onChange={(e) => setFormCurso({ ...formCurso, ciclo: Number(e.target.value) })}
-                    className={`w-full p-2.5 text-xs rounded-xl border outline-none ${
-                      tema === 'dark' ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                    }`}
+                    className={`w-full p-2.5 text-xs rounded-xl border outline-none ${tema === 'dark' ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                      }`}
                   />
                 </div>
               </div>
@@ -521,9 +511,8 @@ export default function GestionCursos() {
                   placeholder="Ej. Inteligencia Artificial"
                   value={formCurso.nombre}
                   onChange={(e) => setFormCurso({ ...formCurso, nombre: e.target.value })}
-                  className={`w-full p-2.5 text-xs rounded-xl border outline-none ${
-                    tema === 'dark' ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                  }`}
+                  className={`w-full p-2.5 text-xs rounded-xl border outline-none ${tema === 'dark' ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                    }`}
                 />
               </div>
 
@@ -539,9 +528,8 @@ export default function GestionCursos() {
                     required
                     value={formCurso.creditos}
                     onChange={(e) => setFormCurso({ ...formCurso, creditos: Number(e.target.value) })}
-                    className={`w-full p-2.5 text-xs rounded-xl border outline-none ${
-                      tema === 'dark' ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                    }`}
+                    className={`w-full p-2.5 text-xs rounded-xl border outline-none ${tema === 'dark' ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                      }`}
                   />
                 </div>
                 <div>
@@ -551,9 +539,8 @@ export default function GestionCursos() {
                   <select
                     value={formCurso.tipo}
                     onChange={(e) => setFormCurso({ ...formCurso, tipo: e.target.value })}
-                    className={`w-full p-2.5 text-xs rounded-xl border outline-none ${
-                      tema === 'dark' ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                    }`}
+                    className={`w-full p-2.5 text-xs rounded-xl border outline-none ${tema === 'dark' ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                      }`}
                   >
                     <option value="Obligatorio">Obligatorio</option>
                     <option value="Electivo">Electivo</option>
@@ -570,9 +557,8 @@ export default function GestionCursos() {
                   placeholder="Ej. MA1408, MA1470"
                   value={formCurso.requisitosStr}
                   onChange={(e) => setFormCurso({ ...formCurso, requisitosStr: e.target.value })}
-                  className={`w-full p-2.5 text-xs font-mono rounded-xl border outline-none ${
-                    tema === 'dark' ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                  }`}
+                  className={`w-full p-2.5 text-xs font-mono rounded-xl border outline-none ${tema === 'dark' ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                    }`}
                 />
               </div>
 

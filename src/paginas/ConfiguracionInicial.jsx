@@ -76,7 +76,7 @@ export default function ConfiguracionInicial() {
     if (guardados) {
       try {
         return JSON.parse(guardados);
-      } catch (e) {
+      } catch {
         return [];
       }
     }
@@ -254,7 +254,6 @@ export default function ConfiguracionInicial() {
     .reduce((acc, c) => acc + c.creditos, 0);
 
   const obligatoriosAprobadosCount = cursosObligatorios.filter((c) => aprobados.includes(c.id)).length;
-  const electivosAprobadosCount = cursosElectivosObj.filter((c) => aprobados.includes(c.id)).length;
   const porcentajeObligatorios = Math.round((obligatoriosAprobadosCount / (cursosObligatorios.length || 1)) * 100);
   const porcentajeAvance = Math.min(100, Math.round((creditosAprobados / totalCreditosPlan) * 100));
 

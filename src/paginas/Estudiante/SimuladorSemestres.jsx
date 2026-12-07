@@ -12,7 +12,7 @@ import {
   Cloud,
   CheckCircle2
 } from "lucide-react";
-import { obtenerPlanEstudiosActual, obtenerNombreCarreraActual } from "../../datos/planesEstudio";
+import { obtenerPlanEstudiosActual } from "../../datos/planesEstudio";
 import { supabase } from "../../lib/supabase";
 import { obtenerCarreraActiva, obtenerIdentificadorEstudiante } from "../../lib/sesion";
 
@@ -28,7 +28,6 @@ export default function SimuladorSemestres() {
 
   const carreraKey = obtenerCarreraActiva();
   const planActual = obtenerPlanEstudiosActual();
-  const nombreCarrera = obtenerNombreCarreraActual();
 
   const planEstudiosCompleto = useMemo(() => {
     return planActual.flatMap((sem) =>

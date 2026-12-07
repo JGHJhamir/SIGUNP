@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useTema } from "../../contexto/ContextoTema";
 import { supabase } from "../../lib/supabase";
+import { hashearPassword } from "../../lib/seguridad";
 
 // Utilidad para obtener el identificador visible del usuario
 const obtenerIdentificadorVisible = (u) =>
@@ -104,10 +105,12 @@ export default function GestionUsuarios() {
       return;
     }
 
+    const passwordSeguro = await hashearPassword(codigo);
+
     const payload = {
       codigo_universitario: codigo,
       email: `${codigo}@estudiante.unp.edu.pe`,
-      password_hash: codigo,
+      password_hash: passwordSeguro,
       nombres: formNuevo.nombres.trim(),
       apellidos: formNuevo.apellidos.trim(),
       facultad: formNuevo.facultad,
@@ -264,7 +267,7 @@ export default function GestionUsuarios() {
             Gestión de Usuarios y Accesos
           </h2>
           <p className={`text-xs ${tema === 'dark' ? 'text-slate-400' : 'text-slate-600'} mt-1`}>
-            Administra los roles, permisos y credenciales de estudiantes, docentes y superusuarios del sistema.
+            Administra los roles, permisos y credenciales de estudiantes y administradores del sistema.
           </p>
         </div>
 
@@ -310,7 +313,7 @@ export default function GestionUsuarios() {
           <span className={`text-xs font-bold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-600'} flex items-center gap-1.5 shrink-0`}>
             <Filter className="w-3.5 h-3.5 text-purple-400" /> Rol:
           </span>
-          {["Todos", "Estudiante", "Docente", "Administrador"].map((rol) => (
+          {["Todos", "Estudiante", "Administrador"].map((rol) => (
             <button
               key={rol}
               onClick={() => setFiltroRol(rol)}
@@ -356,7 +359,6 @@ export default function GestionUsuarios() {
               ) : (
                 usuariosFiltrados.map((user) => {
                   const esAdmin = user.rol === "Administrador";
-                  const esDocente = user.rol === "Docente";
 
                   return (
                     <tr
@@ -370,9 +372,7 @@ export default function GestionUsuarios() {
                           <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-black ${
                             esAdmin
                               ? "bg-purple-500/10 text-purple-500 border border-purple-500/20"
-                              : esDocente
-                                ? "bg-blue-500/10 text-blue-500 border border-blue-500/20"
-                                : "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
+                              : "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
                           }`}>
                             {(user.nombres || "U").charAt(0).toUpperCase()}
                           </div>
@@ -401,9 +401,7 @@ export default function GestionUsuarios() {
                         <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
                           esAdmin
                             ? "bg-purple-500/10 text-purple-500 border-purple-500/20"
-                            : esDocente
-                              ? "bg-blue-500/10 text-blue-500 border-blue-500/20"
-                              : "bg-slate-500/10 text-slate-400 border-slate-500/20"
+                            : "bg-slate-500/10 text-slate-400 border-slate-500/20"
                         }`}>
                           {esAdmin ? <ShieldCheck className="w-3 h-3" /> : <GraduationCap className="w-3 h-3" />}
                           {user.rol}
@@ -558,7 +556,6 @@ export default function GestionUsuarios() {
                   }`}
                 >
                   <option value="Estudiante">Estudiante</option>
-                  <option value="Docente">Docente</option>
                   <option value="Administrador">Administrador</option>
                 </select>
               </div>
@@ -643,7 +640,6 @@ export default function GestionUsuarios() {
                     }`}
                   >
                     <option value="Estudiante">Estudiante</option>
-                    <option value="Docente">Docente</option>
                     <option value="Administrador">Administrador</option>
                   </select>
                 </div>

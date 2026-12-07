@@ -103,7 +103,7 @@ export default function ConfiguracionSistema() {
         );
         mostrarNotificacion("Configuración global guardada y sincronizada en Supabase.");
       }
-    } catch (e) {
+    } catch {
       mostrarNotificacion("Guardado localmente (error de red con Supabase).", "error");
     } finally {
       setGuardando(false);

@@ -9,26 +9,18 @@ import {
   Unlock,
   Sparkles,
   AlertCircle,
-  BookOpen,
   Check,
   X,
   Layers,
-  Award,
-  BookMarked,
   CheckCheck,
   RotateCcw,
   Zap,
-  Info,
   Filter,
-  GitBranch,
-  ArrowRight,
-  ArrowDown,
-  ChevronRight,
-  Workflow,
-  ShieldCheck
+  GitBranch
 } from "lucide-react";
 import {
-  obtenerPlanEstudiosActual,
+  obtenerPlanPorKey,
+  cargarPlanEstudiosDesdeNube,
   obtenerElectivosActuales,
   obtenerNombreCarreraActual,
   CARRERAS_DISPONIBLES
@@ -41,7 +33,7 @@ export default function MallaCurricular() {
   const [mensajeExito, setMensajeExito] = useState(null);
   
   // Carrera Activa (Ingeniería Informática / Ciencias Contables)
-  const [carreraKey, setCarreraKey] = useState(() => {
+  const [carreraKey] = useState(() => {
     const esc = (localStorage.getItem("escuelaEstudiante") || "").toLowerCase();
     const car = (localStorage.getItem("carreraActiva") || "").toLowerCase();
     if (esc.includes("contab") || esc.includes("financier") || car.includes("contab") || car.includes("financier")) {
@@ -50,25 +42,20 @@ export default function MallaCurricular() {
     return "informatica";
   });
 
-  const planEstudios = useMemo(() => {
-    const cObj = CARRERAS_DISPONIBLES.find((c) => c.key === carreraKey);
-    return cObj ? cObj.plan : obtenerPlanEstudiosActual();
+  const [planEstudios, setPlanEstudios] = useState(() => obtenerPlanPorKey(carreraKey));
+
+  useEffect(() => {
+    cargarPlanEstudiosDesdeNube(carreraKey).then((planCloud) => {
+      if (Array.isArray(planCloud) && planCloud.length > 0) {
+        setPlanEstudios(planCloud);
+      }
+    });
   }, [carreraKey]);
 
   const nombreCarrera = useMemo(() => {
     const cObj = CARRERAS_DISPONIBLES.find((c) => c.key === carreraKey);
     return cObj ? cObj.nombre.toUpperCase() + " · UNP" : obtenerNombreCarreraActual();
   }, [carreraKey]);
-
-  const cambiarCarrera = (nuevaKey) => {
-    setCarreraKey(nuevaKey);
-    localStorage.setItem("carreraActiva", nuevaKey);
-    const cObj = CARRERAS_DISPONIBLES.find((c) => c.key === nuevaKey);
-    if (cObj) {
-      localStorage.setItem("escuelaEstudiante", cObj.nombre);
-      localStorage.setItem("facultadEstudiante", cObj.facultad);
-    }
-  };
 
   // Pestaña de ciclo activa: 1 al 10 o "todos"
   const [cicloActivo, setCicloActivo] = useState(1);
@@ -292,7 +279,7 @@ export default function MallaCurricular() {
 
   const electivosActuales = useMemo(() => {
     return obtenerElectivosActuales();
-  }, [carreraKey]);
+  }, []);
 
   // Cursos obligatorios + electivos combinados
   const todosLosCursosConElectivos = useMemo(() => {

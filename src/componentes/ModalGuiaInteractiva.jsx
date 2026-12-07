@@ -8,11 +8,7 @@ import {
   CheckCircle2,
   ChevronRight,
   ChevronLeft,
-  X,
-  Layers,
-  Award,
-  Zap,
-  ShieldCheck
+  X
 } from "lucide-react";
 import { useTema } from "../contexto/ContextoTema";
 

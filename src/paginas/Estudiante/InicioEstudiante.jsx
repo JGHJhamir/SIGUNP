@@ -7,14 +7,12 @@ import {
   Calendar,
   Layers,
   Sparkles,
-  CheckCircle2,
   Info,
   ChevronRight,
   GraduationCap,
   Sliders,
   UserCheck,
   ArrowUpRight,
-  Clock,
   BookMarked
 } from "lucide-react";
 import { obtenerPlanEstudiosActual, obtenerNombreCarreraActual } from "../../datos/planesEstudio";
@@ -79,7 +77,7 @@ export default function InicioEstudiante() {
       let aprobadosLocal = [];
       try {
         aprobadosLocal = JSON.parse(localStorage.getItem(storageKeyAprobados) || localStorage.getItem("cursosAprobados") || "[]");
-      } catch (e) {
+      } catch {
         aprobadosLocal = [];
       }
       setCursosAprobados(aprobadosLocal);
@@ -97,7 +95,7 @@ export default function InicioEstudiante() {
           localStorage.getItem("matriculasPorSemestre") ||
           "{}"
         );
-      } catch (e) {
+      } catch {
         horariosLocal = {};
       }
       const inscritosLocal =

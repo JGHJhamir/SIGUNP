@@ -3,10 +3,8 @@ import {
   User,
   Mail,
   IdCard,
-  Hash,
   Building2,
   BookOpenCheck,
-  Lock,
   Eye,
   EyeOff,
   Save,
@@ -20,6 +18,7 @@ import {
 } from "lucide-react";
 import { useTema } from "../../contexto/ContextoTema";
 import { supabase } from "../../lib/supabase";
+import { hashearPassword, verificarPassword } from "../../lib/seguridad";
 import { ESTRUCTURA_FACULTADES_DISPONIBLES } from "../../datos/planesEstudio";
 
 
@@ -95,7 +94,7 @@ export default function PerfilEstudiante() {
       }
     };
     cargarPerfil();
-  }, [idBusqueda]);
+  }, [idBusqueda, codigoActual, dniActual, emailActual]);
 
   const manejarCambioFacultad = (e) => {
     setFacultad(e.target.value);
@@ -209,16 +208,44 @@ export default function PerfilEstudiante() {
     setCargandoPassword(true);
 
     try {
-      const codigoLimpio = codigoUni.trim() || codigoActual;
+      const identificador = codigoUni.trim() || codigoActual || dni.trim() || dniActual || email.trim() || emailActual;
+      if (!identificador) {
+        setMensajePassword({ tipo: "error", texto: "No se pudo identificar tu cuenta para cambiar la contraseña." });
+        setCargandoPassword(false);
+        return;
+      }
 
-      // Actualizar password_hash en la nube
+      const { data: usuarioBD, error: errorConsulta } = await supabase
+        .from("estudiantes")
+        .select("id, password_hash")
+        .or(`codigo_universitario.eq.${identificador},dni.eq.${identificador},email.eq.${identificador}`)
+        .maybeSingle();
+
+      if (errorConsulta || !usuarioBD) {
+        setMensajePassword({ tipo: "error", texto: "No se encontró tu cuenta en la base de datos." });
+        setCargandoPassword(false);
+        return;
+      }
+
+      const { valida } = await verificarPassword(passwordActual, usuarioBD.password_hash);
+      if (!valida) {
+        setMensajePassword({ tipo: "error", texto: "La contraseña actual es incorrecta." });
+        setCargandoPassword(false);
+        return;
+      }
+
+      const nuevoHash = await hashearPassword(nuevaPassword);
+
+      // Actualizar password_hash cifrado en la nube por ID único
       const { error } = await supabase
         .from("estudiantes")
-        .update({ password_hash: nuevaPassword })
-        .eq("codigo_universitario", codigoLimpio);
+        .update({ password_hash: nuevoHash })
+        .eq("id", usuarioBD.id);
 
       if (error) {
-        console.warn("Cambio password:", error.message);
+        setMensajePassword({ tipo: "error", texto: `No se pudo actualizar: ${error.message}` });
+        setCargandoPassword(false);
+        return;
       }
 
       setPasswordActual("");
@@ -227,7 +254,7 @@ export default function PerfilEstudiante() {
 
       setMensajePassword({
         tipo: "success",
-        texto: "¡Contraseña actualizada correctamente en tu cuenta!"
+        texto: "¡Contraseña actualizada de forma segura en tu cuenta!"
       });
     } catch (err) {
       console.error("Error al cambiar contraseña:", err);

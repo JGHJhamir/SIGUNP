@@ -9,40 +9,27 @@ import {
 import {
   Calendar,
   Clock,
-  Coffee,
-  Utensils,
   BookOpen,
   Printer,
-  Sparkles,
-  ArrowRight,
-  Info,
   Grid,
   List,
   Layers,
   Check,
   Copy,
   X,
-  ChevronRight,
-  Zap,
   CheckCircle2,
   Plus,
-  Edit3,
   Trash2,
   Save,
   MapPin,
   User,
-  GraduationCap,
   CloudCheck,
   Cloud,
-  Search,
-  Filter,
   AlertCircle
 } from "lucide-react";
-import {
-  obtenerPlanEstudiosActual,
-  obtenerNombreCarreraActual,
-  CARRERAS_DISPONIBLES
-} from "../../datos/planesEstudio";
+import { obtenerPlanEstudiosActual } from "../../datos/planesEstudio";
+
+const DIAS_SEMANA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes"];
 
 // Información de bloques de grupos y sus horarios
 const informacionGrupos = {
@@ -228,7 +215,7 @@ export default function HorarioMatricula() {
   const [nuevoSemestreInput, setNuevoSemestreInput] = useState("");
   
   const [diaFiltroAgenda, setDiaFiltroAgenda] = useState("Lunes");
-  const [ocultarHorasVacias, setOcultarHorasVacias] = useState(true);
+  const [ocultarHorasVacias] = useState(true);
   const [mensajeCopiado, setMensajeCopiado] = useState(false);
   const [guardandoEnCloud, setGuardandoEnCloud] = useState(false);
   const [mensajeNotificacion, setMensajeNotificacion] = useState(null);
@@ -257,9 +244,9 @@ export default function HorarioMatricula() {
     return mapa;
   }, [todosLosCursos]);
 
-  const diasSemana = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes"];
+  const diasSemana = DIAS_SEMANA;
   const diaHoyIndex = new Date().getDay();
-  const diaHoyNombre = diaHoyIndex >= 1 && diaHoyIndex <= 5 ? diasSemana[diaHoyIndex - 1] : null;
+  const diaHoyNombre = diaHoyIndex >= 1 && diaHoyIndex <= 5 ? DIAS_SEMANA[diaHoyIndex - 1] : null;
 
   // ── CARGAR DATOS DESDE SUPABASE & LOCALSTORAGE ──
   useEffect(() => {
@@ -278,7 +265,7 @@ export default function HorarioMatricula() {
       // Cargar Cursos Aprobados de la Malla desde LocalStorage y Supabase
       const aprobadosGuardados = localStorage.getItem(`cursosAprobados_${carreraKey}`) || localStorage.getItem("cursosAprobados");
       if (aprobadosGuardados) {
-        try { setAprobados(JSON.parse(aprobadosGuardados)); } catch (e) {}
+        try { setAprobados(JSON.parse(aprobadosGuardados)); } catch { /* noop */ }
       }
 
       if (idEstudiante) {
@@ -314,7 +301,7 @@ export default function HorarioMatricula() {
               ? parsedLista
               : [periodoGlobal, ...parsedLista];
           }
-        } catch (e) {}
+        } catch { /* noop */ }
       }
       setSemestres(listaBaseSemestres);
 
@@ -370,7 +357,7 @@ export default function HorarioMatricula() {
             }
           });
           setHorariosPorSemestre(mapaMigrado);
-        } catch (e) {
+        } catch {
           setHorariosPorSemestre({});
         }
       }
@@ -756,7 +743,7 @@ export default function HorarioMatricula() {
         if (mapaGrupoActual[fila.diaViernes]) mapaAgenda.Viernes.push({ hora: fila.rangoHorario, curso: mapaGrupoActual[fila.diaViernes] });
       } else {
         const itemPausa = { hora: fila.unicaHora, esPausa: true, tipo: fila.tipoFila };
-        diasSemana.forEach((d) => mapaAgenda[d].push(itemPausa));
+        DIAS_SEMANA.forEach((d) => mapaAgenda[d].push(itemPausa));
       }
     });
     return mapaAgenda;

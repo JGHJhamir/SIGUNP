@@ -44,7 +44,7 @@ export default function LayoutAdmin() {
     {
       ruta: "/admin/usuarios",
       etiqueta: "Usuarios del Sistema",
-      descripcion: "Estudiantes, docentes y administradores",
+      descripcion: "Estudiantes y administradores",
       icono: <Users className="w-4 h-4" />
     },
     {

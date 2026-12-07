@@ -169,7 +169,7 @@ export default function InicioAdmin() {
   const accionesRapidas = [
     {
       titulo: "Registrar Nuevo Usuario",
-      descripcion: "Crear un nuevo estudiante, docente o administrador con código de 10 dígitos.",
+      descripcion: "Crear un nuevo estudiante o administrador con código de 10 dígitos.",
       ruta: "/admin/usuarios",
       icono: <UserPlus className="w-5 h-5 text-purple-500" />,
       btnTexto: "Añadir Usuario"
