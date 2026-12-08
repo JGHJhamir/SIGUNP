@@ -25,7 +25,7 @@ import {
 } from "../../lib/sesion";
 import ModalCreadorSemestre from "../../componentes/simulador/ModalCreadorSemestre";
 
-const ROMANOS = { 1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII", 8: "VIII", 9: "IX", 10: "X" };
+const ROMANOS = { 1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII", 8: "VIII", 9: "IX", 10: "X", 11: "XI", 12: "XII", 13: "XIII", 14: "XIV" };
 
 const ordenarSemestres = (lista) => {
   const pesos = { "0": 0, I: 1, II: 2 };

@@ -18,7 +18,7 @@ import {
   cargarConfiguracionSistemaGlobal
 } from "../../lib/sesion";
 
-const NOMBRES_CICLO = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+const NOMBRES_CICLO = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV"];
 
 export default function InicioEstudiante() {
   const { tema } = useTema();

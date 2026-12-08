@@ -19,6 +19,7 @@ import {
 import { useTema } from "../../contexto/ContextoTema";
 import { supabase } from "../../lib/supabase";
 import { hashearPassword, verificarPassword } from "../../lib/seguridad";
+import { resolverCarreraKey } from "../../lib/sesion";
 import { ESTRUCTURA_FACULTADES_DISPONIBLES } from "../../datos/planesEstudio";
 
 
@@ -167,11 +168,7 @@ export default function PerfilEstudiante() {
       localStorage.setItem("emailEstudiante", emailLimpio || "");
       localStorage.setItem("facultadEstudiante", facultad);
       localStorage.setItem("escuelaEstudiante", escuela);
-      if (escuela.toLowerCase().includes("contab") || escuela.toLowerCase().includes("financier")) {
-        localStorage.setItem("carreraActiva", "contabilidad");
-      } else {
-        localStorage.setItem("carreraActiva", "informatica");
-      }
+      localStorage.setItem("carreraActiva", resolverCarreraKey(escuela));
 
       setMensajePerfil({
         tipo: "success",

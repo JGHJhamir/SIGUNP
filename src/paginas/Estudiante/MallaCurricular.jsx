@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useTema } from "../../contexto/ContextoTema";
 import { supabase } from "../../lib/supabase";
-import { obtenerIdentificadorEstudiante } from "../../lib/sesion";
+import { obtenerIdentificadorEstudiante, obtenerCarreraActiva } from "../../lib/sesion";
 import {
   Search,
   CheckCircle2,
@@ -34,14 +34,7 @@ export default function MallaCurricular() {
   const [mensajeError, setMensajeError] = useState(null);
   const [mensajeExito, setMensajeExito] = useState(null);
 
-  const [carreraKey] = useState(() => {
-    const esc = (localStorage.getItem("escuelaEstudiante") || "").toLowerCase();
-    const car = (localStorage.getItem("carreraActiva") || "").toLowerCase();
-    if (esc.includes("contab") || esc.includes("financier") || car.includes("contab") || car.includes("financier")) {
-      return "contabilidad";
-    }
-    return "informatica";
-  });
+  const [carreraKey] = useState(() => obtenerCarreraActiva());
 
   const [planEstudios, setPlanEstudios] = useState(() => obtenerPlanPorKey(carreraKey));
 
@@ -498,7 +491,9 @@ export default function MallaCurricular() {
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
           {[
             { id: "disponible", etiqueta: `Disponibles (${totalDisponiblesAhora})`, accion: () => { setFiltroEstado("disponible"); setCicloActivo("todos"); }, activo: filtroEstado === "disponible" },
-            { id: "electivos", etiqueta: "Electivos", accion: () => { setFiltroEstado("todos"); setCicloActivo("electivos"); }, activo: cicloActivo === "electivos" },
+            ...(electivosActuales.length > 0
+              ? [{ id: "electivos", etiqueta: "Electivos", accion: () => { setFiltroEstado("todos"); setCicloActivo("electivos"); }, activo: cicloActivo === "electivos" }]
+              : []),
             { id: "aprobado", etiqueta: "Aprobados", accion: () => { setFiltroEstado("aprobado"); setCicloActivo("todos"); }, activo: filtroEstado === "aprobado" },
             { id: "bloqueado", etiqueta: "Bloqueados", accion: () => { setFiltroEstado("bloqueado"); setCicloActivo("todos"); }, activo: filtroEstado === "bloqueado" },
             { id: "todos", etiqueta: "Ver toda la malla", accion: () => { setFiltroEstado("todos"); setCicloActivo("todos"); }, activo: cicloActivo === "todos" && filtroEstado === "todos" }

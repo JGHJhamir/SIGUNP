@@ -1,4 +1,4 @@
-const CACHE_NAME = "sigunp-pwa-v11";
+const CACHE_NAME = "sigunp-pwa-v12";
 const APP_SHELL = [
   "/manifest.webmanifest",
   "/apple-touch-icon.png",

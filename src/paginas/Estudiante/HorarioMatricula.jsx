@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useTema } from "../../contexto/ContextoTema";
 import { supabase } from "../../lib/supabase";
 import {
+  obtenerCarreraActiva,
   obtenerIdentificadorEstudiante,
   obtenerPeriodoActivoLocal,
   cargarConfiguracionSistemaGlobal
@@ -70,7 +71,7 @@ export default function HorarioMatricula() {
     () => localStorage.getItem("unpMatriculaAbierta") !== "false"
   );
 
-  const carreraKey = (localStorage.getItem("carreraActiva") || "").toLowerCase().includes("contab") ? "contabilidad" : "informatica";
+  const carreraKey = obtenerCarreraActiva();
   const planActual = useMemo(() => obtenerPlanEstudiosActual(), []);
 
   const todosLosCursos = useMemo(() => {

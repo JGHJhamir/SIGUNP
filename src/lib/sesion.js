@@ -1,17 +1,14 @@
 import { supabase } from "./supabase";
+import { resolverCarreraKeyOficial } from "../datos/planesEstudio";
 
 export function resolverCarreraKey(valor = "") {
-  const texto = String(valor || "").toLowerCase();
-  if (texto.includes("contab") || texto.includes("financier")) {
-    return "contabilidad";
-  }
-  return "informatica";
+  return resolverCarreraKeyOficial(valor);
 }
 
 export function obtenerCarreraActiva() {
-  const escuela = localStorage.getItem("escuelaEstudiante") || "";
   const carrera = localStorage.getItem("carreraActiva") || "";
-  return resolverCarreraKey(`${escuela} ${carrera}`);
+  const escuela = localStorage.getItem("escuelaEstudiante") || "";
+  return resolverCarreraKeyOficial(carrera || escuela);
 }
 
 /**

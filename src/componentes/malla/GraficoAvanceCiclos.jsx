@@ -68,8 +68,11 @@ export default function GraficoAvanceCiclos({
         </div>
       </div>
 
-      {/* Gráfico de barras interactivo — funciona directamente como navegador de ciclos */}
-      <div className="grid grid-cols-10 gap-1 sm:gap-1.5 items-end h-[76px] pt-1">
+      {/* Gráfico de barras interactivo — soporta dinámicamente 9, 10, 11 o 12 ciclos */}
+      <div
+        className="grid gap-1 sm:gap-1.5 items-end h-[76px] pt-1"
+        style={{ gridTemplateColumns: `repeat(${Math.max(1, estadisticasPorCiclo.length)}, minmax(0, 1fr))` }}
+      >
         {estadisticasPorCiclo.map((item) => {
           const alturaTotalPct = Math.max(28, Math.round((item.total / maxCursosCiclo) * 100));
           const pctAprob = Math.round((item.aprobados / item.total) * 100);

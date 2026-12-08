@@ -19,18 +19,15 @@ import {
 import { useTema } from "../contexto/ContextoTema";
 import { obtenerPlanEstudiosActual, obtenerElectivosActuales, obtenerNombreCarreraActual } from "../datos/planesEstudio";
 import { supabase } from "../lib/supabase";
-import { obtenerIdentificadorEstudiante } from "../lib/sesion";
+import { obtenerIdentificadorEstudiante, obtenerCarreraActiva } from "../lib/sesion";
 
-const NOMBRES_CICLO = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+const NOMBRES_CICLO = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV"];
 
 export default function ConfiguracionInicial() {
   const navigate = useNavigate();
   const { tema, alternarTema } = useTema();
 
-  const escuela = (localStorage.getItem("escuelaEstudiante") || "").toLowerCase();
-  const carActiva = (localStorage.getItem("carreraActiva") || "").toLowerCase();
-  const esContabilidad = escuela.includes("contab") || escuela.includes("financier") || carActiva.includes("contab") || carActiva.includes("financier");
-  const carreraKey = esContabilidad ? "contabilidad" : "informatica";
+  const carreraKey = obtenerCarreraActiva();
   
   const nombreCarrera = obtenerNombreCarreraActual();
   const planActual = obtenerPlanEstudiosActual();

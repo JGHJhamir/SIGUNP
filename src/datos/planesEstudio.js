@@ -1,17 +1,30 @@
 // Mallas Curriculares Oficiales de la Universidad Nacional de Piura (UNP)
 import { supabase } from "../lib/supabase";
+import mallasOficialesUNP from "./mallasOficialesUNP.json";
 
-const ROMANOS_CICLO = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+const ROMANOS_CICLO = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV"];
+
+function normalizarTextoBusqueda(str = "") {
+  return String(str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
 
 function reconstruirPlanPorCiclos(listaPlana) {
-  const porCiclo = Array.from({ length: 10 }, (_, idx) => ({
-    ciclo: `Ciclo ${ROMANOS_CICLO[idx]}`,
+  const maxCiclo = Math.max(
+    10,
+    ...listaPlana.map((c) => Math.min(14, Math.max(1, Number(c.ciclo) || 1)))
+  );
+  const porCiclo = Array.from({ length: maxCiclo }, (_, idx) => ({
+    ciclo: `Ciclo ${ROMANOS_CICLO[idx] || idx + 1}`,
     numeroCiclo: idx + 1,
     cursos: []
   }));
 
   listaPlana.forEach((c) => {
-    const num = Math.min(10, Math.max(1, Number(c.ciclo) || 1));
+    const num = Math.min(maxCiclo, Math.max(1, Number(c.ciclo) || 1));
     porCiclo[num - 1].cursos.push({
       id: c.id,
       nombre: c.nombre,
@@ -21,7 +34,7 @@ function reconstruirPlanPorCiclos(listaPlana) {
     });
   });
 
-  return porCiclo;
+  return porCiclo.filter((sem) => sem.cursos.length > 0);
 }
 
 export const planEstudiosInformatica = [
@@ -293,15 +306,89 @@ export const CARRERAS_DISPONIBLES = [
     key: "informatica",
     nombre: "Ingeniería Informática",
     facultad: "Facultad de Ingeniería Industrial",
+    planCodigo: "051B2",
     plan: planEstudiosInformatica
   },
   {
     key: "contabilidad",
-    nombre: "Ciencias Contables y Financieras",
+    nombre: "Contabilidad",
     facultad: "Facultad de Ciencias Contables y Financieras",
+    planCodigo: "030B1",
     plan: planEstudiosContabilidad
-  }
+  },
+  ...mallasOficialesUNP
 ];
+
+const MAPA_CARRERAS_POR_KEY = CARRERAS_DISPONIBLES.reduce((acc, c) => {
+  acc[c.key] = c;
+  return acc;
+}, {});
+
+export function resolverCarreraKeyOficial(valor = "") {
+  const raw = String(valor || "").trim();
+  if (!raw) return "informatica";
+
+  // 1. Coincidencia exacta por key (ej. "ing_civil", "derecho", "medicina_humana")
+  const rawLower = raw.toLowerCase();
+  if (MAPA_CARRERAS_POR_KEY[rawLower]) return rawLower;
+
+  const norm = normalizarTextoBusqueda(raw);
+
+  // 2. Coincidencia exacta por nombre de escuela normalizado
+  const exacta = CARRERAS_DISPONIBLES.find(
+    (c) => normalizarTextoBusqueda(c.nombre) === norm
+  );
+  if (exacta) return exacta.key;
+
+  // 3. Coincidencia por inclusión (priorizando nombres más largos para evitar colisiones)
+  const ordenadas = [...CARRERAS_DISPONIBLES].sort((a, b) => b.nombre.length - a.nombre.length);
+  for (const c of ordenadas) {
+    const cNorm = normalizarTextoBusqueda(c.nombre);
+    if (norm.includes(cNorm) || norm.includes(c.key.replace(/_/g, " ")) || norm.includes(c.key)) {
+      return c.key;
+    }
+  }
+
+  // 4. Alias frecuentes (compatibilidad con cuentas anteriores)
+  if (norm.includes("contab") || norm.includes("financier")) return "contabilidad";
+  if (norm.includes("informat")) return "informatica";
+  if (norm.includes("agroind")) return "ing_agroindustrial";
+  if (norm.includes("mecatron")) return "ing_mecatronica";
+  if (norm.includes("industrial") && !norm.includes("ambiental")) return "ing_industrial";
+  if (norm.includes("ambiental")) return "ing_ambiental";
+  if (norm.includes("agricola")) return "ing_agricola";
+  if (norm.includes("agronom")) return "agronomia";
+  if (norm.includes("arquitect")) return "arquitectura";
+  if (norm.includes("civil")) return "ing_civil";
+  if (norm.includes("minas")) return "ing_minas";
+  if (norm.includes("geolog")) return "ing_geologica";
+  if (norm.includes("petrol")) return "ing_petroleo";
+  if (norm.includes("quimic")) return "ing_quimica";
+  if (norm.includes("pesquer")) return "ing_pesquera";
+  if (norm.includes("zootec")) return "zootecnia";
+  if (norm.includes("veterin")) return "medicina_veterinaria";
+  if (norm.includes("medicina")) return "medicina_humana";
+  if (norm.includes("enfermer")) return "enfermeria";
+  if (norm.includes("obstetr")) return "obstetricia";
+  if (norm.includes("estomat")) return "estomatologia";
+  if (norm.includes("psicolog")) return "psicologia";
+  if (norm.includes("ciencia politica") || norm.includes("gobernabil")) return "ciencia_politica";
+  if (norm.includes("derecho")) return "derecho";
+  if (norm.includes("administ")) return "administracion";
+  if (norm.includes("econom")) return "economia";
+  if (norm.includes("biolog")) return "biologia";
+  if (norm.includes("fisica")) return "fisica";
+  if (norm.includes("matemat")) return "matematica";
+  if (norm.includes("estadist")) return "estadistica";
+  if (norm.includes("electron") || norm.includes("telecom")) return "electronica";
+  if (norm.includes("inicial")) return "educacion_inicial";
+  if (norm.includes("primaria")) return "educacion_primaria";
+  if (norm.includes("historia")) return "historia_geografia";
+  if (norm.includes("lengua") || norm.includes("literatura")) return "lengua_literatura";
+  if (norm.includes("comunicac")) return "comunicacion";
+
+  return "informatica";
+}
 
 export const cursosElectivosInformatica = [
   { id: "EI01", nombre: "Inteligencia Artificial y Aprendizaje Automático", creditos: 4, tipo: "E", requisitos: ["SI3420", "ES3336"] },
@@ -324,7 +411,7 @@ export const cursosElectivosContabilidad = [
 ];
 
 export function obtenerPlanPorKey(carreraKey = "informatica") {
-  const key = String(carreraKey).toLowerCase().includes("contab") ? "contabilidad" : "informatica";
+  const key = resolverCarreraKeyOficial(carreraKey);
   try {
     const personalizado = localStorage.getItem(`planPersonalizado_${key}`);
     if (personalizado) {
@@ -336,11 +423,11 @@ export function obtenerPlanPorKey(carreraKey = "informatica") {
   } catch {
     // Usar malla oficial local si el caché falla
   }
-  return key === "contabilidad" ? planEstudiosContabilidad : planEstudiosInformatica;
+  return MAPA_CARRERAS_POR_KEY[key]?.plan || planEstudiosInformatica;
 }
 
 export async function cargarPlanEstudiosDesdeNube(carreraKey = "informatica") {
-  const key = String(carreraKey).toLowerCase().includes("contab") ? "contabilidad" : "informatica";
+  const key = resolverCarreraKeyOficial(carreraKey);
   try {
     const { data, error } = await supabase
       .from("mallas_personalizadas")
@@ -358,126 +445,51 @@ export async function cargarPlanEstudiosDesdeNube(carreraKey = "informatica") {
   return obtenerPlanPorKey(key);
 }
 
-export function obtenerPlanEstudiosActual() {
-  const escuela = (localStorage.getItem("escuelaEstudiante") || "").toLowerCase();
-  const carreraSeleccionada = (localStorage.getItem("carreraActiva") || "").toLowerCase();
-  
-  if (
-    escuela.includes("contab") ||
-    escuela.includes("financier") ||
-    carreraSeleccionada.includes("contab") ||
-    carreraSeleccionada.includes("financier")
-  ) {
-    return obtenerPlanPorKey("contabilidad");
+function obtenerKeyCarreraEnSesion() {
+  const carreraActiva = localStorage.getItem("carreraActiva") || "";
+  const escuela = localStorage.getItem("escuelaEstudiante") || "";
+  if (carreraActiva && MAPA_CARRERAS_POR_KEY[carreraActiva]) {
+    return carreraActiva;
   }
-  
-  return obtenerPlanPorKey("informatica");
+  return resolverCarreraKeyOficial(escuela || carreraActiva);
+}
+
+export function obtenerPlanEstudiosActual() {
+  return obtenerPlanPorKey(obtenerKeyCarreraEnSesion());
 }
 
 export function obtenerElectivosActuales() {
-  const escuela = (localStorage.getItem("escuelaEstudiante") || "").toLowerCase();
-  const carreraSeleccionada = (localStorage.getItem("carreraActiva") || "").toLowerCase();
-
-  if (
-    escuela.includes("contab") ||
-    escuela.includes("financier") ||
-    carreraSeleccionada.includes("contab") ||
-    carreraSeleccionada.includes("financier")
-  ) {
-    return cursosElectivosContabilidad;
-  }
-
-  return cursosElectivosInformatica;
+  const key = obtenerKeyCarreraEnSesion();
+  if (key === "contabilidad") return cursosElectivosContabilidad;
+  if (key === "informatica") return cursosElectivosInformatica;
+  return [];
 }
 
 export function obtenerNombreCarreraActual() {
-  const escuela = (localStorage.getItem("escuelaEstudiante") || "").toLowerCase();
-  const carreraSeleccionada = (localStorage.getItem("carreraActiva") || "").toLowerCase();
-
-  if (
-    escuela.includes("contab") ||
-    escuela.includes("financier") ||
-    carreraSeleccionada.includes("contab") ||
-    carreraSeleccionada.includes("financier")
-  ) {
-    return "CIENCIAS CONTABLES Y FINANCIERAS · UNP";
-  }
-
+  const key = obtenerKeyCarreraEnSesion();
+  const carrera = MAPA_CARRERAS_POR_KEY[key];
+  if (carrera) return `${carrera.nombre.toUpperCase()} · UNP`;
   return "ING. INFORMÁTICA · UNP";
 }
 
-export const ESTRUCTURA_FACULTADES_DISPONIBLES = [
-  {
-    facultad: "Facultad de Ingeniería Industrial",
-    escuelas: [
-      { nombre: "Ingeniería Informática", disponible: true, carreraKey: "informatica" },
-      { nombre: "Ingeniería Industrial", disponible: false, carreraKey: null },
-      { nombre: "Ingeniería Agroindustrial", disponible: false, carreraKey: null },
-      { nombre: "Ingeniería Mecatrónica", disponible: false, carreraKey: null }
-    ]
-  },
-  {
-    facultad: "Facultad de Ciencias Contables y Financieras",
-    escuelas: [
-      { nombre: "Contabilidad", disponible: true, carreraKey: "contabilidad" }
-    ]
-  },
-  {
-    facultad: "Facultad de Ciencias",
-    escuelas: [
-      { nombre: "Ciencias Biológicas", disponible: false },
-      { nombre: "Física", disponible: false },
-      { nombre: "Matemáticas", disponible: false },
-      { nombre: "Estadística", disponible: false },
-      { nombre: "Ingeniería Electrónica y Telecomunicaciones", disponible: false }
-    ]
-  },
-  {
-    facultad: "Facultad de Ciencias de la Salud",
-    escuelas: [
-      { nombre: "Medicina Humana", disponible: false },
-      { nombre: "Enfermería", disponible: false },
-      { nombre: "Obstetricia", disponible: false },
-      { nombre: "Estomatología", disponible: false }
-    ]
-  },
-  {
-    facultad: "Facultad de Derecho y Ciencias Políticas",
-    escuelas: [
-      { nombre: "Derecho", disponible: false }
-    ]
-  },
-  {
-    facultad: "Facultad de Ciencias Administrativas",
-    escuelas: [
-      { nombre: "Administración", disponible: false }
-    ]
-  },
-  {
-    facultad: "Facultad de Economía",
-    escuelas: [
-      { nombre: "Economía", disponible: false }
-    ]
-  },
-  {
-    facultad: "Facultad de Ingeniería de Minas",
-    escuelas: [
-      { nombre: "Ingeniería de Minas", disponible: false },
-      { nombre: "Ingeniería Geológica", disponible: false },
-      { nombre: "Ingeniería de Petróleo", disponible: false },
-      { nombre: "Ingeniería Química", disponible: false }
-    ]
-  },
-  {
-    facultad: "Facultad de Ingeniería Civil",
-    escuelas: [
-      { nombre: "Ingeniería Civil", disponible: false }
-    ]
-  },
-  {
-    facultad: "Facultad de Arquitectura y Urbanismo",
-    escuelas: [
-      { nombre: "Arquitectura", disponible: false }
-    ]
-  }
-];
+// Estructura oficial completa de las 14 Facultades y 36 Escuelas Profesionales de la UNP
+export const ESTRUCTURA_FACULTADES_DISPONIBLES = (() => {
+  const mapaFac = new Map();
+  CARRERAS_DISPONIBLES.forEach((c) => {
+    if (!mapaFac.has(c.facultad)) {
+      mapaFac.set(c.facultad, []);
+    }
+    mapaFac.get(c.facultad).push({
+      nombre: c.nombre,
+      disponible: true,
+      carreraKey: c.key
+    });
+  });
+
+  return Array.from(mapaFac.entries())
+    .sort((a, b) => a[0].localeCompare(b[0], "es"))
+    .map(([facultad, escuelas]) => ({
+      facultad,
+      escuelas: escuelas.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
+    }));
+})();

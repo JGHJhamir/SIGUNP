@@ -19,70 +19,15 @@ import {
 } from "lucide-react";
 import { useTema } from "../../contexto/ContextoTema";
 import { supabase } from "../../lib/supabase";
+import { ESTRUCTURA_FACULTADES_DISPONIBLES } from "../../datos/planesEstudio";
 
-const unpEstructuraInicial = {
-  "Facultad de Ingeniería Industrial": [
-    { nombre: "Ingeniería Industrial", estado: "En desarrollo" },
-    { nombre: "Ingeniería Informática", estado: "Habilitada" },
-    { nombre: "Ingeniería Agroindustrial", estado: "En desarrollo" },
-    { nombre: "Ingeniería Mecatrónica", estado: "En desarrollo" }
-  ],
-  "Facultad de Ciencias": [
-    { nombre: "Ciencias Biológicas", estado: "En desarrollo" },
-    { nombre: "Física", estado: "En desarrollo" },
-    { nombre: "Matemáticas", estado: "En desarrollo" },
-    { nombre: "Estadística", estado: "En desarrollo" },
-    { nombre: "Ingeniería Electrónica y Telecomunicaciones", estado: "En desarrollo" }
-  ],
-  "Facultad de Ingeniería de Minas": [
-    { nombre: "Ingeniería de Minas", estado: "En desarrollo" },
-    { nombre: "Ingeniería Geológica", estado: "En desarrollo" },
-    { nombre: "Ingeniería de Petróleo", estado: "En desarrollo" },
-    { nombre: "Ingeniería Química", estado: "En desarrollo" }
-  ],
-  "Facultad de Agronomía": [
-    { nombre: "Agronomía", estado: "En desarrollo" },
-    { nombre: "Ingeniería Agrícola", estado: "En desarrollo" }
-  ],
-  "Facultad de Ciencias Administrativas": [
-    { nombre: "Administración", estado: "En desarrollo" }
-  ],
-  "Facultad de Ciencias Contables y Financieras": [
-    { nombre: "Contabilidad", estado: "Habilitada" }
-  ],
-  "Facultad de Economía": [
-    { nombre: "Economía", estado: "En desarrollo" }
-  ],
-  "Facultad de Ciencias de la Salud": [
-    { nombre: "Medicina Humana", estado: "En desarrollo" },
-    { nombre: "Enfermería", estado: "En desarrollo" },
-    { nombre: "Obstetricia", estado: "En desarrollo" },
-    { nombre: "Estomatología", estado: "En desarrollo" }
-  ],
-  "Facultad de Ciencias Sociales y Educación": [
-    { nombre: "Educación Inicial", estado: "En desarrollo" },
-    { nombre: "Educación Primaria", estado: "En desarrollo" },
-    { nombre: "Ciencias de la Comunicación", estado: "En desarrollo" },
-    { nombre: "Historia y Geografía", estado: "En desarrollo" },
-    { nombre: "Lengua y Literatura", estado: "En desarrollo" }
-  ],
-  "Facultad de Derecho y Ciencias Políticas": [
-    { nombre: "Derecho", estado: "En desarrollo" }
-  ],
-  "Facultad de Ingeniería Civil": [
-    { nombre: "Ingeniería Civil", estado: "En desarrollo" }
-  ],
-  "Facultad de Arquitectura y Urbanismo": [
-    { nombre: "Arquitectura", estado: "En desarrollo" }
-  ],
-  "Facultad de Ingeniería Pesquera": [
-    { nombre: "Ingeniería Pesquera", estado: "En desarrollo" }
-  ],
-  "Facultad de Zootecnia": [
-    { nombre: "Zootecnia", estado: "En desarrollo" },
-    { nombre: "Medicina Veterinaria", estado: "En desarrollo" }
-  ]
-};
+const unpEstructuraInicial = ESTRUCTURA_FACULTADES_DISPONIBLES.reduce((acc, fac) => {
+  acc[fac.facultad] = fac.escuelas.map((esc) => ({
+    nombre: esc.nombre,
+    estado: esc.disponible ? "Habilitada" : "En desarrollo"
+  }));
+  return acc;
+}, {});
 
 export default function GestionFacultades() {
   const { tema } = useTema();
