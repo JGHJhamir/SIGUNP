@@ -10,12 +10,11 @@ import {
   ChevronRight,
   Cloud,
   CheckCircle2,
-  Wand2,
-  Search,
   X,
   GraduationCap,
   LayoutGrid,
-  Check
+  Check,
+  BookOpen
 } from "lucide-react";
 import { obtenerPlanEstudiosActual } from "../../datos/planesEstudio";
 import { supabase } from "../../lib/supabase";
@@ -24,6 +23,7 @@ import {
   obtenerIdentificadorEstudiante,
   obtenerPeriodoActivoLocal
 } from "../../lib/sesion";
+import ModalCreadorSemestre from "../../componentes/simulador/ModalCreadorSemestre";
 
 const ROMANOS = { 1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII", 8: "VIII", 9: "IX", 10: "X" };
 
@@ -37,9 +37,19 @@ const ordenarSemestres = (lista) => {
   });
 };
 
-const siguienteSemestreRegular = (anio, ciclo) => {
-  if (ciclo === "I") return { año: String(anio), ciclo: "II" };
-  return { año: String(parseInt(anio, 10) + 1), ciclo: "I" };
+const siguienteSemestreSugerido = (semestresActuales) => {
+  if (!semestresActuales || semestresActuales.length === 0) {
+    const periodo = obtenerPeriodoActivoLocal();
+    const match = periodo.match(/^(\d{4})-(0|I|II)$/);
+    if (match) return { año: match[1], ciclo: match[2] };
+    return { año: String(new Date().getFullYear()), ciclo: "I" };
+  }
+  const ordenados = ordenarSemestres(semestresActuales);
+  const ultimo = ordenados[ordenados.length - 1];
+  const anioNum = parseInt(ultimo.año, 10) || new Date().getFullYear();
+  if (ultimo.ciclo === "0") return { año: String(anioNum), ciclo: "I" };
+  if (ultimo.ciclo === "I") return { año: String(anioNum), ciclo: "II" };
+  return { año: String(anioNum + 1), ciclo: "I" };
 };
 
 export default function SimuladorSemestres() {
@@ -52,10 +62,10 @@ export default function SimuladorSemestres() {
 
   const [semestreActivoId, setSemestreActivoId] = useState("");
   const [modoVista, setModoVista] = useState("general"); // "general" | "pestana"
-  const [mostrarFormCrear, setMostrarFormCrear] = useState(false);
-  const [mostrarAgregarCursos, setMostrarAgregarCursos] = useState(false);
   const [mostrarHistorialReal, setMostrarHistorialReal] = useState(false);
-  const [busquedaCurso, setBusquedaCurso] = useState("");
+
+  // Estado del asistente visual: null | { modo: "crear" } | { modo: "editar_cursos", semestre }
+  const [modalAsistente, setModalAsistente] = useState(null);
 
   const carreraKey = obtenerCarreraActiva();
   const planActual = useMemo(() => obtenerPlanEstudiosActual(), []);
@@ -71,17 +81,6 @@ export default function SimuladorSemestres() {
       }))
     );
   }, [planActual]);
-
-  const [nuevoAnio, setNuevoAnio] = useState(() => {
-    const p = obtenerPeriodoActivoLocal();
-    const match = p.match(/^(\d{4})/);
-    return match ? match[1] : String(new Date().getFullYear());
-  });
-  const [nuevoCiclo, setNuevoCiclo] = useState(() => {
-    const p = obtenerPeriodoActivoLocal();
-    return p.endsWith("-II") ? "II" : "I";
-  });
-  const [nuevoLimite, setNuevoLimite] = useState(22);
 
   useEffect(() => {
     const cargarSimulacionYAvance = async () => {
@@ -202,7 +201,7 @@ export default function SimuladorSemestres() {
     }
   };
 
-  // Cursos pendientes del plan (no aprobados en historial real)
+  // Métricas globales
   const cursosPendientes = useMemo(
     () => planEstudiosCompleto.filter((curso) => !cursosAprobadosReales.includes(curso.id)),
     [planEstudiosCompleto, cursosAprobadosReales]
@@ -213,10 +212,12 @@ export default function SimuladorSemestres() {
     [cursosPendientes, asignacionCursos]
   );
 
-  const creditosPendientesTotal = useMemo(
-    () => cursosPendientes.reduce((acc, c) => acc + c.creditos, 0),
-    [cursosPendientes]
-  );
+  const cursosPlanificadosCount = cursosPendientes.length - cursosSinAsignar.length;
+
+  const porcentajeCobertura = useMemo(() => {
+    const total = planEstudiosCompleto.length || 1;
+    return Math.min(100, Math.round(((cursosAprobadosReales.length + cursosPlanificadosCount) / total) * 100));
+  }, [planEstudiosCompleto.length, cursosAprobadosReales.length, cursosPlanificadosCount]);
 
   const egresoEstimado = useMemo(() => {
     if (cursosPendientes.length === 0) return "Completado";
@@ -230,100 +231,50 @@ export default function SimuladorSemestres() {
     return "Por definir";
   }, [cursosPendientes.length, cursosSinAsignar.length, semestresSimulados, asignacionCursos]);
 
-  // AUTO-PLANIFICADOR INTELIGENTE EN 1 CLIC HASTA EGRESO
-  const autoPlanificarHastaEgreso = () => {
-    const pendientes = cursosPendientes;
-    if (pendientes.length === 0) return;
+  const sugerido = useMemo(() => siguienteSemestreSugerido(semestresSimulados), [semestresSimulados]);
 
-    const limiteMax = Math.max(12, Math.min(30, parseInt(nuevoLimite, 10) || 22));
-    const aprobadosVirtuales = new Set(cursosAprobadosReales);
-    const restantes = new Set(pendientes.map((c) => c.id));
-    const pesoDesbloqueo = {};
-    planEstudiosCompleto.forEach((c) => {
-      pesoDesbloqueo[c.id] = planEstudiosCompleto.filter((o) => o.requisitos.includes(c.id)).length;
+  // Confirmar creación desde el asistente (semestre + cursos elegidos en un solo paso)
+  const manejarConfirmarCrearSemestre = (nuevoSemestre, cursosElegidos) => {
+    const actualizados = ordenarSemestres([...semestresSimulados, nuevoSemestre]);
+    const nuevaAsig = { ...asignacionCursos };
+    const nuevosAprob = [...aprobadosSimulacion];
+
+    cursosElegidos.forEach((cursoId) => {
+      nuevaAsig[cursoId] = nuevoSemestre.id;
+      if (!nuevosAprob.includes(cursoId)) nuevosAprob.push(cursoId);
     });
 
-    const nuevosSemestres = [];
-    const nuevaAsignacion = {};
-    const nuevosAprobados = [];
-
-    let anioActual = parseInt(nuevoAnio, 10) || new Date().getFullYear();
-    let cicloActual = nuevoCiclo === "0" ? "I" : nuevoCiclo;
-    let seguridadIter = 0;
-
-    while (restantes.size > 0 && seguridadIter < 16) {
-      seguridadIter++;
-      const elegibles = pendientes
-        .filter(
-          (c) =>
-            restantes.has(c.id) &&
-            c.requisitos.every((reqId) => aprobadosVirtuales.has(reqId))
-        )
-        .sort((a, b) => a.ciclo - b.ciclo || (pesoDesbloqueo[b.id] || 0) - (pesoDesbloqueo[a.id] || 0));
-
-      if (elegibles.length === 0) break;
-
-      const idSem = `${anioActual}-${cicloActual}`;
-      let crUsados = 0;
-      const tomados = [];
-
-      for (const curso of elegibles) {
-        if (crUsados + curso.creditos <= limiteMax || tomados.length === 0) {
-          tomados.push(curso);
-          crUsados += curso.creditos;
-        }
-      }
-
-      nuevosSemestres.push({
-        id: idSem,
-        año: String(anioActual),
-        ciclo: cicloActual,
-        limiteCreditos: limiteMax
-      });
-
-      tomados.forEach((c) => {
-        nuevaAsignacion[c.id] = idSem;
-        nuevosAprobados.push(c.id);
-        aprobadosVirtuales.add(c.id);
-        restantes.delete(c.id);
-      });
-
-      const sig = siguienteSemestreRegular(anioActual, cicloActual);
-      anioActual = parseInt(sig.año, 10);
-      cicloActual = sig.ciclo;
-    }
-
-    const ordenados = ordenarSemestres(nuevosSemestres);
-    setSemestresSimulados(ordenados);
-    setAsignacionCursos(nuevaAsignacion);
-    setAprobadosSimulacion(nuevosAprobados);
-    if (ordenados.length > 0) setSemestreActivoId(ordenados[0].id);
-    setMostrarFormCrear(false);
-    setMostrarAgregarCursos(false);
-    guardarSimulacion(ordenados, nuevaAsignacion, nuevosAprobados);
+    setSemestresSimulados(actualizados);
+    setAsignacionCursos(nuevaAsig);
+    setAprobadosSimulacion(nuevosAprob);
+    setSemestreActivoId(nuevoSemestre.id);
+    setModalAsistente(null);
+    guardarSimulacion(actualizados, nuevaAsig, nuevosAprob);
   };
 
-  const manejarCrearSemestre = (e) => {
-    e.preventDefault();
-    const id = `${nuevoAnio}-${nuevoCiclo}`;
-    if (semestresSimulados.some((s) => s.id === id)) {
-      setSemestreActivoId(id);
-      setMostrarFormCrear(false);
-      return;
-    }
+  // Confirmar actualización de cursos de un semestre existente desde el asistente
+  const manejarConfirmarCursosSemestre = (idSemestre, cursosElegidos) => {
+    const nuevaAsig = { ...asignacionCursos };
+    let nuevosAprob = [...aprobadosSimulacion];
 
-    const nuevo = {
-      id,
-      año: nuevoAnio,
-      ciclo: nuevoCiclo,
-      limiteCreditos: parseInt(nuevoLimite, 10) || 22
-    };
+    // Quitar los que antes estaban en este semestre y ya no fueron seleccionados
+    Object.keys(nuevaAsig).forEach((cursoId) => {
+      if (nuevaAsig[cursoId] === idSemestre && !cursosElegidos.includes(cursoId)) {
+        delete nuevaAsig[cursoId];
+        nuevosAprob = nuevosAprob.filter((id) => id !== cursoId);
+      }
+    });
 
-    const actualizados = ordenarSemestres([...semestresSimulados, nuevo]);
-    setSemestresSimulados(actualizados);
-    setSemestreActivoId(id);
-    setMostrarFormCrear(false);
-    guardarSimulacion(actualizados, asignacionCursos, aprobadosSimulacion);
+    // Asignar los nuevos seleccionados
+    cursosElegidos.forEach((cursoId) => {
+      nuevaAsig[cursoId] = idSemestre;
+      if (!nuevosAprob.includes(cursoId)) nuevosAprob.push(cursoId);
+    });
+
+    setAsignacionCursos(nuevaAsig);
+    setAprobadosSimulacion(nuevosAprob);
+    setModalAsistente(null);
+    guardarSimulacion(semestresSimulados, nuevaAsig, nuevosAprob);
   };
 
   const manejarEliminarSemestre = (idSemestre) => {
@@ -349,18 +300,10 @@ export default function SimuladorSemestres() {
     guardarSimulacion(conservar, nuevaAsig, nuevosAprob);
   };
 
-  const asignarCursoASemestre = (cursoId, idSemestre) => {
+  const quitarCursoDeSemestre = (cursoId) => {
     const nuevaAsig = { ...asignacionCursos };
-    let nuevosAprob = [...aprobadosSimulacion];
-
-    if (!idSemestre) {
-      delete nuevaAsig[cursoId];
-      nuevosAprob = nuevosAprob.filter((id) => id !== cursoId);
-    } else {
-      nuevaAsig[cursoId] = idSemestre;
-      if (!nuevosAprob.includes(cursoId)) nuevosAprob.push(cursoId);
-    }
-
+    delete nuevaAsig[cursoId];
+    const nuevosAprob = aprobadosSimulacion.filter((id) => id !== cursoId);
     setAsignacionCursos(nuevaAsig);
     setAprobadosSimulacion(nuevosAprob);
     guardarSimulacion(semestresSimulados, nuevaAsig, nuevosAprob);
@@ -410,18 +353,19 @@ export default function SimuladorSemestres() {
     [planEstudiosCompleto, cursosAprobadosReales]
   );
 
-  const cardBg = tema === "dark" ? "bg-[#121722] border-white/[0.08]" : "bg-white border-slate-200";
-  const subBg = tema === "dark" ? "bg-[#0b0e14] border-white/[0.08]" : "bg-slate-50 border-slate-200";
+  const isDark = tema === "dark";
+  const cardBg = isDark ? "bg-[#121722] border-white/[0.08]" : "bg-white border-slate-200";
+  const subBg = isDark ? "bg-[#0b0e14] border-white/[0.08]" : "bg-slate-50 border-slate-200";
 
   return (
     <div className="space-y-3 sm:space-y-4">
-      {/* Cabecera Compacta + Proyección de Egreso */}
+      {/* Cabecera Editorial + Proyección de Egreso */}
       <div className={`rounded-2xl border p-3.5 sm:p-5 space-y-3 ${cardBg}`}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
             <div className="flex items-center gap-2">
               <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                Simulador de Semestres
+                Planificador Académico
               </span>
               {estadoNube === "sincronizado" && (
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-500 text-[10px] font-semibold">
@@ -434,33 +378,19 @@ export default function SimuladorSemestres() {
                 </span>
               )}
             </div>
-            <h1 className={`text-base sm:text-xl font-extrabold tracking-tight ${tema === "dark" ? "text-white" : "text-slate-900"}`}>
-              Planificador hasta el Egreso
+            <h1 className={`text-base sm:text-xl font-extrabold tracking-tight ${isDark ? "text-white" : "text-slate-900"}`}>
+              Simulador de Semestres
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={autoPlanificarHastaEgreso}
-              disabled={cursosPendientes.length === 0}
-              className="px-3 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 disabled:opacity-40 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+              onClick={() => setModalAsistente({ modo: "crear" })}
+              className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
-              <Wand2 className="w-3.5 h-3.5" />
-              <span>Auto-planificar</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setMostrarFormCrear((prev) => !prev)}
-              className={`px-3 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors ${
-                tema === "dark"
-                  ? "bg-[#161c29] border-white/10 text-slate-200 hover:bg-slate-800"
-                  : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
-              }`}
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Semestre</span>
+              <Plus className="w-4 h-4" />
+              <span>Nuevo Semestre</span>
             </button>
 
             {semestresSimulados.length > 0 && (
@@ -470,26 +400,63 @@ export default function SimuladorSemestres() {
                 className="p-2 rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-500 hover:bg-rose-500/20 cursor-pointer transition-colors"
                 title="Limpiar simulación"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-4 h-4" />
               </button>
             )}
           </div>
         </div>
 
-        {/* Selector Claro de Modo de Vista: Vista General (Todos juntos) | Por Semestre */}
+        {/* 3 KPIs + Barra de Progreso hasta Egreso */}
+        <div className="space-y-2">
+          <div className="grid grid-cols-3 gap-2">
+            <div className={`p-2.5 rounded-xl border ${subBg}`}>
+              <span className="text-[10px] font-semibold text-slate-400 block">Por asignar</span>
+              <span className={`text-xs sm:text-sm font-extrabold font-mono ${isDark ? "text-white" : "text-slate-900"}`}>
+                {cursosSinAsignar.length} <span className="text-[10px] font-normal text-slate-400">cursos</span>
+              </span>
+            </div>
+            <div className={`p-2.5 rounded-xl border ${subBg}`}>
+              <span className="text-[10px] font-semibold text-slate-400 block">Planificados</span>
+              <span className={`text-xs sm:text-sm font-extrabold font-mono ${isDark ? "text-white" : "text-slate-900"}`}>
+                {cursosPlanificadosCount} <span className="text-[10px] font-normal text-slate-400">en {semestresSimulados.length}</span>
+              </span>
+            </div>
+            <div className={`p-2.5 rounded-xl border ${subBg}`}>
+              <span className="text-[10px] font-semibold text-slate-400 block">Egreso est.</span>
+              <span className={`text-xs sm:text-sm font-extrabold font-mono flex items-center gap-1 truncate ${
+                egresoEstimado !== "Por definir" ? "text-emerald-500" : isDark ? "text-slate-300" : "text-slate-700"
+              }`}>
+                <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{egresoEstimado}</span>
+              </span>
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-[10px] font-semibold">
+              <span className="text-slate-400">Cobertura total de malla (reales + planificados)</span>
+              <span className="font-mono font-bold text-blue-600 dark:text-blue-400">{porcentajeCobertura}%</span>
+            </div>
+            <div className={`w-full h-1.5 rounded-full overflow-hidden ${isDark ? "bg-slate-800" : "bg-slate-200"}`}>
+              <div
+                className="h-full rounded-full bg-blue-600 transition-all duration-300"
+                style={{ width: `${porcentajeCobertura}%` }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Selector de Vista: Vista General (Todos juntos) | Por Semestre */}
         {semestresSimulados.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div className={`inline-grid grid-cols-2 p-1 rounded-xl border w-full sm:w-auto ${subBg}`}>
               <button
                 type="button"
-                onClick={() => {
-                  setModoVista("general");
-                  setMostrarAgregarCursos(false);
-                }}
+                onClick={() => setModoVista("general")}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                   modoVista === "general"
                     ? "bg-blue-700 text-white"
-                    : tema === "dark"
+                    : isDark
                       ? "text-slate-400 hover:text-slate-200"
                       : "text-slate-600 hover:text-slate-900"
                 }`}
@@ -503,7 +470,7 @@ export default function SimuladorSemestres() {
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                   modoVista === "pestana"
                     ? "bg-blue-700 text-white"
-                    : tema === "dark"
+                    : isDark
                       ? "text-slate-400 hover:text-slate-200"
                       : "text-slate-600 hover:text-slate-900"
                 }`}
@@ -518,89 +485,19 @@ export default function SimuladorSemestres() {
                 type="button"
                 onClick={() => setMostrarHistorialReal((prev) => !prev)}
                 className={`text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border cursor-pointer transition-colors ${subBg} ${
-                  tema === "dark" ? "text-slate-300 hover:text-white" : "text-slate-600 hover:text-slate-900"
+                  isDark ? "text-slate-300 hover:text-white" : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 {mostrarHistorialReal
                   ? `Ocultar aprobados (${cursosAprobadosRealesDetalle.length})`
-                  : `Ver aprobados reales (${cursosAprobadosRealesDetalle.length})`}
+                  : `Aprobados reales (${cursosAprobadosRealesDetalle.length})`}
               </button>
             )}
           </div>
         )}
-
-        {/* 3 KPIs de Proyección en 1 sola fila */}
-        <div className="grid grid-cols-3 gap-2">
-          <div className={`p-2.5 rounded-xl border ${subBg}`}>
-            <span className="text-[10px] font-semibold text-slate-400 block">Pendientes</span>
-            <span className={`text-xs sm:text-sm font-extrabold font-mono ${tema === "dark" ? "text-white" : "text-slate-900"}`}>
-              {cursosPendientes.length} <span className="text-[10px] font-normal text-slate-400">({creditosPendientesTotal} CR)</span>
-            </span>
-          </div>
-          <div className={`p-2.5 rounded-xl border ${subBg}`}>
-            <span className="text-[10px] font-semibold text-slate-400 block">Semestres</span>
-            <span className={`text-xs sm:text-sm font-extrabold font-mono ${tema === "dark" ? "text-white" : "text-slate-900"}`}>
-              {semestresSimulados.length} <span className="text-[10px] font-normal text-slate-400">ciclos</span>
-            </span>
-          </div>
-          <div className={`p-2.5 rounded-xl border ${subBg}`}>
-            <span className="text-[10px] font-semibold text-slate-400 block">Egreso est.</span>
-            <span className="text-xs sm:text-sm font-extrabold font-mono text-emerald-500 flex items-center gap-1 truncate">
-              <GraduationCap className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{egresoEstimado}</span>
-            </span>
-          </div>
-        </div>
-
-        {/* Creador Compacto Desplegable (evita ocupar media pantalla en iPhone) */}
-        {mostrarFormCrear && (
-          <form onSubmit={manejarCrearSemestre} className={`p-3 rounded-xl border grid grid-cols-2 sm:grid-cols-4 gap-2 items-end ${subBg}`}>
-            <div>
-              <label className="block text-[10px] font-semibold text-slate-400 mb-1">Año</label>
-              <input
-                type="number"
-                value={nuevoAnio}
-                onChange={(e) => setNuevoAnio(e.target.value)}
-                min={new Date().getFullYear()}
-                className={`w-full px-2.5 py-1.5 rounded-lg border text-xs font-mono ${cardBg}`}
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-[10px] font-semibold text-slate-400 mb-1">Ciclo</label>
-              <select
-                value={nuevoCiclo}
-                onChange={(e) => setNuevoCiclo(e.target.value)}
-                className={`w-full px-2.5 py-1.5 rounded-lg border text-xs ${cardBg}`}
-              >
-                <option value="I">I (Mar–Jul)</option>
-                <option value="II">II (Ago–Dic)</option>
-                <option value="0">0 (Verano)</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-[10px] font-semibold text-slate-400 mb-1">Máx. Créditos</label>
-              <input
-                type="number"
-                value={nuevoLimite}
-                onChange={(e) => setNuevoLimite(e.target.value)}
-                min="1"
-                max="30"
-                className={`w-full px-2.5 py-1.5 rounded-lg border text-xs font-mono ${cardBg}`}
-                required
-              />
-            </div>
-            <button
-              type="submit"
-              className="w-full py-1.5 rounded-lg bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold cursor-pointer"
-            >
-              Crear
-            </button>
-          </form>
-        )}
       </div>
 
-      {/* Pestañas Horizontales de Semestres (en modo Por Semestre) */}
+      {/* Pestañas Horizontales (solo en modo Por Semestre) */}
       {semestresSimulados.length > 0 && modoVista === "pestana" && (
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           {semestresSimulados.map((sem) => {
@@ -613,14 +510,11 @@ export default function SimuladorSemestres() {
               <button
                 key={sem.id}
                 type="button"
-                onClick={() => {
-                  setSemestreActivoId(sem.id);
-                  setMostrarAgregarCursos(false);
-                }}
+                onClick={() => setSemestreActivoId(sem.id)}
                 className={`shrink-0 px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors ${
                   activo
                     ? "bg-blue-700 border-blue-700 text-white"
-                    : tema === "dark"
+                    : isDark
                       ? "bg-[#121722] border-white/[0.08] text-slate-300 hover:border-white/20"
                       : "bg-white border-slate-200 text-slate-700 hover:border-slate-300"
                 }`}
@@ -641,30 +535,36 @@ export default function SimuladorSemestres() {
         </div>
       )}
 
-      {/* Estado Vacío con Acción 1-Clic */}
+      {/* Estado Vacío Atractivo y Directo */}
       {semestresSimulados.length === 0 ? (
-        <div className={`p-6 rounded-2xl border text-center space-y-3 ${cardBg}`}>
-          <Calendar className="w-8 h-8 mx-auto text-blue-500 opacity-80" />
-          <div className="space-y-1">
-            <p className={`text-sm font-bold ${tema === "dark" ? "text-white" : "text-slate-900"}`}>
-              Proyecta todos tus ciclos en un toque
-            </p>
-            <p className="text-xs text-slate-400 max-w-md mx-auto">
-              Usa <strong>Auto-planificar</strong> para distribuir automáticamente tus {cursosPendientes.length} cursos pendientes respetando prerrequisitos, o crea un semestre manualmente.
+        <div className={`p-6 sm:p-8 rounded-2xl border text-center space-y-4 ${cardBg}`}>
+          <div className={`w-12 h-12 rounded-2xl mx-auto flex items-center justify-center border ${
+            isDark ? "bg-blue-600/15 border-blue-500/30 text-blue-400" : "bg-blue-50 border-blue-200 text-blue-700"
+          }`}>
+            <Calendar className="w-6 h-6" />
+          </div>
+          <div className="space-y-1 max-w-md mx-auto">
+            <h2 className={`text-base font-extrabold tracking-tight ${isDark ? "text-white" : "text-slate-900"}`}>
+              Diseña tu ruta semestre a semestre
+            </h2>
+            <p className={`text-xs leading-relaxed ${isDark ? "text-slate-400" : "text-slate-500"}`}>
+              Crea tu primer periodo ({sugerido.año}-{sugerido.ciclo}) y selecciona a tu ritmo los cursos habilitados de tus {cursosPendientes.length} asignaturas pendientes.
             </p>
           </div>
-          <div className="flex items-center justify-center gap-2 pt-1">
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
             <button
               type="button"
-              onClick={autoPlanificarHastaEgreso}
-              disabled={cursosPendientes.length === 0}
-              className="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              onClick={() => setModalAsistente({ modo: "crear" })}
+              className="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <Wand2 className="w-3.5 h-3.5" /> Auto-planificar carrera
+              <Plus className="w-4 h-4" />
+              <span>Crear Semestre {sugerido.año}-{sugerido.ciclo}</span>
             </button>
             <Link
               to="/estudiante/malla"
-              className={`px-3.5 py-2.5 rounded-xl border text-xs font-semibold flex items-center gap-1 ${subBg}`}
+              className={`px-3.5 py-2.5 rounded-xl border text-xs font-semibold flex items-center gap-1 transition-colors ${subBg} ${
+                isDark ? "text-slate-300 hover:text-white" : "text-slate-700 hover:text-slate-900"
+              }`}
             >
               <span>Ver Malla</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -679,67 +579,47 @@ export default function SimuladorSemestres() {
             const excedido = totalCreditos > semestre.limiteCreditos;
             const pctCr = Math.min(100, Math.round((totalCreditos / (semestre.limiteCreditos || 22)) * 100));
 
-            const cursosElegibles = cursosPendientes
-              .filter((c) => !asignacionCursos[c.id] && validarPrerrequisitosCurso(c, semestre.id))
-              .filter((c) => {
-                if (!busquedaCurso.trim()) return true;
-                const q = busquedaCurso.toLowerCase();
-                return c.nombre.toLowerCase().includes(q) || c.id.toLowerCase().includes(q);
-              })
-              .sort((a, b) => a.ciclo - b.ciclo);
-
             return (
               <div key={semestre.id} className={`rounded-2xl border overflow-hidden flex flex-col ${cardBg}`}>
                 {/* Cabecera Semestre + Barra de Créditos */}
-                <div className={`px-3.5 py-2.5 border-b ${tema === "dark" ? "border-white/[0.08] bg-[#0e131d]" : "border-slate-200 bg-slate-50"} space-y-2`}>
+                <div className={`px-3.5 py-3 border-b ${isDark ? "border-white/[0.08] bg-[#0e131d]" : "border-slate-200 bg-slate-50"} space-y-2`}>
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Layers className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-                      <span className={`text-xs sm:text-sm font-extrabold font-mono ${tema === "dark" ? "text-white" : "text-slate-900"}`}>
-                        {semestre.id}
-                      </span>
-                      <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-md ${
-                        excedido
-                          ? "bg-rose-500/15 text-rose-500"
-                          : "bg-blue-500/10 text-blue-600 dark:text-blue-400"
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 font-mono text-[11px] font-extrabold ${
+                        isDark ? "bg-blue-500/15 text-blue-400" : "bg-blue-100 text-blue-700"
                       }`}>
-                        {totalCreditos}/{semestre.limiteCreditos} CR
+                        {semestre.ciclo}
                       </span>
+                      <div className="min-w-0">
+                        <div className={`text-xs sm:text-sm font-extrabold font-mono leading-tight ${isDark ? "text-white" : "text-slate-900"}`}>
+                          {semestre.id}
+                        </div>
+                        <div className="text-[10px] font-mono text-slate-400">
+                          {cursosDeEsteSemestre.length} cursos ·{" "}
+                          <span className={excedido ? "text-rose-500 font-bold" : "text-blue-600 dark:text-blue-400 font-bold"}>
+                            {totalCreditos}/{semestre.limiteCreditos} CR
+                          </span>
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="flex items-center gap-1">
-                      {modoVista === "general" ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSemestreActivoId(semestre.id);
-                            setModoVista("pestana");
-                            setMostrarAgregarCursos(true);
-                          }}
-                          className="px-2 py-1 rounded-lg text-[10px] font-bold bg-blue-600/10 text-blue-600 dark:text-blue-400 hover:bg-blue-600/20 flex items-center gap-1 cursor-pointer transition-colors"
-                          title="Editar o agregar cursos a este semestre"
-                        >
-                          <Plus className="w-3 h-3" />
-                          <span>Editar</span>
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setMostrarAgregarCursos((prev) => !prev)}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors ${
-                            mostrarAgregarCursos
-                              ? "bg-blue-700 text-white"
-                              : "bg-blue-600/10 text-blue-600 dark:text-blue-400 hover:bg-blue-600/20"
-                          }`}
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>Agregar ({cursosElegibles.length})</span>
-                        </button>
-                      )}
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setModalAsistente({ modo: "editar_cursos", semestre })}
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors ${
+                          isDark
+                            ? "bg-blue-600/15 text-blue-400 hover:bg-blue-600/25"
+                            : "bg-blue-50 text-blue-700 hover:bg-blue-100"
+                        }`}
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Cursos</span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => manejarEliminarSemestre(semestre.id)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 cursor-pointer transition-colors"
                         title="Eliminar desde este semestre"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -747,7 +627,7 @@ export default function SimuladorSemestres() {
                     </div>
                   </div>
 
-                  <div className={`w-full h-1 rounded-full overflow-hidden ${tema === "dark" ? "bg-slate-800" : "bg-slate-200"}`}>
+                  <div className={`w-full h-1.5 rounded-full overflow-hidden ${isDark ? "bg-slate-800" : "bg-slate-200"}`}>
                     <div
                       className={`h-full rounded-full transition-all duration-300 ${excedido ? "bg-rose-500" : "bg-blue-600"}`}
                       style={{ width: `${pctCr}%` }}
@@ -755,75 +635,18 @@ export default function SimuladorSemestres() {
                   </div>
                 </div>
 
-                {/* Selector Inline Rápido de Cursos Elegibles (1 toque para agregar) */}
-                {mostrarAgregarCursos && modoVista === "pestana" && (
-                  <div className={`p-3 border-b space-y-2 ${tema === "dark" ? "border-white/[0.08] bg-[#0b0e14]" : "border-slate-200 bg-slate-50"}`}>
-                    <div className="relative">
-                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
-                        value={busquedaCurso}
-                        onChange={(e) => setBusquedaCurso(e.target.value)}
-                        placeholder="Filtrar cursos habilitados..."
-                        className={`w-full pl-8 pr-8 py-1.5 rounded-lg border text-xs ${cardBg}`}
-                      />
-                      {busquedaCurso && (
-                        <button
-                          type="button"
-                          onClick={() => setBusquedaCurso("")}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                      )}
-                    </div>
-
-                    {cursosElegibles.length === 0 ? (
-                      <p className="text-[11px] text-slate-400 text-center py-2">
-                        No hay más cursos habilitados para este semestre.
-                      </p>
-                    ) : (
-                      <div className="max-h-44 overflow-y-auto space-y-1.5 pr-0.5">
-                        {cursosElegibles.map((curso) => (
-                          <button
-                            key={curso.id}
-                            type="button"
-                            onClick={() => asignarCursoASemestre(curso.id, semestre.id)}
-                            className={`w-full p-2 rounded-xl border text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${cardBg} hover:border-blue-500/50`}
-                          >
-                            <div className="min-w-0">
-                              <div className="text-[10px] font-mono text-slate-400">
-                                {curso.id} · {curso.creditos} CR · C-{ROMANOS[curso.ciclo]}
-                              </div>
-                              <div className={`text-xs font-semibold truncate ${tema === "dark" ? "text-slate-100" : "text-slate-900"}`}>
-                                {curso.nombre}
-                              </div>
-                            </div>
-                            <span className="shrink-0 w-7 h-7 rounded-lg bg-blue-600/15 text-blue-500 flex items-center justify-center">
-                              <Plus className="w-4 h-4" />
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Lista Compacta de Cursos Asignados */}
+                {/* Lista de Cursos Asignados */}
                 <div className="p-2.5 sm:p-3 space-y-1.5 flex-1">
                   {cursosDeEsteSemestre.length === 0 ? (
-                    <div className="py-5 text-center space-y-2">
-                      <p className="text-xs text-slate-400">Aún no hay cursos en este semestre.</p>
+                    <div className="py-6 text-center space-y-2">
+                      <BookOpen className="w-5 h-5 mx-auto text-slate-400 opacity-60" />
+                      <p className="text-xs text-slate-400">Sin cursos asignados todavía.</p>
                       <button
                         type="button"
-                        onClick={() => {
-                          setSemestreActivoId(semestre.id);
-                          setModoVista("pestana");
-                          setMostrarAgregarCursos(true);
-                        }}
-                        className="px-3 py-1.5 rounded-lg bg-blue-700 text-white text-xs font-semibold cursor-pointer"
+                        onClick={() => setModalAsistente({ modo: "editar_cursos", semestre })}
+                        className="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold cursor-pointer transition-colors"
                       >
-                        + Agregar cursos habilitados
+                        + Elegir cursos
                       </button>
                     </div>
                   ) : (
@@ -834,9 +657,9 @@ export default function SimuladorSemestres() {
                       return (
                         <div
                           key={curso.id}
-                          className={`p-2 rounded-xl border flex items-center justify-between gap-2 transition-colors ${
+                          className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 transition-colors ${
                             aprobado
-                              ? tema === "dark"
+                              ? isDark
                                 ? "bg-emerald-500/10 border-emerald-500/25"
                                 : "bg-emerald-50/70 border-emerald-200"
                               : subBg
@@ -845,7 +668,7 @@ export default function SimuladorSemestres() {
                           <button
                             type="button"
                             onClick={() => toggleAprobadoSimulacion(curso.id)}
-                            className={`w-4.5 h-4.5 rounded border flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+                            className={`w-4.5 h-4.5 rounded-md border flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
                               aprobado
                                 ? "bg-emerald-600 border-emerald-600 text-white"
                                 : "border-slate-500/50"
@@ -856,7 +679,7 @@ export default function SimuladorSemestres() {
                           </button>
 
                           <div className="min-w-0 flex-1">
-                            <div className={`text-xs font-semibold leading-snug ${tema === "dark" ? "text-slate-100" : "text-slate-900"}`}>
+                            <div className={`text-xs font-semibold leading-snug ${isDark ? "text-slate-100" : "text-slate-900"}`}>
                               {curso.nombre}
                             </div>
                             <div className="flex items-center gap-1.5 text-[10px] font-mono text-slate-400 mt-0.5">
@@ -875,8 +698,8 @@ export default function SimuladorSemestres() {
 
                           <button
                             type="button"
-                            onClick={() => asignarCursoASemestre(curso.id, "")}
-                            className="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 shrink-0 cursor-pointer"
+                            onClick={() => quitarCursoDeSemestre(curso.id)}
+                            className="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 shrink-0 cursor-pointer transition-colors"
                             title="Quitar curso del semestre"
                           >
                             <X className="w-3.5 h-3.5" />
@@ -889,6 +712,33 @@ export default function SimuladorSemestres() {
               </div>
             );
           })}
+
+          {/* Tarjeta rápida al final de Vista General para encadenar el siguiente semestre */}
+          {modoVista === "general" && cursosSinAsignar.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setModalAsistente({ modo: "crear" })}
+              className={`min-h-[150px] rounded-2xl border-2 border-dashed p-5 flex flex-col items-center justify-center gap-2 text-center cursor-pointer transition-colors ${
+                isDark
+                  ? "border-white/15 bg-[#121722]/40 hover:border-blue-500/50 hover:bg-blue-600/5 text-slate-300"
+                  : "border-slate-300 bg-white/60 hover:border-blue-500 hover:bg-blue-50/50 text-slate-700"
+              }`}
+            >
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                isDark ? "bg-blue-600/15 text-blue-400" : "bg-blue-100 text-blue-700"
+              }`}>
+                <Plus className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="text-xs font-extrabold">
+                  Añadir Semestre {sugerido.año}-{sugerido.ciclo}
+                </div>
+                <div className="text-[11px] text-slate-400 mt-0.5">
+                  Quedan {cursosSinAsignar.length} cursos por planificar
+                </div>
+              </div>
+            </button>
+          )}
         </div>
       )}
 
@@ -916,6 +766,26 @@ export default function SimuladorSemestres() {
             ))}
           </div>
         </div>
+      )}
+
+      {/* Asistente Visual de Creación / Selección de Cursos */}
+      {modalAsistente && (
+        <ModalCreadorSemestre
+          tema={tema}
+          modo={modalAsistente.modo}
+          semestreEditando={modalAsistente.semestre || null}
+          semestresExistentes={semestresSimulados}
+          anioInicial={sugerido.año}
+          cicloInicial={sugerido.ciclo}
+          cursosPendientes={cursosPendientes}
+          asignacionCursos={asignacionCursos}
+          cursosAprobadosReales={cursosAprobadosReales}
+          aprobadosSimulacion={aprobadosSimulacion}
+          planEstudiosCompleto={planEstudiosCompleto}
+          onConfirmarCrear={manejarConfirmarCrearSemestre}
+          onConfirmarCursos={manejarConfirmarCursosSemestre}
+          onCerrar={() => setModalAsistente(null)}
+        />
       )}
     </div>
   );
