@@ -6,10 +6,6 @@ import {
   BookOpen,
   Calendar,
   Layers,
-  ChevronRight,
-  GraduationCap,
-  Sliders,
-  UserCheck,
   ArrowUpRight,
   BookMarked
 } from "lucide-react";
@@ -295,14 +291,10 @@ export default function InicioEstudiante() {
 
       </div>
 
-      {/* Grid Principal: Cursos Matriculados + Accesos Rápidos */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
-
-        {/* Columna Izquierda (2/3): Cursos Matriculados en el Semestre */}
-        <div className="lg:col-span-2">
-          <div className={`p-3.5 sm:p-5 rounded-2xl border space-y-3 ${
-            tema === 'dark' ? 'bg-[#121722] border-white/[0.08]' : 'bg-white border-slate-200'
-          }`}>
+      {/* Cursos Matriculados en el Semestre */}
+      <div className={`p-3.5 sm:p-5 rounded-2xl border space-y-3 ${
+        tema === 'dark' ? 'bg-[#121722] border-white/[0.08]' : 'bg-white border-slate-200'
+      }`}>
             
             <div className={`flex items-center justify-between border-b ${
               tema === 'dark' ? 'border-white/[0.08]' : 'border-slate-200'
@@ -348,7 +340,7 @@ export default function InicioEstudiante() {
                 </Link>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                 {cursosInscritos.map((codigoCurso) => {
                   const infoCurso = planEstudiosCompleto.find((c) => c.id === codigoCurso) || { creditos: 4, ciclo: 4, nombre: codigoCurso };
                   const nombreCurso = infoCurso.nombre || mapaNombresCursos[codigoCurso] || codigoCurso;
@@ -385,92 +377,6 @@ export default function InicioEstudiante() {
                 })}
               </div>
             )}
-
-          </div>
-        </div>
-
-        {/* Columna Derecha (1/3): Accesos Rápidos Hub (Grid 2x2 compacto en iPhone) */}
-        <div>
-          <div className={`p-3.5 sm:p-5 rounded-2xl border space-y-2.5 ${
-            tema === 'dark' ? 'bg-[#121722] border-white/[0.08]' : 'bg-white border-slate-200'
-          }`}>
-            
-            <h2 className={`text-xs font-bold uppercase tracking-wider ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
-              Accesos Rápidos
-            </h2>
-
-            <div className="grid grid-cols-2 lg:grid-cols-1 gap-2">
-              <Link
-                to="/estudiante/malla"
-                className={`flex items-center justify-between p-2.5 sm:p-3 rounded-xl border transition-colors ${
-                  tema === 'dark'
-                    ? 'bg-[#0b0e14] border-white/[0.08] hover:border-white/20'
-                    : 'bg-slate-50 border-slate-200 hover:border-slate-300'
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 min-w-0">
-                  <GraduationCap className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <span className={`text-xs font-semibold truncate ${tema === 'dark' ? 'text-slate-100' : 'text-slate-900'}`}>
-                    Malla Curricular
-                  </span>
-                </div>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-400 hidden lg:block" />
-              </Link>
-
-              <Link
-                to="/estudiante/horario"
-                className={`flex items-center justify-between p-2.5 sm:p-3 rounded-xl border transition-colors ${
-                  tema === 'dark'
-                    ? 'bg-[#0b0e14] border-white/[0.08] hover:border-white/20'
-                    : 'bg-slate-50 border-slate-200 hover:border-slate-300'
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 min-w-0">
-                  <Calendar className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
-                  <span className={`text-xs font-semibold truncate ${tema === 'dark' ? 'text-slate-100' : 'text-slate-900'}`}>
-                    Horario Semanal
-                  </span>
-                </div>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-400 hidden lg:block" />
-              </Link>
-
-              <Link
-                to="/estudiante/simulador"
-                className={`flex items-center justify-between p-2.5 sm:p-3 rounded-xl border transition-colors ${
-                  tema === 'dark'
-                    ? 'bg-[#0b0e14] border-white/[0.08] hover:border-white/20'
-                    : 'bg-slate-50 border-slate-200 hover:border-slate-300'
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 min-w-0">
-                  <Sliders className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                  <span className={`text-xs font-semibold truncate ${tema === 'dark' ? 'text-slate-100' : 'text-slate-900'}`}>
-                    Simulador
-                  </span>
-                </div>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-400 hidden lg:block" />
-              </Link>
-
-              <Link
-                to="/estudiante/perfil"
-                className={`flex items-center justify-between p-2.5 sm:p-3 rounded-xl border transition-colors ${
-                  tema === 'dark'
-                    ? 'bg-[#0b0e14] border-white/[0.08] hover:border-white/20'
-                    : 'bg-slate-50 border-slate-200 hover:border-slate-300'
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 min-w-0">
-                  <UserCheck className="w-4 h-4 text-slate-500 dark:text-slate-300 shrink-0" />
-                  <span className={`text-xs font-semibold truncate ${tema === 'dark' ? 'text-slate-100' : 'text-slate-900'}`}>
-                    Mi Perfil
-                  </span>
-                </div>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-400 hidden lg:block" />
-              </Link>
-            </div>
-
-          </div>
-        </div>
 
       </div>
 
