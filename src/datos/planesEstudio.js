@@ -1,6 +1,5 @@
 // Mallas Curriculares Oficiales de la Universidad Nacional de Piura (UNP)
 import { supabase } from "../lib/supabase";
-import mallasOficialesUNP from "./mallasOficialesUNP.json";
 
 const ROMANOS_CICLO = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV"];
 
@@ -315,8 +314,7 @@ export const CARRERAS_DISPONIBLES = [
     facultad: "Facultad de Ciencias Contables y Financieras",
     planCodigo: "030B1",
     plan: planEstudiosContabilidad
-  },
-  ...mallasOficialesUNP
+  }
 ];
 
 const MAPA_CARRERAS_POR_KEY = CARRERAS_DISPONIBLES.reduce((acc, c) => {
@@ -328,90 +326,41 @@ export function resolverCarreraKeyOficial(valor = "") {
   const raw = String(valor || "").trim();
   if (!raw) return "informatica";
 
-  // 1. Coincidencia exacta por key (ej. "ing_civil", "derecho", "medicina_humana")
   const rawLower = raw.toLowerCase();
   if (MAPA_CARRERAS_POR_KEY[rawLower]) return rawLower;
 
   const norm = normalizarTextoBusqueda(raw);
-
-  // 2. Coincidencia exacta por nombre de escuela normalizado
   const exacta = CARRERAS_DISPONIBLES.find(
     (c) => normalizarTextoBusqueda(c.nombre) === norm
   );
   if (exacta) return exacta.key;
 
-  // 3. Coincidencia por inclusión (priorizando nombres más largos para evitar colisiones)
-  const ordenadas = [...CARRERAS_DISPONIBLES].sort((a, b) => b.nombre.length - a.nombre.length);
-  for (const c of ordenadas) {
-    const cNorm = normalizarTextoBusqueda(c.nombre);
-    if (norm.includes(cNorm) || norm.includes(c.key.replace(/_/g, " ")) || norm.includes(c.key)) {
-      return c.key;
-    }
-  }
-
-  // 4. Alias frecuentes (compatibilidad con cuentas anteriores)
   if (norm.includes("contab") || norm.includes("financier")) return "contabilidad";
-  if (norm.includes("informat")) return "informatica";
-  if (norm.includes("agroind")) return "ing_agroindustrial";
-  if (norm.includes("mecatron")) return "ing_mecatronica";
-  if (norm.includes("industrial") && !norm.includes("ambiental")) return "ing_industrial";
-  if (norm.includes("ambiental")) return "ing_ambiental";
-  if (norm.includes("agricola")) return "ing_agricola";
-  if (norm.includes("agronom")) return "agronomia";
-  if (norm.includes("arquitect")) return "arquitectura";
-  if (norm.includes("civil")) return "ing_civil";
-  if (norm.includes("minas")) return "ing_minas";
-  if (norm.includes("geolog")) return "ing_geologica";
-  if (norm.includes("petrol")) return "ing_petroleo";
-  if (norm.includes("quimic")) return "ing_quimica";
-  if (norm.includes("pesquer")) return "ing_pesquera";
-  if (norm.includes("zootec")) return "zootecnia";
-  if (norm.includes("veterin")) return "medicina_veterinaria";
-  if (norm.includes("medicina")) return "medicina_humana";
-  if (norm.includes("enfermer")) return "enfermeria";
-  if (norm.includes("obstetr")) return "obstetricia";
-  if (norm.includes("estomat")) return "estomatologia";
-  if (norm.includes("psicolog")) return "psicologia";
-  if (norm.includes("ciencia politica") || norm.includes("gobernabil")) return "ciencia_politica";
-  if (norm.includes("derecho")) return "derecho";
-  if (norm.includes("administ")) return "administracion";
-  if (norm.includes("econom")) return "economia";
-  if (norm.includes("biolog")) return "biologia";
-  if (norm.includes("fisica")) return "fisica";
-  if (norm.includes("matemat")) return "matematica";
-  if (norm.includes("estadist")) return "estadistica";
-  if (norm.includes("electron") || norm.includes("telecom")) return "electronica";
-  if (norm.includes("inicial")) return "educacion_inicial";
-  if (norm.includes("primaria")) return "educacion_primaria";
-  if (norm.includes("historia")) return "historia_geografia";
-  if (norm.includes("lengua") || norm.includes("literatura")) return "lengua_literatura";
-  if (norm.includes("comunicac")) return "comunicacion";
-
   return "informatica";
 }
 
-// Electivos Oficiales del Plan 051B2 de Ingeniería Informática (Portal de Transparencia UNP)
+// Electivos Oficiales del Plan 051B2 de Ingeniería Informática (Portal de Transparencia UNP — estrictamente tipo "E")
 export const cursosElectivosInformatica = [
-  { id: "SI3331", nombre: "Aplicaciones Avanzadas con Hojas de Cálculo", creditos: 3, tipo: "E", requisitos: ["SI1447"] },
-  { id: "SI3334", nombre: "Introducción a los Entornos Operativos", creditos: 3, tipo: "E", requisitos: ["SI1216"] },
-  { id: "AA3303", nombre: "Logística Empresarial", creditos: 3, tipo: "E", requisitos: ["CA2337"] },
-  { id: "SI3335", nombre: "Teoría de Compiladores", creditos: 3, tipo: "E", requisitos: ["SI2418"] },
-  { id: "SI3336", nombre: "Gráficos por Computadoras", creditos: 3, tipo: "E", requisitos: ["SI2422"] },
-  { id: "SI3337", nombre: "Análisis de Algoritmos", creditos: 3, tipo: "E", requisitos: ["SI2422"] },
-  { id: "IO4332", nombre: "Simulación y Juegos", creditos: 3, tipo: "E", requisitos: ["SI2422"] },
-  { id: "IO4334", nombre: "Métodos Numéricos", creditos: 3, tipo: "E", requisitos: ["MA3412"] },
-  { id: "SI4387", nombre: "Programación Multimedia", creditos: 3, tipo: "E", requisitos: ["SI2422"] },
-  { id: "SI4388", nombre: "Métodos de Acceso", creditos: 3, tipo: "E", requisitos: ["SI3421"] },
-  { id: "II5314", nombre: "Programación de Microbots", creditos: 3, tipo: "E", requisitos: ["SI3400"] },
-  { id: "SI5369", nombre: "Tratamiento Digital de Imágenes y Audio", creditos: 3, tipo: "E", requisitos: ["SI2422", "MA3412"] },
-  { id: "SI5370", nombre: "Microcomputadoras", creditos: 3, tipo: "E", requisitos: ["SI3400"] },
-  { id: "II5344", nombre: "Sistemas SCADA", creditos: 3, tipo: "E", requisitos: ["SI3400"] },
-  { id: "II5345", nombre: "Planeamiento y Control de Producción", creditos: 3, tipo: "E", requisitos: ["IO4448"] },
-  { id: "SI5361", nombre: "Introducción a la Inteligencia Artificial", creditos: 3, tipo: "E", requisitos: ["SI2418"] },
-  { id: "SI5371", nombre: "Taller de Servidores", creditos: 3, tipo: "E", requisitos: ["SI4491"] }
+  { id: "SI3331", nombre: "Aplicaciones Avanzadas con Hojas de Cálculo", creditos: 3, tipo: "E", ciclo: 5, requisitos: ["SI1447"] },
+  { id: "SI3334", nombre: "Introducción a los Entornos Operativos", creditos: 3, tipo: "E", ciclo: 5, requisitos: ["SI1216"] },
+  { id: "AA3303", nombre: "Logística Empresarial", creditos: 3, tipo: "E", ciclo: 6, requisitos: ["CA2337"] },
+  { id: "SI3335", nombre: "Teoría de Compiladores", creditos: 3, tipo: "E", ciclo: 6, requisitos: ["SI2418"] },
+  { id: "SI3336", nombre: "Gráficos por Computadoras", creditos: 3, tipo: "E", ciclo: 6, requisitos: ["SI2422"] },
+  { id: "SI3337", nombre: "Análisis de Algoritmos", creditos: 3, tipo: "E", ciclo: 6, requisitos: ["SI2422"] },
+  { id: "IO4332", nombre: "Simulación y Juegos", creditos: 3, tipo: "E", ciclo: 7, requisitos: ["SI2422"] },
+  { id: "IO4334", nombre: "Métodos Numéricos", creditos: 3, tipo: "E", ciclo: 7, requisitos: ["MA3412"] },
+  { id: "SI4387", nombre: "Programación Multimedia", creditos: 3, tipo: "E", ciclo: 7, requisitos: ["SI2422"] },
+  { id: "SI4388", nombre: "Métodos de Acceso", creditos: 3, tipo: "E", ciclo: 7, requisitos: ["SI3421"] },
+  { id: "II5314", nombre: "Programación de Microbots", creditos: 3, tipo: "E", ciclo: 9, requisitos: ["SI3400"] },
+  { id: "SI5369", nombre: "Tratamiento Digital de Imágenes y Audio", creditos: 3, tipo: "E", ciclo: 9, requisitos: ["SI2422", "MA3412"] },
+  { id: "SI5370", nombre: "Microcomputadoras", creditos: 3, tipo: "E", ciclo: 9, requisitos: ["SI3400"] },
+  { id: "II5344", nombre: "Sistemas SCADA", creditos: 3, tipo: "E", ciclo: 10, requisitos: ["SI3400"] },
+  { id: "II5345", nombre: "Planeamiento y Control de Producción", creditos: 3, tipo: "E", ciclo: 10, requisitos: ["IO4448"] },
+  { id: "SI5361", nombre: "Introducción a la Inteligencia Artificial", creditos: 3, tipo: "E", ciclo: 10, requisitos: ["SI2418"] },
+  { id: "SI5371", nombre: "Taller de Servidores", creditos: 3, tipo: "E", ciclo: 10, requisitos: ["SI4491"] }
 ];
 
-// Contabilidad ya incluye sus cursos oficiales completos en planEstudiosContabilidad (sin electivos inventados)
+// Contabilidad sin electivos ficticios
 export const cursosElectivosContabilidad = [];
 
 export function obtenerPlanPorKey(carreraKey = "informatica") {
@@ -476,24 +425,114 @@ export function obtenerNombreCarreraActual() {
   return "ING. INFORMÁTICA · UNP";
 }
 
-// Estructura oficial completa de las 14 Facultades y 36 Escuelas Profesionales de la UNP
-export const ESTRUCTURA_FACULTADES_DISPONIBLES = (() => {
-  const mapaFac = new Map();
-  CARRERAS_DISPONIBLES.forEach((c) => {
-    if (!mapaFac.has(c.facultad)) {
-      mapaFac.set(c.facultad, []);
-    }
-    mapaFac.get(c.facultad).push({
-      nombre: c.nombre,
-      disponible: true,
-      carreraKey: c.key
-    });
-  });
-
-  return Array.from(mapaFac.entries())
-    .sort((a, b) => a[0].localeCompare(b[0], "es"))
-    .map(([facultad, escuelas]) => ({
-      facultad,
-      escuelas: escuelas.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
-    }));
-})();
+// Estructura oficial de las 14 Facultades y 36 Escuelas de la UNP.
+// Solo se habilitan (`disponible: true`) las carreras cuya malla oficial está 100% verificada
+// (códigos, créditos, cadenas de prerrequisitos y separación estricta de Obligatorios vs Electivos).
+export const ESTRUCTURA_FACULTADES_DISPONIBLES = [
+  {
+    facultad: "Facultad de Ingeniería Industrial",
+    escuelas: [
+      { nombre: "Ingeniería Informática", disponible: true, carreraKey: "informatica" },
+      { nombre: "Ingeniería Industrial", disponible: false, carreraKey: null },
+      { nombre: "Ingeniería Agroindustrial e Industrias Alimentarias", disponible: false, carreraKey: null },
+      { nombre: "Ingeniería Mecatrónica", disponible: false, carreraKey: null }
+    ]
+  },
+  {
+    facultad: "Facultad de Ciencias Contables y Financieras",
+    escuelas: [
+      { nombre: "Contabilidad", disponible: true, carreraKey: "contabilidad" }
+    ]
+  },
+  {
+    facultad: "Facultad de Agronomía",
+    escuelas: [
+      { nombre: "Agronomía", disponible: false, carreraKey: null },
+      { nombre: "Ingeniería Agrícola", disponible: false, carreraKey: null }
+    ]
+  },
+  {
+    facultad: "Facultad de Arquitectura y Urbanismo",
+    escuelas: [
+      { nombre: "Arquitectura y Urbanismo", disponible: false, carreraKey: null }
+    ]
+  },
+  {
+    facultad: "Facultad de Ciencias",
+    escuelas: [
+      { nombre: "Biología", disponible: false, carreraKey: null },
+      { nombre: "Estadística", disponible: false, carreraKey: null },
+      { nombre: "Física", disponible: false, carreraKey: null },
+      { nombre: "Ingeniería Electrónica y Telecomunicaciones", disponible: false, carreraKey: null },
+      { nombre: "Matemática", disponible: false, carreraKey: null }
+    ]
+  },
+  {
+    facultad: "Facultad de Ciencias Administrativas",
+    escuelas: [
+      { nombre: "Administración", disponible: false, carreraKey: null }
+    ]
+  },
+  {
+    facultad: "Facultad de Ciencias de la Salud",
+    escuelas: [
+      { nombre: "Enfermería", disponible: false, carreraKey: null },
+      { nombre: "Estomatología", disponible: false, carreraKey: null },
+      { nombre: "Medicina Humana", disponible: false, carreraKey: null },
+      { nombre: "Obstetricia", disponible: false, carreraKey: null },
+      { nombre: "Psicología", disponible: false, carreraKey: null }
+    ]
+  },
+  {
+    facultad: "Facultad de Ciencias Sociales y Educación",
+    escuelas: [
+      { nombre: "Ciencias de la Comunicación", disponible: false, carreraKey: null },
+      { nombre: "Educación Inicial", disponible: false, carreraKey: null },
+      { nombre: "Educación Primaria", disponible: false, carreraKey: null },
+      { nombre: "Historia y Geografía", disponible: false, carreraKey: null },
+      { nombre: "Lengua y Literatura", disponible: false, carreraKey: null }
+    ]
+  },
+  {
+    facultad: "Facultad de Derecho y Ciencias Políticas",
+    escuelas: [
+      { nombre: "Ciencia Política y Gobernabilidad", disponible: false, carreraKey: null },
+      { nombre: "Derecho y Ciencias Políticas", disponible: false, carreraKey: null }
+    ]
+  },
+  {
+    facultad: "Facultad de Economía",
+    escuelas: [
+      { nombre: "Economía", disponible: false, carreraKey: null }
+    ]
+  },
+  {
+    facultad: "Facultad de Ingeniería Civil",
+    escuelas: [
+      { nombre: "Ingeniería Civil", disponible: false, carreraKey: null }
+    ]
+  },
+  {
+    facultad: "Facultad de Ingeniería de Minas",
+    escuelas: [
+      { nombre: "Ingeniería Ambiental y Seguridad Industrial", disponible: false, carreraKey: null },
+      { nombre: "Ingeniería de Minas", disponible: false, carreraKey: null },
+      { nombre: "Ingeniería de Petróleo", disponible: false, carreraKey: null },
+      { nombre: "Ingeniería Geológica", disponible: false, carreraKey: null },
+      { nombre: "Ingeniería Química", disponible: false, carreraKey: null }
+    ]
+  },
+  {
+    facultad: "Facultad de Ingeniería Pesquera",
+    escuelas: [
+      { nombre: "Ingeniería Pesquera", disponible: false, carreraKey: null }
+    ]
+  },
+  {
+    facultad: "Facultad de Zootecnia",
+    escuelas: [
+      { nombre: "Ingeniería Zootecnia", disponible: false, carreraKey: null },
+      { nombre: "Medicina Veterinaria", disponible: false, carreraKey: null }
+    ]
+  }
+];
