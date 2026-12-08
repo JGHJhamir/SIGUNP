@@ -390,25 +390,29 @@ export function resolverCarreraKeyOficial(valor = "") {
   return "informatica";
 }
 
+// Electivos Oficiales del Plan 051B2 de Ingeniería Informática (Portal de Transparencia UNP)
 export const cursosElectivosInformatica = [
-  { id: "EI01", nombre: "Inteligencia Artificial y Aprendizaje Automático", creditos: 4, tipo: "E", requisitos: ["SI3420", "ES3336"] },
-  { id: "EI02", nombre: "Computación Gráfica y Realidad Virtual", creditos: 4, tipo: "E", requisitos: ["SI4386"] },
-  { id: "EI03", nombre: "Cloud Computing y Arquitectura de Microservicios", creditos: 4, tipo: "E", requisitos: ["SI4491"] },
-  { id: "EI04", nombre: "Ciberseguridad y Criptografía Aplicada", creditos: 4, tipo: "E", requisitos: ["SI5496"] },
-  { id: "EI05", nombre: "Desarrollo de Videojuegos y Motores 3D", creditos: 4, tipo: "E", requisitos: ["SI4386"] },
-  { id: "EI06", nombre: "Internet de las Cosas (IoT) y Sistemas Embebidos", creditos: 4, tipo: "E", requisitos: ["SI3400"] },
-  { id: "EI07", nombre: "Big Data & Ciencia de Datos", creditos: 4, tipo: "E", requisitos: ["SI4489", "ES3336"] },
-  { id: "EI08", nombre: "Robótica Móvil y Automatización Industrial", creditos: 4, tipo: "E", requisitos: ["FI3492"] }
+  { id: "SI3331", nombre: "Aplicaciones Avanzadas con Hojas de Cálculo", creditos: 3, tipo: "E", requisitos: ["SI1447"] },
+  { id: "SI3334", nombre: "Introducción a los Entornos Operativos", creditos: 3, tipo: "E", requisitos: ["SI1216"] },
+  { id: "AA3303", nombre: "Logística Empresarial", creditos: 3, tipo: "E", requisitos: ["CA2337"] },
+  { id: "SI3335", nombre: "Teoría de Compiladores", creditos: 3, tipo: "E", requisitos: ["SI2418"] },
+  { id: "SI3336", nombre: "Gráficos por Computadoras", creditos: 3, tipo: "E", requisitos: ["SI2422"] },
+  { id: "SI3337", nombre: "Análisis de Algoritmos", creditos: 3, tipo: "E", requisitos: ["SI2422"] },
+  { id: "IO4332", nombre: "Simulación y Juegos", creditos: 3, tipo: "E", requisitos: ["SI2422"] },
+  { id: "IO4334", nombre: "Métodos Numéricos", creditos: 3, tipo: "E", requisitos: ["MA3412"] },
+  { id: "SI4387", nombre: "Programación Multimedia", creditos: 3, tipo: "E", requisitos: ["SI2422"] },
+  { id: "SI4388", nombre: "Métodos de Acceso", creditos: 3, tipo: "E", requisitos: ["SI3421"] },
+  { id: "II5314", nombre: "Programación de Microbots", creditos: 3, tipo: "E", requisitos: ["SI3400"] },
+  { id: "SI5369", nombre: "Tratamiento Digital de Imágenes y Audio", creditos: 3, tipo: "E", requisitos: ["SI2422", "MA3412"] },
+  { id: "SI5370", nombre: "Microcomputadoras", creditos: 3, tipo: "E", requisitos: ["SI3400"] },
+  { id: "II5344", nombre: "Sistemas SCADA", creditos: 3, tipo: "E", requisitos: ["SI3400"] },
+  { id: "II5345", nombre: "Planeamiento y Control de Producción", creditos: 3, tipo: "E", requisitos: ["IO4448"] },
+  { id: "SI5361", nombre: "Introducción a la Inteligencia Artificial", creditos: 3, tipo: "E", requisitos: ["SI2418"] },
+  { id: "SI5371", nombre: "Taller de Servidores", creditos: 3, tipo: "E", requisitos: ["SI4491"] }
 ];
 
-export const cursosElectivosContabilidad = [
-  { id: "EL01", nombre: "Auditoría Forense y Prevención del Fraude", creditos: 3, tipo: "E", requisitos: [] },
-  { id: "EL02", nombre: "Finanzas Internacionales y Mercado de Divisas", creditos: 3, tipo: "E", requisitos: [] },
-  { id: "EL03", nombre: "Tributación Avanzada y Planeamiento Fiscal", creditos: 3, tipo: "E", requisitos: [] },
-  { id: "EL04", nombre: "Contabilidad de Costos Avanzada para Toma de Decisiones", creditos: 3, tipo: "E", requisitos: [] },
-  { id: "EL05", nombre: "Mercado de Capitales y Portafolio de Inversión", creditos: 3, tipo: "E", requisitos: [] },
-  { id: "EL06", nombre: "NIIF e Instrumentos Financieros Complejos", creditos: 3, tipo: "E", requisitos: [] }
-];
+// Contabilidad ya incluye sus cursos oficiales completos en planEstudiosContabilidad (sin electivos inventados)
+export const cursosElectivosContabilidad = [];
 
 export function obtenerPlanPorKey(carreraKey = "informatica") {
   const key = resolverCarreraKeyOficial(carreraKey);

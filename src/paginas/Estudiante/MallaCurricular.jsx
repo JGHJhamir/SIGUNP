@@ -291,12 +291,12 @@ export default function MallaCurricular() {
     (acc, sem) => acc + sem.cursos.reduce((sAcc, c) => sAcc + c.creditos, 0),
     0
   );
-  const totalObligatoriosPlan = todosLosCursosConElectivos.length;
+  const totalObligatoriosPlan = todosLosCursos.length;
   const totalCreditosAprobados = todosLosCursosConElectivos.reduce(
     (acc, c) => acc + (aprobados.includes(c.id) ? c.creditos : 0),
     0
   );
-  const totalCursosAprobados = aprobados.length;
+  const totalCursosAprobados = todosLosCursos.filter((c) => aprobados.includes(c.id)).length;
   const porcentajeProgreso = Math.min(100, Math.round((totalCreditosAprobados / (totalCreditosPlan || 205)) * 100));
 
   const totalDisponiblesAhora = useMemo(
