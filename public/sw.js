@@ -1,6 +1,5 @@
-const CACHE_NAME = "sigunp-pwa-v6";
+const CACHE_NAME = "sigunp-pwa-v7";
 const APP_SHELL = [
-  "/",
   "/manifest.webmanifest",
   "/apple-touch-icon.png",
   "/pwa-192x192.png",
@@ -28,16 +27,39 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
 
-  // Solo interceptar GET del mismo origen (nunca cachear Supabase ni peticiones de escritura)
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/sw.js")) return;
 
-  // Estrategia Network-First: siempre trae la versión más reciente online y usa caché si no hay red
+  // Para navegaciones (HTML principal), exigir red fresca sin caché HTTP
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(new Request(request, { cache: "no-store" }))
+        .then((response) => {
+          if (response && response.status === 200) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put("/", clone));
+          }
+          return response;
+        })
+        .catch(async () => {
+          return (await caches.match("/")) || Response.error();
+        })
+    );
+    return;
+  }
+
+  // Resto de recursos (JS/CSS con hash e imágenes): Network-First con fallback a caché
   event.respondWith(
     fetch(request)
       .then((response) => {
@@ -49,11 +71,7 @@ self.addEventListener("fetch", (event) => {
       })
       .catch(async () => {
         const cached = await caches.match(request);
-        if (cached) return cached;
-        if (request.mode === "navigate") {
-          return caches.match("/");
-        }
-        return Response.error();
+        return cached || Response.error();
       })
   );
 });

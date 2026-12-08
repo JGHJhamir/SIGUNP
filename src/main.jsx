@@ -29,11 +29,33 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>,
 )
 
-// Registrar Service Worker para soporte PWA instalable (iOS Safari y Android/Chrome)
+// Registrar Service Worker con actualización automática (crucial para PWA en iPhone/Safari)
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  let recargandoPorUpdate = false;
+  const yaTeniaControlador = Boolean(navigator.serviceWorker.controller);
+
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (yaTeniaControlador && !recargandoPorUpdate) {
+      recargandoPorUpdate = true;
+      window.location.reload();
+    }
+  });
+
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch((err) => {
-      console.warn('[SIGUNP PWA] No se pudo registrar el Service Worker:', err);
-    });
+    navigator.serviceWorker
+      .register('/sw.js', { updateViaCache: 'none' })
+      .then((reg) => {
+        reg.update().catch(() => {});
+
+        // Revisar actualizaciones cada vez que el estudiante vuelve a abrir la app en su iPhone
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            reg.update().catch(() => {});
+          }
+        });
+      })
+      .catch((err) => {
+        console.warn('[SIGUNP PWA] No se pudo registrar el Service Worker:', err);
+      });
   });
 }
