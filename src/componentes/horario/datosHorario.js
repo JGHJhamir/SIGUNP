@@ -1,20 +1,27 @@
 export const DIAS_SEMANA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes"];
+export const DIAS_CORTOS = {
+  Lunes: "Lun",
+  Martes: "Mar",
+  Miércoles: "Mié",
+  Jueves: "Jue",
+  Viernes: "Vie"
+};
 
 export const informacionGrupos = {
-  grupo01: { etiqueta: "G-01", horario: "07:00 - 08:40 (Mié₁ 7:00-7:50)", diasTexto: "Lun · Mar · Mié₁" },
-  grupo02: { etiqueta: "G-02", horario: "07:00 - 08:40 (Mié₂ 7:50-8:40)", diasTexto: "Mié₂ · Jue · Vie" },
-  grupo03: { etiqueta: "G-03", horario: "08:50 - 10:30 (Mié₁ 8:50-9:40)", diasTexto: "Lun · Mar · Mié₁" },
-  grupo04: { etiqueta: "G-04", horario: "08:50 - 10:30 (Mié₂ 9:40-10:30)", diasTexto: "Mié₂ · Jue · Vie" },
-  grupo05: { etiqueta: "G-05", horario: "10:40 - 12:20 (Mié₁ 10:40-11:30)", diasTexto: "Lun · Mar · Mié₁" },
-  grupo06: { etiqueta: "G-06", horario: "10:40 - 12:20 (Mié₂ 11:30-12:20)", diasTexto: "Mié₂ · Jue · Vie" },
-  grupo07: { etiqueta: "G-07", horario: "01:50 - 03:30 (Mié₁ 1:50-2:40)", diasTexto: "Lun · Mar · Mié₁" },
-  grupo08: { etiqueta: "G-08", horario: "01:50 - 03:30 (Mié₂ 2:40-3:30)", diasTexto: "Mié₂ · Jue · Vie" },
-  grupo09: { etiqueta: "G-09", horario: "03:40 - 05:20 (Mié₁ 3:40-4:30)", diasTexto: "Lun · Mar · Mié₁" },
-  grupo10: { etiqueta: "G-10", horario: "03:40 - 05:20 (Mié₂ 4:30-5:20)", diasTexto: "Mié₂ · Jue · Vie" },
-  grupo11: { etiqueta: "G-11", horario: "05:30 - 07:10 (Mié₁ 5:30-6:20)", diasTexto: "Lun · Mar · Mié₁" },
-  grupo12: { etiqueta: "G-12", horario: "05:30 - 07:10 (Mié₂ 6:20-7:10)", diasTexto: "Mié₂ · Jue · Vie" },
-  grupo13: { etiqueta: "G-13", horario: "07:20 - 09:00 (Mié₁ 7:20-8:10)", diasTexto: "Lun · Mar · Mié₁" },
-  grupo14: { etiqueta: "G-14", horario: "07:20 - 09:00 (Mié₂ 8:10-9:00)", diasTexto: "Mié₂ · Jue · Vie" }
+  grupo01: { etiqueta: "G-01", horario: "07:00 - 08:40", diasTexto: "Lun · Mar · Mié₁" },
+  grupo02: { etiqueta: "G-02", horario: "07:00 - 08:40", diasTexto: "Mié₂ · Jue · Vie" },
+  grupo03: { etiqueta: "G-03", horario: "08:50 - 10:30", diasTexto: "Lun · Mar · Mié₁" },
+  grupo04: { etiqueta: "G-04", horario: "08:50 - 10:30", diasTexto: "Mié₂ · Jue · Vie" },
+  grupo05: { etiqueta: "G-05", horario: "10:40 - 12:20", diasTexto: "Lun · Mar · Mié₁" },
+  grupo06: { etiqueta: "G-06", horario: "10:40 - 12:20", diasTexto: "Mié₂ · Jue · Vie" },
+  grupo07: { etiqueta: "G-07", horario: "13:50 - 15:30", diasTexto: "Lun · Mar · Mié₁" },
+  grupo08: { etiqueta: "G-08", horario: "13:50 - 15:30", diasTexto: "Mié₂ · Jue · Vie" },
+  grupo09: { etiqueta: "G-09", horario: "15:40 - 17:20", diasTexto: "Lun · Mar · Mié₁" },
+  grupo10: { etiqueta: "G-10", horario: "15:40 - 17:20", diasTexto: "Mié₂ · Jue · Vie" },
+  grupo11: { etiqueta: "G-11", horario: "17:30 - 19:10", diasTexto: "Lun · Mar · Mié₁" },
+  grupo12: { etiqueta: "G-12", horario: "17:30 - 19:10", diasTexto: "Mié₂ · Jue · Vie" },
+  grupo13: { etiqueta: "G-13", horario: "19:20 - 21:00", diasTexto: "Lun · Mar · Mié₁" },
+  grupo14: { etiqueta: "G-14", horario: "19:20 - 21:00", diasTexto: "Mié₂ · Jue · Vie" }
 };
 
 export const estructuraHorarioClases = [
@@ -22,8 +29,10 @@ export const estructuraHorarioClases = [
     identificadorFila: "bloque01",
     tipoFila: "clase",
     rangoHorario: "07:00 - 08:40",
-    primeraHoraPedagogica: "7:00 a.m. - 7:50 a.m.",
-    segundaHoraPedagogica: "7:50 a.m. - 8:40 a.m.",
+    horaCorta1: "07:00",
+    horaCorta2: "07:50",
+    primeraHoraPedagogica: "07:00 - 07:50",
+    segundaHoraPedagogica: "07:50 - 08:40",
     diaLunes: "grupo01",
     diaMartes: "grupo01",
     diaMiercolesPrimeraHora: "grupo01",
@@ -31,13 +40,15 @@ export const estructuraHorarioClases = [
     diaJueves: "grupo02",
     diaViernes: "grupo02"
   },
-  { identificadorFila: "receso01", tipoFila: "recreo", unicaHora: "08:40 a.m. - 08:50 a.m." },
+  { identificadorFila: "receso01", tipoFila: "recreo", unicaHora: "08:40 - 08:50" },
   {
     identificadorFila: "bloque02",
     tipoFila: "clase",
     rangoHorario: "08:50 - 10:30",
-    primeraHoraPedagogica: "8:50 a.m. - 9:40 a.m.",
-    segundaHoraPedagogica: "9:40 a.m. - 10:30 a.m.",
+    horaCorta1: "08:50",
+    horaCorta2: "09:40",
+    primeraHoraPedagogica: "08:50 - 09:40",
+    segundaHoraPedagogica: "09:40 - 10:30",
     diaLunes: "grupo03",
     diaMartes: "grupo03",
     diaMiercolesPrimeraHora: "grupo03",
@@ -45,13 +56,15 @@ export const estructuraHorarioClases = [
     diaJueves: "grupo04",
     diaViernes: "grupo04"
   },
-  { identificadorFila: "receso02", tipoFila: "recreo", unicaHora: "10:30 a.m. - 10:40 a.m." },
+  { identificadorFila: "receso02", tipoFila: "recreo", unicaHora: "10:30 - 10:40" },
   {
     identificadorFila: "bloque03",
     tipoFila: "clase",
     rangoHorario: "10:40 - 12:20",
-    primeraHoraPedagogica: "10:40 a.m. - 11:30 a.m.",
-    segundaHoraPedagogica: "11:30 a.m. - 12:20 p.m.",
+    horaCorta1: "10:40",
+    horaCorta2: "11:30",
+    primeraHoraPedagogica: "10:40 - 11:30",
+    segundaHoraPedagogica: "11:30 - 12:20",
     diaLunes: "grupo05",
     diaMartes: "grupo05",
     diaMiercolesPrimeraHora: "grupo05",
@@ -59,13 +72,15 @@ export const estructuraHorarioClases = [
     diaJueves: "grupo06",
     diaViernes: "grupo06"
   },
-  { identificadorFila: "almuerzo", tipoFila: "almuerzo", unicaHora: "12:20 p.m. - 01:50 p.m." },
+  { identificadorFila: "almuerzo", tipoFila: "almuerzo", unicaHora: "12:20 - 13:50" },
   {
     identificadorFila: "bloque04",
     tipoFila: "clase",
-    rangoHorario: "01:50 - 03:30",
-    primeraHoraPedagogica: "1:50 p.m. - 2:40 p.m.",
-    segundaHoraPedagogica: "2:40 p.m. - 3:30 p.m.",
+    rangoHorario: "13:50 - 15:30",
+    horaCorta1: "13:50",
+    horaCorta2: "14:40",
+    primeraHoraPedagogica: "13:50 - 14:40",
+    segundaHoraPedagogica: "14:40 - 15:30",
     diaLunes: "grupo07",
     diaMartes: "grupo07",
     diaMiercolesPrimeraHora: "grupo07",
@@ -73,13 +88,15 @@ export const estructuraHorarioClases = [
     diaJueves: "grupo08",
     diaViernes: "grupo08"
   },
-  { identificadorFila: "receso03", tipoFila: "recreo", unicaHora: "03:30 p.m. - 03:40 p.m." },
+  { identificadorFila: "receso03", tipoFila: "recreo", unicaHora: "15:30 - 15:40" },
   {
     identificadorFila: "bloque05",
     tipoFila: "clase",
-    rangoHorario: "03:40 - 05:20",
-    primeraHoraPedagogica: "3:40 p.m. - 4:30 p.m.",
-    segundaHoraPedagogica: "4:30 p.m. - 5:20 p.m.",
+    rangoHorario: "15:40 - 17:20",
+    horaCorta1: "15:40",
+    horaCorta2: "16:30",
+    primeraHoraPedagogica: "15:40 - 16:30",
+    segundaHoraPedagogica: "16:30 - 17:20",
     diaLunes: "grupo09",
     diaMartes: "grupo09",
     diaMiercolesPrimeraHora: "grupo09",
@@ -87,13 +104,15 @@ export const estructuraHorarioClases = [
     diaJueves: "grupo10",
     diaViernes: "grupo10"
   },
-  { identificadorFila: "receso04", tipoFila: "recreo", unicaHora: "05:20 p.m. - 05:30 p.m." },
+  { identificadorFila: "receso04", tipoFila: "recreo", unicaHora: "17:20 - 17:30" },
   {
     identificadorFila: "bloque06",
     tipoFila: "clase",
-    rangoHorario: "05:30 - 07:10",
-    primeraHoraPedagogica: "5:30 p.m. - 6:20 p.m.",
-    segundaHoraPedagogica: "6:20 p.m. - 7:10 p.m.",
+    rangoHorario: "17:30 - 19:10",
+    horaCorta1: "17:30",
+    horaCorta2: "18:20",
+    primeraHoraPedagogica: "17:30 - 18:20",
+    segundaHoraPedagogica: "18:20 - 19:10",
     diaLunes: "grupo11",
     diaMartes: "grupo11",
     diaMiercolesPrimeraHora: "grupo11",
@@ -101,13 +120,15 @@ export const estructuraHorarioClases = [
     diaJueves: "grupo12",
     diaViernes: "grupo12"
   },
-  { identificadorFila: "receso05", tipoFila: "recreo", unicaHora: "07:10 p.m. - 07:20 p.m." },
+  { identificadorFila: "receso05", tipoFila: "recreo", unicaHora: "19:10 - 19:20" },
   {
     identificadorFila: "bloque07",
     tipoFila: "clase",
-    rangoHorario: "07:20 - 09:00",
-    primeraHoraPedagogica: "7:20 p.m. - 8:10 p.m.",
-    segundaHoraPedagogica: "8:10 p.m. - 9:00 p.m.",
+    rangoHorario: "19:20 - 21:00",
+    horaCorta1: "19:20",
+    horaCorta2: "20:10",
+    primeraHoraPedagogica: "19:20 - 20:10",
+    segundaHoraPedagogica: "20:10 - 21:00",
     diaLunes: "grupo13",
     diaMartes: "grupo13",
     diaMiercolesPrimeraHora: "grupo13",
@@ -117,41 +138,48 @@ export const estructuraHorarioClases = [
   }
 ];
 
+// Paleta editorial limpia estilo calendario nativo (borde lateral sólido + tinte sutil)
 export const paletaColoresNuevos = [
   {
-    badge: "bg-blue-600 text-white border-blue-700 dark:bg-blue-500/25 dark:text-blue-300 dark:border-blue-500/40 border shadow-xs font-extrabold",
-    card: "bg-gradient-to-br from-blue-100/90 via-blue-50 to-sky-100/80 dark:from-blue-950/90 dark:via-blue-900/50 dark:to-slate-950/90 border-blue-300 dark:border-blue-500/50 text-blue-950 dark:text-blue-100 hover:border-blue-500 dark:hover:border-blue-400 shadow-md shadow-blue-500/10",
-    solido: "bg-blue-600 text-white",
-    glow: "shadow-blue-500/40 border-blue-500 ring-2 ring-blue-500/60 scale-[1.02]"
+    badge: "bg-blue-600/12 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300 font-bold",
+    card: "bg-blue-50/85 dark:bg-blue-500/[0.11] border-blue-200/90 dark:border-blue-500/30 border-l-[3px] border-l-blue-600 dark:border-l-blue-400 text-slate-900 dark:text-slate-100 hover:border-blue-400",
+    accentText: "text-blue-700 dark:text-blue-400",
+    dot: "bg-blue-600",
+    glow: "ring-1 ring-blue-500"
   },
   {
-    badge: "bg-emerald-600 text-white border-emerald-700 dark:bg-emerald-500/25 dark:text-emerald-300 dark:border-emerald-500/40 border shadow-xs font-extrabold",
-    card: "bg-gradient-to-br from-emerald-100/90 via-emerald-50 to-teal-100/80 dark:from-emerald-950/90 dark:via-teal-900/50 dark:to-slate-950/90 border-emerald-300 dark:border-emerald-500/50 text-emerald-950 dark:text-emerald-100 hover:border-emerald-500 dark:hover:border-emerald-400 shadow-md shadow-emerald-500/10",
-    solido: "bg-emerald-600 text-white",
-    glow: "shadow-emerald-500/40 border-emerald-500 ring-2 ring-emerald-500/60 scale-[1.02]"
+    badge: "bg-emerald-600/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 font-bold",
+    card: "bg-emerald-50/85 dark:bg-emerald-500/[0.11] border-emerald-200/90 dark:border-emerald-500/30 border-l-[3px] border-l-emerald-600 dark:border-l-emerald-400 text-slate-900 dark:text-slate-100 hover:border-emerald-400",
+    accentText: "text-emerald-700 dark:text-emerald-400",
+    dot: "bg-emerald-600",
+    glow: "ring-1 ring-emerald-500"
   },
   {
-    badge: "bg-purple-600 text-white border-purple-700 dark:bg-purple-500/25 dark:text-purple-300 dark:border-purple-500/40 border shadow-xs font-extrabold",
-    card: "bg-gradient-to-br from-purple-100/90 via-purple-50 to-violet-100/80 dark:from-purple-950/90 dark:via-violet-900/50 dark:to-slate-950/90 border-purple-300 dark:border-purple-500/50 text-purple-950 dark:text-purple-100 hover:border-purple-500 dark:hover:border-purple-400 shadow-md shadow-purple-500/10",
-    solido: "bg-purple-600 text-white",
-    glow: "shadow-purple-500/40 border-purple-500 ring-2 ring-purple-500/60 scale-[1.02]"
+    badge: "bg-amber-600/12 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 font-bold",
+    card: "bg-amber-50/85 dark:bg-amber-500/[0.11] border-amber-200/90 dark:border-amber-500/30 border-l-[3px] border-l-amber-500 dark:border-l-amber-400 text-slate-900 dark:text-slate-100 hover:border-amber-400",
+    accentText: "text-amber-700 dark:text-amber-400",
+    dot: "bg-amber-500",
+    glow: "ring-1 ring-amber-500"
   },
   {
-    badge: "bg-amber-600 text-white border-amber-700 dark:bg-amber-500/25 dark:text-amber-300 dark:border-amber-500/40 border shadow-xs font-extrabold",
-    card: "bg-gradient-to-br from-amber-100/90 via-amber-50 to-orange-100/80 dark:from-amber-950/90 dark:via-orange-900/50 dark:to-slate-950/90 border-amber-300 dark:border-amber-500/50 text-amber-950 dark:text-amber-100 hover:border-amber-500 dark:hover:border-amber-400 shadow-md shadow-amber-500/10",
-    solido: "bg-amber-600 text-white",
-    glow: "shadow-amber-500/40 border-amber-500 ring-2 ring-amber-500/60 scale-[1.02]"
+    badge: "bg-violet-600/12 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300 font-bold",
+    card: "bg-violet-50/85 dark:bg-violet-500/[0.11] border-violet-200/90 dark:border-violet-500/30 border-l-[3px] border-l-violet-600 dark:border-l-violet-400 text-slate-900 dark:text-slate-100 hover:border-violet-400",
+    accentText: "text-violet-700 dark:text-violet-400",
+    dot: "bg-violet-600",
+    glow: "ring-1 ring-violet-500"
   },
   {
-    badge: "bg-rose-600 text-white border-rose-700 dark:bg-rose-500/25 dark:text-rose-300 dark:border-rose-500/40 border shadow-xs font-extrabold",
-    card: "bg-gradient-to-br from-rose-100/90 via-rose-50 to-pink-100/80 dark:from-rose-950/90 dark:via-red-900/50 dark:to-slate-950/90 border-rose-300 dark:border-rose-500/50 text-rose-950 dark:text-rose-100 hover:border-rose-500 dark:hover:border-rose-400 shadow-md shadow-rose-500/10",
-    solido: "bg-rose-600 text-white",
-    glow: "shadow-rose-500/40 border-rose-500 ring-2 ring-rose-500/60 scale-[1.02]"
+    badge: "bg-rose-600/12 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300 font-bold",
+    card: "bg-rose-50/85 dark:bg-rose-500/[0.11] border-rose-200/90 dark:border-rose-500/30 border-l-[3px] border-l-rose-600 dark:border-l-rose-400 text-slate-900 dark:text-slate-100 hover:border-rose-400",
+    accentText: "text-rose-700 dark:text-rose-400",
+    dot: "bg-rose-600",
+    glow: "ring-1 ring-rose-500"
   },
   {
-    badge: "bg-cyan-600 text-white border-cyan-700 dark:bg-sky-500/25 dark:text-sky-300 dark:border-sky-500/40 border shadow-xs font-extrabold",
-    card: "bg-gradient-to-br from-cyan-100/90 via-sky-50 to-teal-100/80 dark:from-sky-950/90 dark:via-cyan-900/50 dark:to-slate-950/90 border-cyan-300 dark:border-sky-500/50 text-cyan-950 dark:text-sky-100 hover:border-cyan-500 dark:hover:border-sky-400 shadow-md shadow-cyan-500/10",
-    solido: "bg-cyan-600 text-white",
-    glow: "shadow-cyan-500/40 border-cyan-500 ring-2 ring-cyan-500/60 scale-[1.02]"
+    badge: "bg-cyan-600/12 text-cyan-800 dark:bg-cyan-500/20 dark:text-cyan-300 font-bold",
+    card: "bg-cyan-50/85 dark:bg-cyan-500/[0.11] border-cyan-200/90 dark:border-cyan-500/30 border-l-[3px] border-l-cyan-600 dark:border-l-cyan-400 text-slate-900 dark:text-slate-100 hover:border-cyan-400",
+    accentText: "text-cyan-700 dark:text-cyan-400",
+    dot: "bg-cyan-600",
+    glow: "ring-1 ring-cyan-500"
   }
 ];

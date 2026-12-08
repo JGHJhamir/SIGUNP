@@ -8,7 +8,6 @@ import {
 } from "../../lib/sesion";
 import {
   Calendar,
-  BookOpen,
   Printer,
   Grid,
   List,
@@ -40,6 +39,7 @@ import {
 
 export default function HorarioMatricula() {
   const { tema } = useTema();
+  const isDark = tema === "dark";
 
   const periodoInicial = obtenerPeriodoActivoLocal();
   const [semestres, setSemestres] = useState(() => {
@@ -51,6 +51,9 @@ export default function HorarioMatricula() {
   const [horariosPorSemestre, setHorariosPorSemestre] = useState({});
   const [aprobados, setAprobados] = useState([]);
 
+  const diaHoyIndex = new Date().getDay();
+  const diaHoyNombre = diaHoyIndex >= 1 && diaHoyIndex <= 5 ? DIAS_SEMANA[diaHoyIndex - 1] : null;
+
   const [modoVista, setModoVista] = useState("grilla"); // "grilla" | "agenda" | "tarjetas"
   const [cursoResaltado, setCursoResaltado] = useState(null);
   const [modalEditarCurso, setModalEditarCurso] = useState(null);
@@ -58,7 +61,7 @@ export default function HorarioMatricula() {
   const [modalCrearSemestre, setModalCrearSemestre] = useState(false);
   const [nuevoSemestreInput, setNuevoSemestreInput] = useState("");
 
-  const [diaFiltroAgenda, setDiaFiltroAgenda] = useState("Lunes");
+  const [diaFiltroAgenda, setDiaFiltroAgenda] = useState(() => diaHoyNombre || "Lunes");
   const [ocultarHorasVacias] = useState(true);
   const [mensajeCopiado, setMensajeCopiado] = useState(false);
   const [guardandoEnCloud, setGuardandoEnCloud] = useState(false);
@@ -85,9 +88,6 @@ export default function HorarioMatricula() {
     todosLosCursos.forEach((c) => { mapa[c.id] = c; });
     return mapa;
   }, [todosLosCursos]);
-
-  const diaHoyIndex = new Date().getDay();
-  const diaHoyNombre = diaHoyIndex >= 1 && diaHoyIndex <= 5 ? DIAS_SEMANA[diaHoyIndex - 1] : null;
 
   // ── CARGAR DATOS DESDE SUPABASE & LOCALSTORAGE ──
   useEffect(() => {
@@ -228,9 +228,7 @@ export default function HorarioMatricula() {
     if (!datosSemestreActual.cursos || !datosSemestreActual.detalles) return mapa;
     datosSemestreActual.cursos.forEach((cursoId) => {
       const d = datosSemestreActual.detalles[cursoId];
-      if (d && d.grupo) {
-        mapa[d.grupo] = cursoId;
-      }
+      if (d && d.grupo) mapa[d.grupo] = cursoId;
     });
     return mapa;
   }, [datosSemestreActual]);
@@ -254,6 +252,7 @@ export default function HorarioMatricula() {
         mapa[codigoGrupo] = {
           cursoId,
           nombre: mapaCursos[cursoId]?.nombre || cursoId,
+          creditos: mapaCursos[cursoId]?.creditos || 0,
           grupo: codigoGrupo,
           aula: detalle.aula || "Por Asignar",
           docente: detalle.docente || "",
@@ -265,7 +264,12 @@ export default function HorarioMatricula() {
     return mapa;
   }, [datosSemestreActual, mapaCursos]);
 
-  const tieneDatos = Object.keys(mapaGrupoActual).length > 0;
+  const cursosEnHorario = Object.values(mapaGrupoActual);
+  const tieneDatos = cursosEnHorario.length > 0;
+  const totalCreditosHorario = useMemo(
+    () => cursosEnHorario.reduce((acc, c) => acc + (c.creditos || 0), 0),
+    [cursosEnHorario]
+  );
 
   const cursosParaOrganizar = useMemo(() => {
     return todosLosCursos
@@ -279,7 +283,7 @@ export default function HorarioMatricula() {
 
   const mostrarToast = (texto) => {
     setMensajeNotificacion(texto);
-    setTimeout(() => setMensajeNotificacion(null), 3500);
+    setTimeout(() => setMensajeNotificacion(null), 3200);
   };
 
   const guardarHorarioSemestre = async (nuevosHorarios, listaSemestres = semestres) => {
@@ -314,13 +318,13 @@ export default function HorarioMatricula() {
 
       if (error) {
         console.warn("Aviso guardado en la nube:", error.message);
-        mostrarToast("Horario guardado localmente (sin conexión a la nube).");
+        mostrarToast("Horario guardado localmente.");
       } else {
-        mostrarToast("Horario guardado y sincronizado en la nube.");
+        mostrarToast("Horario sincronizado en la nube.");
       }
     } catch (e) {
       console.warn("Excepción guardado en la nube:", e);
-      mostrarToast("Horario guardado localmente (sin conexión a la nube).");
+      mostrarToast("Horario guardado localmente.");
     } finally {
       setGuardandoEnCloud(false);
     }
@@ -456,8 +460,8 @@ export default function HorarioMatricula() {
       if (fila.tipoFila === "clase") {
         if (mapaGrupoActual[fila.diaLunes]) mapaAgenda.Lunes.push({ hora: fila.rangoHorario, curso: mapaGrupoActual[fila.diaLunes] });
         if (mapaGrupoActual[fila.diaMartes]) mapaAgenda.Martes.push({ hora: fila.rangoHorario, curso: mapaGrupoActual[fila.diaMartes] });
-        if (mapaGrupoActual[fila.diaMiercolesPrimeraHora]) mapaAgenda.Miércoles.push({ hora: `${fila.primeraHoraPedagogica} (1ra Hora)`, curso: mapaGrupoActual[fila.diaMiercolesPrimeraHora] });
-        if (mapaGrupoActual[fila.diaMiercolesSegundaHora]) mapaAgenda.Miércoles.push({ hora: `${fila.segundaHoraPedagogica} (2da Hora)`, curso: mapaGrupoActual[fila.diaMiercolesSegundaHora] });
+        if (mapaGrupoActual[fila.diaMiercolesPrimeraHora]) mapaAgenda.Miércoles.push({ hora: `${fila.primeraHoraPedagogica}`, curso: mapaGrupoActual[fila.diaMiercolesPrimeraHora] });
+        if (mapaGrupoActual[fila.diaMiercolesSegundaHora]) mapaAgenda.Miércoles.push({ hora: `${fila.segundaHoraPedagogica}`, curso: mapaGrupoActual[fila.diaMiercolesSegundaHora] });
         if (mapaGrupoActual[fila.diaJueves]) mapaAgenda.Jueves.push({ hora: fila.rangoHorario, curso: mapaGrupoActual[fila.diaJueves] });
         if (mapaGrupoActual[fila.diaViernes]) mapaAgenda.Viernes.push({ hora: fila.rangoHorario, curso: mapaGrupoActual[fila.diaViernes] });
       } else {
@@ -471,190 +475,180 @@ export default function HorarioMatricula() {
   const manejarCopiarResumen = () => {
     let resumen = `HORARIO ACADÉMICO UNP - SEMESTRE ${semestreVista}\n`;
     resumen += `───────────────────────────────────────────\n`;
-    Object.values(mapaGrupoActual).forEach((c) => {
-      resumen += `• ${c.nombre} (${c.cursoId})\n  ${c.infoGrupo.etiqueta} | ${c.infoGrupo.horario}\n  Aula: ${c.aula}${c.docente ? ` | Docente: ${c.docente}` : ""}\n\n`;
+    cursosEnHorario.forEach((c) => {
+      resumen += `• ${c.nombre} (${c.cursoId})\n  ${c.infoGrupo.etiqueta} | ${c.infoGrupo.horario} (${c.infoGrupo.diasTexto})\n  Aula: ${c.aula}${c.docente ? ` | Docente: ${c.docente}` : ""}\n\n`;
     });
     navigator.clipboard.writeText(resumen);
     setMensajeCopiado(true);
-    setTimeout(() => setMensajeCopiado(false), 3000);
+    setTimeout(() => setMensajeCopiado(false), 2600);
   };
 
+  const cardBg = isDark ? "bg-[#121722] border-white/[0.08]" : "bg-white border-slate-200";
+  const subBg = isDark ? "bg-[#0b0e14] border-white/[0.08]" : "bg-slate-50 border-slate-200";
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       {mensajeNotificacion && (
-        <div className="fixed top-4 right-4 z-50 p-3.5 bg-emerald-600 text-white rounded-2xl shadow-2xl flex items-center space-x-2 text-xs font-bold animate-fadeIn">
-          <CloudCheck className="w-4 h-4 text-emerald-200" />
+        <div className="fixed top-16 right-4 z-50 px-3.5 py-2.5 bg-emerald-600 text-white rounded-xl shadow-lg flex items-center gap-2 text-xs font-bold animate-fadeIn">
+          <CloudCheck className="w-4 h-4 text-emerald-100" />
           <span>{mensajeNotificacion}</span>
         </div>
       )}
 
       {!matriculaAbierta && (
-        <div className={`p-3.5 rounded-2xl border flex items-center space-x-3 text-xs font-bold ${
-          tema === 'dark'
-            ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
-            : 'bg-amber-50 border-amber-200 text-amber-800'
+        <div className={`px-3.5 py-2.5 rounded-xl border flex items-center gap-2.5 text-xs font-semibold ${
+          isDark ? "bg-amber-500/10 border-amber-500/25 text-amber-300" : "bg-amber-50 border-amber-200 text-amber-800"
         }`}>
           <AlertCircle className="w-4 h-4 text-amber-500 shrink-0" />
-          <span>
-            El proceso oficial de matrícula figura actualmente cerrado por administración. Puedes seguir consultando, organizando e imprimiendo tu horario de referencia.
-          </span>
+          <span>Matrícula oficial cerrada. Tu horario sigue disponible como referencia.</span>
         </div>
       )}
 
-      {/* Header Principal */}
-      <div className={`rounded-2xl border ${
-        tema === 'dark' ? 'bg-[#0e1526] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900 shadow-sm'
-      } p-4 sm:p-5 space-y-3 transition-colors`}>
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex items-center space-x-2">
-              <h1 className="text-lg sm:text-2xl font-black tracking-tight flex items-center space-x-2">
-                <span>Mi Horario Semestral</span>
-                {diaHoyNombre && (
-                  <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                    Hoy {diaHoyNombre}
-                  </span>
-                )}
-              </h1>
-              {guardandoEnCloud && (
-                <span className="text-[10px] font-bold text-blue-400 flex items-center space-x-1 animate-pulse">
-                  <Cloud className="w-3 h-3" />
-                  <span>Sincronizando...</span>
-                </span>
-              )}
-            </div>
-            <p className={`text-xs ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
-              Organiza tus cursos según tu avance académico en la Malla Curricular, asigna grupo, aula y docente.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className={`flex items-center space-x-1 ${
-              tema === 'dark' ? 'bg-[#090e1a] border-slate-800' : 'bg-slate-100 border-slate-200'
-            } p-1 rounded-xl border overflow-x-auto`}>
-              {semestres.map((sem) => (
+      {/* Cabecera Compacta en 2 Filas (libera espacio para ver el horario directo en iPhone) */}
+      <div className={`rounded-2xl border p-3 sm:p-4 space-y-2.5 ${cardBg}`}>
+        {/* Fila 1: Selector de Semestres + Acciones */}
+        <div className="flex items-center justify-between gap-2">
+          <div className={`flex items-center gap-1 p-1 rounded-xl border overflow-x-auto no-scrollbar min-w-0 flex-1 sm:flex-initial ${subBg}`}>
+            {semestres.map((sem) => {
+              const activo = semestreVista === sem;
+              const tieneCursos = horariosPorSemestre[sem]?.cursos?.length > 0;
+              return (
                 <button
                   key={sem}
                   type="button"
                   onClick={() => setSemestreVista(sem)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center space-x-1.5 ${
-                    semestreVista === sem
-                      ? "bg-blue-600 text-white shadow-xs"
-                      : tema === 'dark' ? "text-slate-400 hover:text-slate-200" : "text-slate-600 hover:text-slate-900"
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold font-mono shrink-0 transition-colors cursor-pointer flex items-center gap-1.5 ${
+                    activo
+                      ? "bg-blue-700 text-white"
+                      : isDark ? "text-slate-400 hover:text-slate-200" : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
                   <span>{sem}</span>
-                  {horariosPorSemestre[sem]?.cursos?.length > 0 && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                  {tieneCursos && (
+                    <span className={`w-1.5 h-1.5 rounded-full ${activo ? "bg-emerald-300" : "bg-emerald-500"}`} />
                   )}
                 </button>
-              ))}
-
-              <button
-                type="button"
-                onClick={() => setModalCrearSemestre(true)}
-                className="px-2.5 py-1 rounded-lg text-xs font-bold text-blue-500 hover:bg-blue-500/10 transition-colors flex items-center space-x-1 cursor-pointer"
-                title="Crear nuevo semestre"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Nuevo</span>
-              </button>
-            </div>
+              );
+            })}
 
             <button
               type="button"
-              onClick={() => setModalOrganizarSemestre(true)}
-              className="px-4 py-2 bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold rounded-xl transition-colors flex items-center space-x-2 cursor-pointer"
+              onClick={() => setModalCrearSemestre(true)}
+              className="px-2 py-1 rounded-lg text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 shrink-0 flex items-center cursor-pointer"
+              title="Crear nuevo semestre"
             >
-              <BookOpen className="w-4 h-4" />
-              <span>Organizar Cursos ({semestreVista})</span>
+              <Plus className="w-3.5 h-3.5" />
             </button>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setModalOrganizarSemestre(true)}
+              className="h-8 px-3 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Cursos</span>
+            </button>
+
+            {tieneDatos && (
+              <>
+                <button
+                  type="button"
+                  onClick={manejarCopiarResumen}
+                  title="Copiar resumen"
+                  className={`w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer transition-colors ${subBg} ${
+                    mensajeCopiado ? "text-emerald-500 border-emerald-500/40" : isDark ? "text-slate-300 hover:text-white" : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  {mensajeCopiado ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  title="Imprimir PDF"
+                  className={`w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer transition-colors ${subBg} ${
+                    isDark ? "text-slate-300 hover:text-white" : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                </button>
+              </>
+            )}
           </div>
         </div>
 
+        {/* Fila 2: Conmutador de Vistas (1 sola línea) + Resumen compacto */}
         {tieneDatos && (
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
-            <div className={`flex ${tema === 'dark' ? 'bg-[#090e1a] border-slate-800' : 'bg-slate-100 border-slate-200'} p-0.5 rounded-xl border w-full sm:w-auto`}>
-              <button
-                type="button"
-                onClick={() => setModoVista("grilla")}
-                className={`flex-1 sm:flex-none px-3.5 py-1 rounded-lg text-xs font-bold transition-colors flex items-center justify-center space-x-1.5 cursor-pointer ${
-                  modoVista === "grilla" ? "bg-blue-600 text-white shadow-xs" : tema === 'dark' ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                <Grid className="w-3.5 h-3.5" />
-                <span>Grilla Semanal</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setModoVista("agenda")}
-                className={`flex-1 sm:flex-none px-3.5 py-1 rounded-lg text-xs font-bold transition-colors flex items-center justify-center space-x-1.5 cursor-pointer ${
-                  modoVista === "agenda" ? "bg-blue-600 text-white shadow-xs" : tema === 'dark' ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                <List className="w-3.5 h-3.5" />
-                <span>Agenda por Día</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setModoVista("tarjetas")}
-                className={`flex-1 sm:flex-none px-3.5 py-1 rounded-lg text-xs font-bold transition-colors flex items-center justify-center space-x-1.5 cursor-pointer ${
-                  modoVista === "tarjetas" ? "bg-blue-600 text-white shadow-xs" : tema === 'dark' ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5" />
-                <span>Tarjetas</span>
-              </button>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className={`grid grid-cols-3 p-1 rounded-xl border w-full sm:w-auto ${subBg}`}>
+              {[
+                { id: "grilla", etiqueta: "Semana", icono: Grid },
+                { id: "agenda", etiqueta: "Por Día", icono: List },
+                { id: "tarjetas", etiqueta: "Cursos", icono: Layers }
+              ].map((v) => {
+                const Icono = v.icono;
+                const activo = modoVista === v.id;
+                return (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => setModoVista(v.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                      activo
+                        ? "bg-blue-700 text-white"
+                        : isDark ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    <Icono className="w-3.5 h-3.5" />
+                    <span>{v.etiqueta}</span>
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="flex items-center space-x-2">
-              <button
-                type="button"
-                onClick={manejarCopiarResumen}
-                className={`px-3 py-1.5 ${
-                  tema === 'dark' ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-white border-slate-200 text-slate-700'
-                } text-xs font-bold rounded-xl border transition-colors flex items-center space-x-1.5 cursor-pointer`}
-              >
-                {mensajeCopiado ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-blue-500" />}
-                <span>{mensajeCopiado ? "¡Copiado!" : "Copiar Resumen"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="px-3 py-1.5 bg-slate-800 text-slate-200 text-xs font-bold rounded-xl border border-slate-700 flex items-center space-x-1.5 cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5 text-sky-400" />
-                <span>Imprimir PDF</span>
-              </button>
+            <div className="flex items-center justify-between sm:justify-end gap-2 text-[11px]">
+              <span className="font-mono font-semibold text-slate-400">
+                {cursosEnHorario.length} cursos · {totalCreditosHorario} CR
+              </span>
+              {diaHoyNombre && (
+                <span className="px-2 py-0.5 rounded-md bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 font-bold text-[10px]">
+                  Hoy {diaHoyNombre}
+                </span>
+              )}
+              {guardandoEnCloud && (
+                <span className="text-[10px] font-semibold text-blue-500 flex items-center gap-1">
+                  <Cloud className="w-3 h-3" /> Guardando...
+                </span>
+              )}
             </div>
           </div>
         )}
       </div>
 
+      {/* Estado Vacío */}
       {!tieneDatos && (
-        <div className={`border ${tema === 'dark' ? 'bg-[#0e1526] border-slate-800' : 'bg-white border-slate-200 shadow-sm'} rounded-2xl p-8 text-center space-y-4`}>
-          <div className="w-16 h-16 rounded-2xl bg-blue-500/10 border border-blue-500/20 mx-auto flex items-center justify-center text-blue-500">
-            <Calendar className="w-8 h-8" />
+        <div className={`border rounded-2xl p-6 sm:p-8 text-center space-y-3.5 ${cardBg}`}>
+          <div className={`w-12 h-12 rounded-2xl mx-auto flex items-center justify-center border ${
+            isDark ? "bg-blue-600/15 border-blue-500/30 text-blue-400" : "bg-blue-50 border-blue-200 text-blue-700"
+          }`}>
+            <Calendar className="w-6 h-6" />
           </div>
-          <div className="space-y-1">
-            <h3 className={`text-base font-bold ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>
-              Sin cursos configurados en {semestreVista}
+          <div className="space-y-1 max-w-sm mx-auto">
+            <h3 className={`text-sm sm:text-base font-extrabold ${isDark ? "text-white" : "text-slate-900"}`}>
+              Sin cursos en {semestreVista}
             </h3>
-            <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
-              Selecciona los cursos de tu avance académico según tu Malla Curricular y asigna el grupo, aula y docente.
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Agrega tus asignaturas habilitadas y asigna su grupo, aula y docente.
             </p>
           </div>
-
           <button
             type="button"
             onClick={() => setModalOrganizarSemestre(true)}
-            className="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-600 text-white font-bold text-xs transition-colors inline-flex items-center space-x-2 cursor-pointer"
+            className="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-600 text-white font-bold text-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>Organizar Cursos de {semestreVista}</span>
+            <span>Agregar cursos a {semestreVista}</span>
           </button>
         </div>
       )}
@@ -674,6 +668,7 @@ export default function HorarioMatricula() {
       {tieneDatos && modoVista === "agenda" && (
         <VistaAgendaDia
           tema={tema}
+          diaHoyNombre={diaHoyNombre}
           diaFiltroAgenda={diaFiltroAgenda}
           setDiaFiltroAgenda={setDiaFiltroAgenda}
           bloquesPorDiaAgenda={bloquesPorDiaAgenda}
@@ -683,6 +678,7 @@ export default function HorarioMatricula() {
 
       {tieneDatos && modoVista === "tarjetas" && (
         <VistaTarjetasCursos
+          tema={tema}
           mapaGrupoActual={mapaGrupoActual}
           onEditarCurso={setModalEditarCurso}
         />

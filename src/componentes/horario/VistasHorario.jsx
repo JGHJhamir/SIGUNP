@@ -1,6 +1,6 @@
 import React from "react";
-import { Clock, MapPin, User } from "lucide-react";
-import { DIAS_SEMANA } from "./datosHorario";
+import { Clock, MapPin, User, Calendar } from "lucide-react";
+import { DIAS_SEMANA, DIAS_CORTOS } from "./datosHorario";
 
 export function VistaGrillaSemanal({
   tema,
@@ -11,14 +11,18 @@ export function VistaGrillaSemanal({
   setCursoResaltado,
   onEditarCurso
 }) {
+  const isDark = tema === "dark";
+
   const renderizarCeldaGrilla = (codigoGrupo, horaEspecifica, esSubHora = false) => {
     const datos = mapaGrupoActual[codigoGrupo];
     if (!datos) {
       return (
-        <div className={`h-full ${esSubHora ? 'min-h-[38px] sm:min-h-[42px]' : 'min-h-[78px] sm:min-h-[92px]'} flex items-center justify-center text-[10px] sm:text-[11px] ${
-          tema === 'dark' ? 'text-slate-600' : 'text-slate-300'
-        } font-mono select-none`}>
-          —
+        <div
+          className={`h-full ${esSubHora ? "min-h-[42px]" : "min-h-[86px]"} flex items-center justify-center text-[10px] font-mono select-none ${
+            isDark ? "text-slate-700" : "text-slate-300"
+          }`}
+        >
+          ·
         </div>
       );
     }
@@ -27,78 +31,81 @@ export function VistaGrillaSemanal({
     const esOpaco = cursoResaltado && cursoResaltado !== datos.cursoId;
 
     return (
-      <div
+      <button
+        type="button"
         onClick={() => onEditarCurso(datos)}
         onMouseEnter={() => setCursoResaltado(datos.cursoId)}
         onMouseLeave={() => setCursoResaltado(null)}
-        className={`p-1.5 sm:p-2 rounded-xl border h-full ${
-          esSubHora ? 'min-h-[38px] sm:min-h-[42px]' : 'min-h-[78px] sm:min-h-[92px]'
-        } flex flex-col justify-between cursor-pointer transition-all duration-200 relative group overflow-hidden ${
+        className={`w-full text-left p-1.5 sm:p-2 rounded-lg border h-full ${
+          esSubHora ? "min-h-[42px]" : "min-h-[86px]"
+        } flex flex-col justify-between cursor-pointer transition-all overflow-hidden ${
           datos.estilo.card
-        } ${esDestacado ? datos.estilo.glow : ""} ${esOpaco ? "opacity-30 scale-[0.98] blur-[0.3px]" : ""}`}
+        } ${esDestacado ? datos.estilo.glow : ""} ${esOpaco ? "opacity-35" : ""}`}
       >
-        <div className="flex items-center justify-between space-x-1">
-          <span className={`text-[8px] sm:text-[9px] px-1 sm:px-1.5 py-0.2 rounded border ${datos.estilo.badge}`}>
+        <div className="flex items-center justify-between gap-1">
+          <span className={`text-[9px] font-mono px-1.5 py-0.2 rounded ${datos.estilo.badge}`}>
             {datos.cursoId}
           </span>
-          <span className={`text-[8px] sm:text-[9px] font-extrabold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>
+          <span className={`text-[9px] font-mono font-bold ${isDark ? "text-slate-400" : "text-slate-500"}`}>
             {datos.infoGrupo.etiqueta}
           </span>
         </div>
 
-        <div className="my-0.5">
-          <div className="text-[10px] sm:text-[11px] font-extrabold tracking-tight leading-tight line-clamp-2">
+        <div className="my-0.5 min-w-0">
+          <div className="text-[10.5px] sm:text-[11px] font-bold leading-tight line-clamp-2">
             {datos.nombre}
           </div>
-          <div className="text-[8px] sm:text-[9.5px] font-bold text-blue-600 dark:text-blue-300 mt-0.5 flex items-center space-x-1 truncate">
+          <div className={`text-[9px] font-semibold mt-0.5 flex items-center gap-0.5 truncate ${datos.estilo.accentText}`}>
             <MapPin className="w-2.5 h-2.5 shrink-0" />
             <span className="truncate">{datos.aula}</span>
           </div>
         </div>
 
         {!esSubHora && (
-          <div className={`text-[8px] sm:text-[9px] font-mono flex items-center justify-between opacity-80 border-t pt-0.5 ${
-            tema === 'dark' ? 'border-slate-800/40 text-slate-300' : 'border-slate-200 text-slate-700'
+          <div className={`text-[8.5px] font-mono flex items-center justify-between pt-0.5 border-t ${
+            isDark ? "border-white/[0.08] text-slate-400" : "border-slate-900/[0.08] text-slate-500"
           }`}>
             <span className="truncate">{horaEspecifica || datos.infoGrupo.horario}</span>
-            {datos.docente && <User className="w-2.5 h-2.5 text-purple-400 shrink-0 hidden sm:inline-block" />}
+            {datos.docente && <User className="w-2.5 h-2.5 shrink-0 opacity-75" />}
           </div>
         )}
-      </div>
+      </button>
     );
   };
 
   return (
-    <div className={`border ${tema === 'dark' ? 'bg-[#0e1526] border-slate-800' : 'bg-white border-slate-200 shadow-sm'} rounded-2xl overflow-hidden p-3 sm:p-4 print-container`}>
-      <div className="block sm:hidden text-[10px] font-bold text-blue-500 dark:text-blue-400 text-center pb-2 tracking-tight">
-        ← Desliza horizontalmente para ver la grilla completa de Lunes a Viernes →
-      </div>
-      <div className="w-full overflow-x-auto">
-        <table className="w-full border-collapse min-w-[650px] text-xs">
+    <div className={`border rounded-2xl overflow-hidden print-container ${
+      isDark ? "bg-[#121722] border-white/[0.08]" : "bg-white border-slate-200"
+    }`}>
+      <div className="w-full overflow-x-auto no-scrollbar">
+        <table className="w-full border-collapse min-w-[540px] sm:min-w-[660px] text-xs table-fixed">
           <thead>
-            <tr className={`border-b ${tema === 'dark' ? 'border-slate-800 text-slate-400 bg-[#090e1a]' : 'border-slate-200 text-slate-700 bg-slate-100'} text-[10px] sm:text-[11px] font-bold uppercase tracking-wider`}>
-              <th className={`py-2.5 px-3 text-left w-32 border-r ${tema === 'dark' ? 'border-slate-800' : 'border-slate-200'}`}>
-                <div className="flex items-center space-x-1 text-slate-400">
-                  <Clock className="w-3.5 h-3.5 text-blue-500" />
-                  <span>Hora</span>
-                </div>
+            <tr className={`border-b text-[10px] font-bold uppercase tracking-wider ${
+              isDark ? "border-white/[0.08] bg-[#0e131d] text-slate-400" : "border-slate-200 bg-slate-50 text-slate-500"
+            }`}>
+              <th className={`sticky left-0 z-10 py-2 px-1.5 sm:px-2.5 text-center w-[52px] sm:w-[74px] border-r ${
+                isDark ? "border-white/[0.08] bg-[#0e131d]" : "border-slate-200 bg-slate-50"
+              }`}>
+                <Clock className="w-3.5 h-3.5 mx-auto text-blue-500" />
               </th>
               {DIAS_SEMANA.map((dia) => {
                 const esHoy = diaHoyNombre === dia;
                 return (
                   <th
                     key={dia}
-                    className={`py-2.5 px-2 text-center border-r ${
-                      tema === 'dark' ? 'border-slate-800/80' : 'border-slate-200'
-                    } ${esHoy ? "bg-emerald-500/10 text-emerald-400 font-black" : ""}`}
+                    className={`py-2 px-1.5 text-center border-r last:border-r-0 ${
+                      isDark ? "border-white/[0.06]" : "border-slate-200/80"
+                    } ${esHoy ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : ""}`}
                   >
-                    <span>{dia}</span>
-                    {esHoy && <span className="ml-1 text-[8px] bg-emerald-500/20 text-emerald-400 px-1 py-0.2 rounded">Hoy</span>}
+                    <span className="sm:hidden">{DIAS_CORTOS[dia]}</span>
+                    <span className="hidden sm:inline">{dia}</span>
+                    {esHoy && <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 ml-1 align-middle" />}
                   </th>
                 );
               })}
             </tr>
           </thead>
+
           <tbody>
             {estructuraHorarioFiltrada.map((fila) => {
               if (fila.tipoFila === "recreo" || fila.tipoFila === "almuerzo") {
@@ -106,17 +113,23 @@ export function VistaGrillaSemanal({
                 return (
                   <tr
                     key={fila.identificadorFila}
-                    className={`text-[10px] ${
+                    className={`text-[9.5px] ${
                       esAlmuerzo
-                        ? tema === 'dark' ? "bg-amber-950/40 text-amber-300 border-y border-amber-800/60" : "bg-amber-50 text-amber-900 border-y border-amber-200"
-                        : tema === 'dark' ? "bg-slate-950/80 text-slate-400 border-y border-slate-800/60" : "bg-slate-100/90 text-slate-600 border-y border-slate-200"
+                        ? isDark
+                          ? "bg-amber-500/[0.08] text-amber-300 border-y border-amber-500/20"
+                          : "bg-amber-50/80 text-amber-800 border-y border-amber-200/70"
+                        : isDark
+                          ? "bg-[#0b0e14] text-slate-500 border-y border-white/[0.06]"
+                          : "bg-slate-50/90 text-slate-500 border-y border-slate-200/70"
                     }`}
                   >
-                    <td className={`py-1.5 px-3 font-mono font-bold border-r ${tema === 'dark' ? 'border-slate-800' : 'border-slate-200'}`}>
-                      {fila.unicaHora}
+                    <td className={`sticky left-0 z-10 py-1 px-1 text-center font-mono font-semibold border-r ${
+                      isDark ? "border-white/[0.08] bg-[#0b0e14]" : "border-slate-200 bg-slate-50"
+                    }`}>
+                      {fila.unicaHora.split(" - ")[0]}
                     </td>
-                    <td colSpan={5} className="py-1.5 px-2 text-center font-extrabold uppercase text-[10px] tracking-wider">
-                      {esAlmuerzo ? "Receso / Horario de Almuerzo" : "Receso Intermedio (10 min)"}
+                    <td colSpan={5} className="py-1 px-2 text-center font-semibold tracking-wide">
+                      {esAlmuerzo ? `Almuerzo · ${fila.unicaHora}` : `Receso · ${fila.unicaHora}`}
                     </td>
                   </tr>
                 );
@@ -124,22 +137,30 @@ export function VistaGrillaSemanal({
 
               return (
                 <React.Fragment key={fila.identificadorFila}>
-                  <tr className={`border-b ${tema === 'dark' ? 'border-slate-800/40' : 'border-slate-200/60'}`}>
-                    <td className={`py-2 px-3 border-r ${tema === 'dark' ? 'border-slate-800' : 'border-slate-200'} align-middle`}>
-                      <div className={`text-[11px] font-black ${tema === 'dark' ? 'text-slate-200' : 'text-slate-800'}`}>{fila.primeraHoraPedagogica}</div>
+                  <tr className={`border-b ${isDark ? "border-white/[0.04]" : "border-slate-100"}`}>
+                    <td className={`sticky left-0 z-10 py-1.5 px-1 text-center border-r align-middle font-mono ${
+                      isDark ? "border-white/[0.08] bg-[#121722]" : "border-slate-200 bg-white"
+                    }`}>
+                      <div className={`text-[10px] font-bold ${isDark ? "text-slate-200" : "text-slate-800"}`}>
+                        {fila.horaCorta1}
+                      </div>
                     </td>
-                    <td rowSpan={2} className="p-1 align-stretch">{renderizarCeldaGrilla(fila.diaLunes, fila.rangoHorario, false)}</td>
-                    <td rowSpan={2} className="p-1 align-stretch">{renderizarCeldaGrilla(fila.diaMartes, fila.rangoHorario, false)}</td>
-                    <td rowSpan={1} className="p-1 align-stretch">{renderizarCeldaGrilla(fila.diaMiercolesPrimeraHora, fila.primeraHoraPedagogica, true)}</td>
-                    <td rowSpan={2} className="p-1 align-stretch">{renderizarCeldaGrilla(fila.diaJueves, fila.rangoHorario, false)}</td>
-                    <td rowSpan={2} className="p-1 align-stretch">{renderizarCeldaGrilla(fila.diaViernes, fila.rangoHorario, false)}</td>
+                    <td rowSpan={2} className="p-1 align-top">{renderizarCeldaGrilla(fila.diaLunes, fila.rangoHorario, false)}</td>
+                    <td rowSpan={2} className="p-1 align-top">{renderizarCeldaGrilla(fila.diaMartes, fila.rangoHorario, false)}</td>
+                    <td rowSpan={1} className="p-1 align-top">{renderizarCeldaGrilla(fila.diaMiercolesPrimeraHora, fila.primeraHoraPedagogica, true)}</td>
+                    <td rowSpan={2} className="p-1 align-top">{renderizarCeldaGrilla(fila.diaJueves, fila.rangoHorario, false)}</td>
+                    <td rowSpan={2} className="p-1 align-top">{renderizarCeldaGrilla(fila.diaViernes, fila.rangoHorario, false)}</td>
                   </tr>
 
-                  <tr className={`border-b ${tema === 'dark' ? 'border-slate-800/80' : 'border-slate-200'}`}>
-                    <td className={`py-2 px-3 border-r ${tema === 'dark' ? 'border-slate-800' : 'border-slate-200'} align-middle`}>
-                      <div className={`text-[10px] font-mono font-semibold ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>{fila.segundaHoraPedagogica}</div>
+                  <tr className={`border-b ${isDark ? "border-white/[0.08]" : "border-slate-200/80"}`}>
+                    <td className={`sticky left-0 z-10 py-1.5 px-1 text-center border-r align-middle font-mono ${
+                      isDark ? "border-white/[0.08] bg-[#121722]" : "border-slate-200 bg-white"
+                    }`}>
+                      <div className="text-[9.5px] font-medium text-slate-400">
+                        {fila.horaCorta2}
+                      </div>
                     </td>
-                    <td rowSpan={1} className="p-1 align-stretch">{renderizarCeldaGrilla(fila.diaMiercolesSegundaHora, fila.segundaHoraPedagogica, true)}</td>
+                    <td rowSpan={1} className="p-1 align-top">{renderizarCeldaGrilla(fila.diaMiercolesSegundaHora, fila.segundaHoraPedagogica, true)}</td>
                   </tr>
                 </React.Fragment>
               );
@@ -153,103 +174,156 @@ export function VistaGrillaSemanal({
 
 export function VistaAgendaDia({
   tema,
+  diaHoyNombre,
   diaFiltroAgenda,
   setDiaFiltroAgenda,
   bloquesPorDiaAgenda,
   onEditarCurso
 }) {
+  const isDark = tema === "dark";
+  const clasesDelDia = (bloquesPorDiaAgenda[diaFiltroAgenda] || []).filter((item) => !item.esPausa);
+
   return (
-    <div className={`border ${tema === 'dark' ? 'bg-[#0e1526] border-slate-800' : 'bg-white border-slate-200 shadow-sm'} rounded-2xl p-4 sm:p-6 space-y-5`}>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
-        <h2 className="text-base font-black flex items-center space-x-2">
-          <span>Cronograma del {diaFiltroAgenda}</span>
-        </h2>
-        <div className="flex space-x-1 overflow-x-auto no-scrollbar">
-          {DIAS_SEMANA.map((d) => (
+    <div className={`border rounded-2xl p-3.5 sm:p-5 space-y-3.5 ${
+      isDark ? "bg-[#121722] border-white/[0.08]" : "bg-white border-slate-200"
+    }`}>
+      {/* Selector de días en 5 columnas fijas (cabe perfecto en iPhone sin scroll) */}
+      <div className="grid grid-cols-5 gap-1.5">
+        {DIAS_SEMANA.map((d) => {
+          const cantidad = (bloquesPorDiaAgenda[d] || []).filter((i) => !i.esPausa).length;
+          const activo = diaFiltroAgenda === d;
+          const esHoy = diaHoyNombre === d;
+
+          return (
             <button
               key={d}
               type="button"
               onClick={() => setDiaFiltroAgenda(d)}
-              className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition-colors shrink-0 ${
-                diaFiltroAgenda === d
-                  ? "bg-blue-600 text-white"
-                  : tema === 'dark' ? "bg-slate-800 text-slate-400 hover:text-white" : "bg-slate-100 text-slate-600 hover:text-slate-900"
+              className={`py-2 px-1 rounded-xl border text-center cursor-pointer transition-colors flex flex-col items-center justify-center gap-0.5 ${
+                activo
+                  ? "bg-blue-700 border-blue-700 text-white"
+                  : isDark
+                    ? "bg-[#0b0e14] border-white/[0.08] text-slate-300 hover:border-white/20"
+                    : "bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300"
               }`}
             >
-              {d}
+              <span className="text-[11px] font-bold flex items-center gap-1">
+                <span>{DIAS_CORTOS[d]}</span>
+                {esHoy && <span className={`w-1.5 h-1.5 rounded-full ${activo ? "bg-emerald-300" : "bg-emerald-500"}`} />}
+              </span>
+              <span className={`text-[9.5px] font-mono ${activo ? "text-blue-100" : "text-slate-400"}`}>
+                {cantidad > 0 ? `${cantidad} cl.` : "Libre"}
+              </span>
             </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="space-y-3">
-        {bloquesPorDiaAgenda[diaFiltroAgenda]?.map((item, idx) => {
-          if (item.esPausa) return null;
-          const c = item.curso;
-          return (
-            <div
-              key={idx}
-              onClick={() => onEditarCurso(c)}
-              className={`p-4 rounded-2xl border flex items-center justify-between gap-4 cursor-pointer transition-colors ${c.estilo.card}`}
-            >
-              <div className="space-y-1">
-                <div className="flex items-center space-x-2">
-                  <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded border ${c.estilo.badge}`}>{c.cursoId}</span>
-                  <span className="text-xs font-black">{c.infoGrupo.etiqueta}</span>
-                  <span className="text-xs font-bold text-blue-500 flex items-center space-x-1">
-                    <MapPin className="w-3 h-3" />
-                    <span>{c.aula}</span>
-                  </span>
-                </div>
-                <h3 className="text-sm font-black">{c.nombre}</h3>
-                {c.docente && <p className="text-xs opacity-80">Prof: {c.docente}</p>}
-              </div>
-
-              <div className="text-right font-mono text-xs font-bold">
-                <div>{item.hora}</div>
-                <div className="text-[10px] opacity-75">{c.infoGrupo.diasTexto}</div>
-              </div>
-            </div>
           );
         })}
       </div>
+
+      {/* Lista del día seleccionado */}
+      {clasesDelDia.length === 0 ? (
+        <div className={`py-8 px-4 rounded-xl border border-dashed text-center space-y-1.5 ${
+          isDark ? "border-white/10 bg-[#0b0e14]/60" : "border-slate-200 bg-slate-50"
+        }`}>
+          <Calendar className="w-6 h-6 mx-auto text-slate-400 opacity-60" />
+          <p className={`text-xs font-bold ${isDark ? "text-slate-200" : "text-slate-800"}`}>
+            {diaFiltroAgenda} sin clases
+          </p>
+          <p className="text-[11px] text-slate-400">
+            No tienes cursos asignados este día.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {clasesDelDia.map((item, idx) => {
+            const c = item.curso;
+            return (
+              <button
+                key={`${c.cursoId}-${idx}`}
+                type="button"
+                onClick={() => onEditarCurso(c)}
+                className={`w-full text-left p-3 sm:p-3.5 rounded-xl border flex items-center justify-between gap-3 cursor-pointer transition-colors ${c.estilo.card}`}
+              >
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${c.estilo.badge}`}>
+                      {c.cursoId}
+                    </span>
+                    <span className={`text-[10px] font-mono font-bold ${isDark ? "text-slate-300" : "text-slate-600"}`}>
+                      {c.infoGrupo.etiqueta}
+                    </span>
+                    <span className={`text-[11px] font-semibold flex items-center gap-1 ${c.estilo.accentText}`}>
+                      <MapPin className="w-3 h-3 shrink-0" />
+                      <span className="truncate">{c.aula}</span>
+                    </span>
+                  </div>
+                  <h3 className="text-xs sm:text-sm font-extrabold leading-snug">{c.nombre}</h3>
+                  {c.docente && (
+                    <p className={`text-[11px] flex items-center gap-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+                      <User className="w-3 h-3 shrink-0" />
+                      <span className="truncate">{c.docente}</span>
+                    </p>
+                  )}
+                </div>
+
+                <div className="text-right font-mono shrink-0">
+                  <div className={`text-xs font-extrabold ${isDark ? "text-white" : "text-slate-900"}`}>
+                    {item.hora}
+                  </div>
+                  <div className="text-[10px] text-slate-400 mt-0.5">{c.infoGrupo.diasTexto}</div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
 
-export function VistaTarjetasCursos({ mapaGrupoActual, onEditarCurso }) {
+export function VistaTarjetasCursos({ tema, mapaGrupoActual, onEditarCurso }) {
+  const isDark = tema === "dark";
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
       {Object.values(mapaGrupoActual).map((c) => (
-        <div
+        <button
           key={c.cursoId}
+          type="button"
           onClick={() => onEditarCurso(c)}
-          className={`p-5 rounded-2xl border space-y-3 cursor-pointer transition-colors ${c.estilo.card}`}
+          className={`w-full text-left p-3.5 sm:p-4 rounded-2xl border space-y-2.5 cursor-pointer transition-colors ${c.estilo.card}`}
         >
-          <div className="flex items-center justify-between">
-            <span className={`text-xs font-black px-2.5 py-0.5 rounded border ${c.estilo.badge}`}>{c.cursoId}</span>
-            <span className="text-xs font-black px-2.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-white">{c.infoGrupo.etiqueta}</span>
+          <div className="flex items-center justify-between gap-2">
+            <span className={`text-[10px] font-mono px-2 py-0.5 rounded ${c.estilo.badge}`}>
+              {c.cursoId}
+            </span>
+            <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${
+              isDark ? "bg-[#0b0e14] border-white/10 text-slate-200" : "bg-white border-slate-200 text-slate-700"
+            }`}>
+              {c.infoGrupo.etiqueta}
+            </span>
           </div>
 
-          <div>
-            <h3 className="text-base font-black leading-tight">{c.nombre}</h3>
-            <div className="text-xs font-bold text-blue-500 mt-1 flex items-center space-x-1">
-              <MapPin className="w-3.5 h-3.5" />
-              <span>Aula: {c.aula}</span>
+          <div className="space-y-1">
+            <h3 className="text-sm font-extrabold leading-snug">{c.nombre}</h3>
+            <div className={`text-xs font-semibold flex items-center gap-1.5 ${c.estilo.accentText}`}>
+              <MapPin className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{c.aula}</span>
             </div>
             {c.docente && (
-              <div className="text-xs text-slate-300 mt-0.5 flex items-center space-x-1">
-                <User className="w-3.5 h-3.5 text-purple-400" />
-                <span>Profesor: {c.docente}</span>
+              <div className={`text-xs flex items-center gap-1.5 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+                <User className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{c.docente}</span>
               </div>
             )}
           </div>
 
-          <div className="pt-2 border-t border-slate-700/50 text-xs flex justify-between">
-            <span>Días: <strong>{c.infoGrupo.diasTexto}</strong></span>
-            <span className="font-mono text-blue-400">{c.infoGrupo.horario}</span>
+          <div className={`pt-2 border-t text-[11px] flex items-center justify-between gap-2 ${
+            isDark ? "border-white/[0.08] text-slate-300" : "border-slate-900/[0.08] text-slate-600"
+          }`}>
+            <span className="font-semibold">{c.infoGrupo.diasTexto}</span>
+            <span className="font-mono font-bold">{c.infoGrupo.horario}</span>
           </div>
-        </div>
+        </button>
       ))}
     </div>
   );
