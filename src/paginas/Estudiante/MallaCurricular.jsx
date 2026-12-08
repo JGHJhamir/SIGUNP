@@ -17,8 +17,7 @@ import {
   Filter,
   GitBranch,
   BarChart3,
-  Copy,
-  TrendingUp
+  Copy
 } from "lucide-react";
 import {
   obtenerPlanPorKey,
@@ -27,6 +26,8 @@ import {
   obtenerNombreCarreraActual,
   CARRERAS_DISPONIBLES
 } from "../../datos/planesEstudio";
+import GraficoAvanceCiclos from "../../componentes/malla/GraficoAvanceCiclos";
+import ModalDetalleCurso from "../../componentes/malla/ModalDetalleCurso";
 
 export default function MallaCurricular() {
   const { tema } = useTema();
@@ -471,7 +472,7 @@ export default function MallaCurricular() {
           {/* Cursos Aprobados */}
           <div className={`p-2.5 sm:p-3 rounded-xl border ${
             tema === 'dark' ? 'bg-[#090e1a]/80 border-slate-800/80' : 'bg-slate-50/80 border-slate-200'
-          } flex flex-col justify-between liquid-btn`}>
+          } flex flex-col justify-between`}>
             <div className="flex justify-between items-center text-[9px] sm:text-[10px] font-bold text-blue-500 uppercase tracking-wider truncate">
               <span>Cursos</span>
               <span className="bg-blue-500/10 text-blue-500 px-1 py-0.2 rounded font-bold border border-blue-500/20 text-[8px] sm:text-[9px]">{porcentajeObligatorios}%</span>
@@ -489,7 +490,7 @@ export default function MallaCurricular() {
           {/* Créditos Acumulados */}
           <div className={`p-2.5 sm:p-3 rounded-xl border ${
             tema === 'dark' ? 'bg-[#090e1a]/80 border-slate-800/80' : 'bg-slate-50/80 border-slate-200'
-          } flex flex-col justify-between liquid-btn`}>
+          } flex flex-col justify-between`}>
             <div className="flex justify-between items-center text-[9px] sm:text-[10px] font-bold text-emerald-500 uppercase tracking-wider truncate">
               <span>Créditos</span>
               <span className="bg-emerald-500/10 text-emerald-500 px-1 py-0.2 rounded font-bold border border-emerald-500/20 text-[8px] sm:text-[9px]">{porcentajeProgreso}%</span>
@@ -507,7 +508,7 @@ export default function MallaCurricular() {
           {/* Avance Global */}
           <div className={`p-2.5 sm:p-3 rounded-xl border ${
             tema === 'dark' ? 'bg-[#090e1a]/80 border-slate-800/80' : 'bg-slate-50/80 border-slate-200'
-          } flex flex-col justify-between liquid-btn`}>
+          } flex flex-col justify-between`}>
             <div className="flex justify-between items-center text-[9px] sm:text-[10px] font-bold text-purple-500 uppercase tracking-wider truncate">
               <span>Avance</span>
               <span className="text-purple-500 font-bold text-[8px] sm:text-[9px]">{porcentajeProgreso}%</span>
@@ -524,108 +525,16 @@ export default function MallaCurricular() {
 
         </div>
 
-        {/* Gráfico Interactivo de Barras por Ciclo (Aprobados vs Disponibles vs Bloqueados) */}
-        {mostrarGrafico && (
-          <div className={`pt-3 border-t ${tema === 'dark' ? 'border-white/[0.08]' : 'border-slate-200'} space-y-2.5`}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className={`text-[11px] font-bold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'} flex items-center gap-1.5`}>
-                <BarChart3 className="w-3.5 h-3.5 text-blue-500" />
-                Cursos por ciclo (toca una barra para ir al ciclo)
-              </span>
-              <div className="flex items-center gap-3 text-[10px] font-semibold">
-                <span className="flex items-center gap-1 text-emerald-500">
-                  <span className="w-2 h-2 rounded-xs bg-emerald-500"></span> Aprobados
-                </span>
-                <span className="flex items-center gap-1 text-blue-500">
-                  <span className="w-2 h-2 rounded-xs bg-blue-500"></span> Disponibles
-                </span>
-                <span className={`flex items-center gap-1 ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
-                  <span className={`w-2 h-2 rounded-xs ${tema === 'dark' ? 'bg-slate-700' : 'bg-slate-300'}`}></span> Faltantes
-                </span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-10 gap-1.5 sm:gap-2 items-end h-24 pt-2">
-              {estadisticasPorCiclo.map((item) => {
-                const alturaTotalPct = Math.max(20, Math.round((item.total / maxCursosCiclo) * 100));
-                const pctAprob = Math.round((item.aprobados / item.total) * 100);
-                const pctDisp = Math.round((item.disponibles / item.total) * 100);
-                const pctBloq = Math.max(0, 100 - pctAprob - pctDisp);
-                const esActivo = cicloActivo === item.numeroCiclo;
-
-                return (
-                  <button
-                    key={item.numeroCiclo}
-                    type="button"
-                    onClick={() => setCicloActivo(item.numeroCiclo)}
-                    title={`${item.etiqueta}: ${item.aprobados} aprobados, ${item.disponibles} disponibles, ${item.bloqueados} bloqueados`}
-                    className={`flex flex-col items-center justify-end h-full group cursor-pointer rounded-lg px-0.5 py-0.5 transition-colors ${
-                      esActivo ? (tema === 'dark' ? 'bg-blue-500/15 ring-1 ring-blue-500/40' : 'bg-blue-50 ring-1 ring-blue-300') : ''
-                    }`}
-                  >
-                    <span className={`text-[9px] font-mono font-bold mb-1 ${
-                      item.faltantes === 0
-                        ? 'text-emerald-500'
-                        : tema === 'dark' ? 'text-slate-400' : 'text-slate-500'
-                    }`}>
-                      {item.faltantes === 0 ? "✓" : `-${item.faltantes}`}
-                    </span>
-                    <div
-                      className="w-full max-w-[22px] rounded-md overflow-hidden flex flex-col-reverse bg-slate-200 dark:bg-slate-800"
-                      style={{ height: `${alturaTotalPct}%` }}
-                    >
-                      {pctAprob > 0 && <div className="w-full bg-emerald-500 transition-all duration-300" style={{ height: `${pctAprob}%` }} />}
-                      {pctDisp > 0 && <div className="w-full bg-blue-500 transition-all duration-300" style={{ height: `${pctDisp}%` }} />}
-                      {pctBloq > 0 && <div className={`w-full ${tema === 'dark' ? 'bg-slate-700' : 'bg-slate-300'} transition-all duration-300`} style={{ height: `${pctBloq}%` }} />}
-                    </div>
-                    <span className={`text-[9px] font-mono font-bold mt-1 ${
-                      esActivo ? 'text-blue-600 dark:text-blue-400' : tema === 'dark' ? 'text-slate-400' : 'text-slate-500'
-                    }`}>
-                      {item.etiqueta}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Ruta Crítica: Cursos Disponibles que más asignaturas desbloquean */}
-        {cursosRutaCritica.length > 0 && (
-          <div className={`pt-2.5 border-t ${tema === 'dark' ? 'border-white/[0.08]' : 'border-slate-200'} space-y-2`}>
-            <div className="flex items-center justify-between">
-              <span className={`text-[11px] font-bold flex items-center gap-1.5 ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>
-                <TrendingUp className="w-3.5 h-3.5 text-amber-500" />
-                Prioridad recomendada (abren más cursos)
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-              {cursosRutaCritica.map((curso) => (
-                <button
-                  key={curso.id}
-                  type="button"
-                  onClick={() => {
-                    setCicloActivo(curso.numeroCiclo);
-                    setCursoDetalleModal(curso);
-                  }}
-                  className={`shrink-0 px-2.5 py-1.5 rounded-xl border text-left transition-colors cursor-pointer flex items-center gap-2 ${
-                    tema === 'dark'
-                      ? 'bg-[#0b0e14] border-white/10 hover:border-amber-500/40'
-                      : 'bg-slate-50 border-slate-200 hover:border-amber-400'
-                  }`}
-                >
-                  <span className="font-mono text-[10px] font-bold text-blue-600 dark:text-blue-400">{curso.id}</span>
-                  <span className={`text-[11px] font-semibold max-w-[130px] truncate ${tema === 'dark' ? 'text-slate-200' : 'text-slate-800'}`}>
-                    {curso.nombre}
-                  </span>
-                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                    +{curso.desbloquea}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        <GraficoAvanceCiclos
+          tema={tema}
+          mostrarGrafico={mostrarGrafico}
+          estadisticasPorCiclo={estadisticasPorCiclo}
+          maxCursosCiclo={maxCursosCiclo}
+          cicloActivo={cicloActivo}
+          setCicloActivo={setCicloActivo}
+          cursosRutaCritica={cursosRutaCritica}
+          onSeleccionarCursoModal={setCursoDetalleModal}
+        />
       </div>
 
       {/* Alertas Toasts */}
@@ -670,7 +579,7 @@ export default function MallaCurricular() {
                 key={sem.numeroCiclo}
                 type="button"
                 onClick={() => setCicloActivo(sem.numeroCiclo)}
-                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition-all shrink-0 flex items-center space-x-1 cursor-pointer liquid-btn ${
+                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition-colors shrink-0 flex items-center space-x-1 cursor-pointer ${
                   esActivo
                     ? "bg-blue-600 text-white shadow-xs scale-102"
                     : esCompleto
@@ -699,7 +608,7 @@ export default function MallaCurricular() {
           <button
             type="button"
             onClick={() => setCicloActivo("electivos")}
-            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition-all shrink-0 flex items-center space-x-1 cursor-pointer liquid-btn ${
+            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition-colors shrink-0 flex items-center space-x-1 cursor-pointer ${
               cicloActivo === "electivos"
                 ? "bg-purple-600 text-white shadow-xs scale-102"
                 : tema === 'dark'
@@ -714,7 +623,7 @@ export default function MallaCurricular() {
           <button
             type="button"
             onClick={() => setCicloActivo("todos")}
-            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition-all shrink-0 flex items-center space-x-1 cursor-pointer liquid-btn ${
+            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition-colors shrink-0 flex items-center space-x-1 cursor-pointer ${
               cicloActivo === "todos"
                 ? "bg-blue-600 text-white shadow-xs scale-102"
                 : tema === 'dark'
@@ -844,7 +753,7 @@ export default function MallaCurricular() {
                     <div
                       key={curso.id}
                       onClick={() => setCursoDetalleModal(curso)}
-                      className={`p-2 sm:p-2.5 rounded-xl border transition-all flex items-center justify-between gap-2 cursor-pointer liquid-btn hover-scale-pop ${
+                      className={`p-2 sm:p-2.5 rounded-xl border transition-colors flex items-center justify-between gap-2 cursor-pointer ${
                         estaAprobado
                           ? tema === 'dark'
                             ? "bg-emerald-950/25 border-emerald-500/30 text-emerald-100 hover:border-emerald-500/50"
@@ -936,211 +845,17 @@ export default function MallaCurricular() {
         })}
       </div>
 
-      {/* Modal Interactivo de Árbol de Dependencias del Curso */}
-      {cursoDetalleModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
-          <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl liquid-glass-card border border-white/20 p-4 sm:p-6 space-y-4 sm:space-y-5 shadow-2xl animate-scaleUp">
-            
-            {/* Cabecera del Modal */}
-            <div className="flex items-start justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-500/15 text-blue-400 border border-blue-500/30">
-                    {cursoDetalleModal.cicloNombre || `Ciclo ${cursoDetalleModal.numeroCiclo}`}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-500/15 text-purple-400 border border-purple-500/30">
-                    {cursoDetalleModal.id}
-                  </span>
-                  <span className={`text-[10px] font-bold ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
-                    {cursoDetalleModal.creditos} Créditos
-                  </span>
-                </div>
-                <h2 className={`text-lg sm:text-xl font-black ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>
-                  {cursoDetalleModal.nombre}
-                </h2>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setCursoDetalleModal(null)}
-                className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Subtítulo Árbol Flujo */}
-            <div className="flex items-center space-x-2 text-xs font-bold text-blue-500 uppercase tracking-wider">
-              <GitBranch className="w-4 h-4" />
-              <span>Flujo Curricular: Requisitos y Cadena de Desbloqueo</span>
-            </div>
-
-            {/* Estructura del Árbol (3 Capas: Requisitos -> Actual -> Abre) */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
-              
-              {/* Columna 1: Cursos Anteriores (Requisitos) */}
-              <div className={`p-3 rounded-2xl border ${
-                tema === 'dark' ? 'bg-[#090e1a]/80 border-slate-800' : 'bg-slate-50 border-slate-200'
-              } space-y-2 flex flex-col justify-between`}>
-                <div>
-                  <div className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-2 flex items-center justify-between">
-                    <span>Requisitos Previos</span>
-                    <span className="text-amber-500 font-bold">{requisitosPreviosModal.length}</span>
-                  </div>
-
-                  {requisitosPreviosModal.length === 0 ? (
-                    <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-semibold text-emerald-400 text-center">
-                      ✨ Libre Matrícula (Sin prerrequisitos anteriores)
-                    </div>
-                  ) : (
-                    <div className="space-y-1.5">
-                      {requisitosPreviosModal.map((req) => {
-                        const reqAprobado = aprobados.includes(req.id);
-                        return (
-                          <div
-                            key={req.id}
-                            onClick={() => setCursoDetalleModal(req)}
-                            className={`p-2 rounded-xl border text-left cursor-pointer transition-all hover:scale-102 ${
-                              reqAprobado
-                                ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
-                                : "bg-rose-500/10 border-rose-500/30 text-rose-300"
-                            }`}
-                            title="Haz clic para inspeccionar este prerrequisito"
-                          >
-                            <div className="flex items-center justify-between text-[10px] font-black">
-                              <span>{req.id}</span>
-                              <span>{reqAprobado ? "✓ Aprobado" : "🔒 Pendiente"}</span>
-                            </div>
-                            <div className="text-xs font-bold truncate mt-0.5">{req.nombre}</div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Columna 2: Nodo Central (Curso Seleccionado) */}
-              <div className={`p-3.5 rounded-2xl border-2 ${
-                obtenerEstadoCurso(cursoDetalleModal) === 'aprobado'
-                  ? 'border-emerald-500 bg-emerald-500/10'
-                  : obtenerEstadoCurso(cursoDetalleModal) === 'disponible'
-                  ? 'border-blue-500 bg-blue-500/10'
-                  : 'border-slate-700 bg-slate-900/80'
-              } flex flex-col justify-between space-y-3 relative overflow-hidden glare-hover shadow-lg`}>
-                <div className="space-y-1 text-center">
-                  <span className="text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-blue-600 text-white">
-                    Curso Seleccionado
-                  </span>
-                  <div className="text-xs font-black tracking-tight text-white mt-2">
-                    {cursoDetalleModal.id}
-                  </div>
-                  <div className="text-sm font-black text-white leading-tight">
-                    {cursoDetalleModal.nombre}
-                  </div>
-                  <div className="text-[11px] font-bold text-slate-300 mt-1">
-                    {cursoDetalleModal.creditos} CR · {cursoDetalleModal.cicloNombre || `Ciclo ${cursoDetalleModal.numeroCiclo}`}
-                  </div>
-                </div>
-
-                {/* Badge de Estado del Curso */}
-                <div className="text-center pt-2">
-                  {obtenerEstadoCurso(cursoDetalleModal) === 'aprobado' && (
-                    <span className="px-3 py-1 rounded-xl bg-emerald-500 text-white text-xs font-extrabold inline-flex items-center space-x-1 shadow-xs">
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>APROBADO</span>
-                    </span>
-                  )}
-                  {obtenerEstadoCurso(cursoDetalleModal) === 'disponible' && (
-                    <span className="px-3 py-1 rounded-xl bg-blue-600 text-white text-xs font-extrabold inline-flex items-center space-x-1 shadow-xs animate-pulse">
-                      <Unlock className="w-4 h-4" />
-                      <span>DISPONIBLE</span>
-                    </span>
-                  )}
-                  {obtenerEstadoCurso(cursoDetalleModal) === 'bloqueado' && (
-                    <span className="px-3 py-1 rounded-xl bg-slate-800 text-slate-400 border border-slate-700 text-xs font-extrabold inline-flex items-center space-x-1">
-                      <Lock className="w-4 h-4" />
-                      <span>BLOQUEADO</span>
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Columna 3: Cursos que Abre (Post-requisitos) */}
-              <div className={`p-3 rounded-2xl border ${
-                tema === 'dark' ? 'bg-[#090e1a]/80 border-slate-800' : 'bg-slate-50 border-slate-200'
-              } space-y-2 flex flex-col justify-between`}>
-                <div>
-                  <div className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-2 flex items-center justify-between">
-                    <span>Cursos que Abre</span>
-                    <span className="text-purple-400 font-bold">{cursosQueAbreModal.length}</span>
-                  </div>
-
-                  {cursosQueAbreModal.length === 0 ? (
-                    <div className="p-3 rounded-xl bg-slate-800/50 border border-slate-700 text-[11px] font-semibold text-slate-400 text-center">
-                      🏁 Último nivel de la cadena
-                    </div>
-                  ) : (
-                    <div className="space-y-1.5 max-h-48 overflow-y-auto">
-                      {cursosQueAbreModal.map((post) => {
-                        const postAprobado = aprobados.includes(post.id);
-                        return (
-                          <div
-                            key={post.id}
-                            onClick={() => setCursoDetalleModal(post)}
-                            className={`p-2 rounded-xl border text-left cursor-pointer transition-all hover:scale-102 ${
-                              postAprobado
-                                ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
-                                : "bg-purple-500/10 border-purple-500/30 text-purple-300"
-                            }`}
-                            title="Haz clic para inspeccionar este curso posterior"
-                          >
-                            <div className="flex items-center justify-between text-[10px] font-black">
-                              <span>{post.id}</span>
-                              <span className="text-[9px] font-bold">Ciclo {post.numeroCiclo}</span>
-                            </div>
-                            <div className="text-xs font-bold truncate mt-0.5">{post.nombre}</div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-            </div>
-
-            {/* Footer con Botón de Marcado de Aprobación */}
-            <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
-              {obtenerEstadoCurso(cursoDetalleModal) === 'aprobado' ? (
-                <button
-                  type="button"
-                  onClick={() => manejarClickCurso(cursoDetalleModal)}
-                  className="w-full py-2.5 sm:py-3 rounded-xl bg-rose-600/20 hover:bg-rose-600 border border-rose-500/40 text-rose-300 hover:text-white font-extrabold text-xs sm:text-sm transition-all flex items-center justify-center space-x-2 cursor-pointer shadow-md"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                  <span>Desmarcar Aprobado</span>
-                </button>
-              ) : obtenerEstadoCurso(cursoDetalleModal) === 'disponible' ? (
-                <button
-                  type="button"
-                  onClick={() => manejarClickCurso(cursoDetalleModal)}
-                  className="w-full py-2.5 sm:py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-xs sm:text-sm transition-all flex items-center justify-center space-x-2 cursor-pointer shadow-lg active:scale-98 glare-hover"
-                >
-                  <Zap className="w-4 h-4 text-amber-300" />
-                  <span>¡Marcar como Aprobado! 🎉</span>
-                </button>
-              ) : (
-                <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs text-rose-400 font-semibold flex items-center space-x-2">
-                  <Lock className="w-4 h-4 text-rose-400 shrink-0" />
-                  <span>Este curso está bloqueado. Aprueba los requisitos previos resaltados arriba para habilitarlo.</span>
-                </div>
-              )}
-            </div>
-
-          </div>
-        </div>
-      )}
+      <ModalDetalleCurso
+        tema={tema}
+        curso={cursoDetalleModal}
+        aprobados={aprobados}
+        requisitosPrevios={requisitosPreviosModal}
+        cursosQueAbre={cursosQueAbreModal}
+        obtenerEstadoCurso={obtenerEstadoCurso}
+        onSeleccionarCurso={setCursoDetalleModal}
+        onToggleAprobar={manejarClickCurso}
+        onCerrar={() => setCursoDetalleModal(null)}
+      />
 
     </div>
   );

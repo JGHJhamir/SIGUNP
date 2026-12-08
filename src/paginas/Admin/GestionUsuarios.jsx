@@ -317,7 +317,7 @@ export default function GestionUsuarios() {
             <button
               key={rol}
               onClick={() => setFiltroRol(rol)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer liquid-btn ${
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
                 filtroRol === rol
                   ? "bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-500/25"
                   : tema === 'dark'

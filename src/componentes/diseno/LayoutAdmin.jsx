@@ -12,7 +12,6 @@ import {
   ShieldCheck,
   ChevronRight,
   GraduationCap,
-  Search,
   Menu,
   X,
   ExternalLink
@@ -282,19 +281,6 @@ export default function LayoutAdmin() {
           </div>
 
           <div className="flex items-center space-x-2.5">
-            <div className="relative hidden lg:block">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder="Buscar..."
-                className={`w-56 pl-8 pr-3 py-1.5 text-xs rounded-lg border outline-none transition-colors ${
-                  tema === 'dark'
-                    ? 'bg-[#121722] border-white/10 text-slate-200 focus:border-blue-500'
-                    : 'bg-slate-50 border-slate-200 text-slate-800 focus:border-blue-600'
-                }`}
-              />
-            </div>
-
             <button
               onClick={alternarTema}
               title={tema === 'dark' ? "Cambiar a Modo Claro" : "Cambiar a Modo Oscuro"}

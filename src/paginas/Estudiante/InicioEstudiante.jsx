@@ -6,7 +6,6 @@ import {
   BookOpen,
   Calendar,
   Layers,
-  Info,
   ChevronRight,
   GraduationCap,
   Sliders,
@@ -15,7 +14,6 @@ import {
   BookMarked
 } from "lucide-react";
 import { obtenerPlanEstudiosActual, obtenerNombreCarreraActual } from "../../datos/planesEstudio";
-import ModalGuiaInteractiva from "../../componentes/ModalGuiaInteractiva";
 import { supabase } from "../../lib/supabase";
 import {
   obtenerCarreraActiva,
@@ -31,7 +29,6 @@ export default function InicioEstudiante() {
   const [cursosAprobados, setCursosAprobados] = useState([]);
   const [cursosInscritos, setCursosInscritos] = useState([]);
   const [periodoActivo, setPeriodoActivo] = useState(() => obtenerPeriodoActivoLocal());
-  const [mostrarGuia, setMostrarGuia] = useState(false);
 
   const carreraKey = obtenerCarreraActiva();
   const planActual = obtenerPlanEstudiosActual();
@@ -206,19 +203,6 @@ export default function InicioEstudiante() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => setMostrarGuia(true)}
-              className={`flex-1 sm:flex-none px-3 py-2 rounded-xl border text-xs font-semibold flex items-center justify-center space-x-1.5 cursor-pointer transition-colors ${
-                tema === 'dark'
-                  ? 'bg-[#161c29] border-white/10 text-slate-200 hover:bg-slate-800'
-                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <Info className="w-3.5 h-3.5 text-blue-500" />
-              <span>Guía</span>
-            </button>
-
             <Link
               to="/estudiante/horario"
               className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 text-white font-semibold text-xs flex items-center justify-center space-x-1.5 transition-colors"
@@ -489,12 +473,6 @@ export default function InicioEstudiante() {
         </div>
 
       </div>
-
-      {/* Modal Guía Interactiva Paso a Paso */}
-      <ModalGuiaInteractiva
-        abierto={mostrarGuia}
-        alCerrar={() => setMostrarGuia(false)}
-      />
 
     </div>
   );

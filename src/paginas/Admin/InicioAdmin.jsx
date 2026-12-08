@@ -242,7 +242,7 @@ export default function InicioAdmin() {
         {stats.map((st, idx) => (
           <div
             key={idx}
-            className="p-5 rounded-2xl liquid-glass-card hover-pop glare-hover flex flex-col justify-between space-y-4 shadow-xl border"
+            className="p-5 rounded-2xl liquid-glass-card flex flex-col justify-between space-y-4 shadow-xl border"
           >
             <div className="flex justify-between items-start">
               <div className="space-y-1">

@@ -1,25 +1,15 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  User,
-  Lock,
-  Building2,
-  BookOpenCheck,
-  ShieldCheck,
   AlertCircle,
   CheckCircle2,
   ArrowRight,
-  ArrowLeft,
   Sun,
   Moon,
-  Mail,
   Eye,
   EyeOff,
   UserPlus,
-  LogIn,
-  IdCard,
-  Hash,
-  X
+  LogIn
 } from "lucide-react";
 import { useTema } from "../../contexto/ContextoTema";
 import { supabase } from "../../lib/supabase";
@@ -33,7 +23,11 @@ import {
   ESTRUCTURA_FACULTADES_DISPONIBLES,
   cargarPlanEstudiosDesdeNube
 } from "../../datos/planesEstudio";
-
+import FormularioRecuperacion from "../../componentes/autenticacion/FormularioRecuperacion";
+import {
+  FormularioRegistro,
+  ModalConfirmacionRegistro
+} from "../../componentes/autenticacion/FormularioRegistro";
 
 export default function IniciarSesion() {
   const navegar = useNavigate();
@@ -42,62 +36,39 @@ export default function IniciarSesion() {
   // Vista activa: 'login' | 'recuperar' | 'registro_paso1' | 'registro_paso2' | 'registro_paso3'
   const [vista, setVista] = useState("login");
 
-  // ── ESTADO DE ACEPTACIÓN DE TÉRMINOS (recordado automáticamente tras la primera vez) ──
   const [aceptaTerminos, setAceptaTerminos] = useState(
     () => localStorage.getItem("sigunp_terminos_aceptados") === "true"
   );
 
-  // ── ESTADOS DE INICIO DE SESIÓN ──
+  // Estados de inicio de sesión
   const [identificadorLogin, setIdentificadorLogin] = useState("");
   const [passwordLogin, setPasswordLogin] = useState("");
   const [mostrarPasswordLogin, setMostrarPasswordLogin] = useState(false);
 
-  // ── ESTADOS DE RECUPERACIÓN DE CONTRASEÑA ──
+  // Estados de recuperación de contraseña
   const [recuperarIdentificador, setRecuperarIdentificador] = useState("");
   const [recuperarApellidos, setRecuperarApellidos] = useState("");
   const [recuperarNuevaClave, setRecuperarNuevaClave] = useState("");
   const [recuperarConfirmarClave, setRecuperarConfirmarClave] = useState("");
   const [mostrarClaveRecuperar, setMostrarClaveRecuperar] = useState(false);
 
-  // ── ESTADOS DE REGISTRO PASO A PASO ──
+  // Estados de registro paso a paso
   const [nombres, setNombres] = useState("");
   const [apellidos, setApellidos] = useState("");
-  
-  // Selección del método de identificación para el registro: 'dni', 'codigo', 'email'
   const [metodoRegistroPref, setMetodoRegistroPref] = useState("dni");
   const [dni, setDni] = useState("");
   const [codigoUni, setCodigoUni] = useState("");
   const [email, setEmail] = useState("");
-
-  // Contraseñas
   const [passwordRegistro, setPasswordRegistro] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [mostrarPasswordRegistro, setMostrarPasswordRegistro] = useState(false);
   const [mostrarConfirmPassword, setMostrarConfirmPassword] = useState(false);
-
-  // Datos Académicos
   const [facultad, setFacultad] = useState("");
   const [escuela, setEscuela] = useState("");
-
-  // ── MODAL DE CONFIRMACIÓN ──
   const [mostrarModalConfirmacion, setMostrarModalConfirmacion] = useState(false);
 
-  // Superusuario y Carga
-  const [esSuperusuario, setEsSuperusuario] = useState(false);
-  const [modoIngreso, setModoIngreso] = useState("Estudiante");
   const [cargando, setCargando] = useState(false);
-
-  // Mensaje Feedback
   const [mensaje, setMensaje] = useState(null);
-
-  // Escuchar nombres y apellidos para superusuario
-  useEffect(() => {
-    const esCoincidencia =
-      nombres.trim().toLowerCase() === "admin superuser" &&
-      apellidos.trim().toLowerCase() === "unp admin";
-    setEsSuperusuario(esCoincidencia);
-    if (!esCoincidencia) setModoIngreso("Estudiante");
-  }, [nombres, apellidos]);
 
   const manejarCambioFacultad = (e) => {
     setFacultad(e.target.value);
@@ -128,8 +99,7 @@ export default function IniciarSesion() {
         return;
       }
 
-      // Consulta a Supabase
-      const { data: usuarioBD, error } = await supabase
+      const { data: usuario, error } = await supabase
         .from("estudiantes")
         .select("*")
         .or(`dni.eq.${idLimpio},codigo_universitario.eq.${idLimpio},email.eq.${idLimpio}`)
@@ -138,8 +108,6 @@ export default function IniciarSesion() {
       if (error && error.code !== "PGRST116") {
         console.warn("Consulta Supabase:", error.message);
       }
-
-      let usuario = usuarioBD;
 
       if (!usuario) {
         setMensaje({
@@ -175,7 +143,7 @@ export default function IniciarSesion() {
           .eq("id", usuario.id);
       }
 
-      const rolFinal = esSuperusuario ? modoIngreso : (usuario.rol || "Estudiante");
+      const rolFinal = usuario.rol || "Estudiante";
       const escuelaUsuario = usuario.escuela || "Ingeniería Informática";
       const facultadUsuario = usuario.facultad || "Facultad de Ingeniería Industrial";
       const carreraKey = resolverCarreraKey(escuelaUsuario);
@@ -184,7 +152,6 @@ export default function IniciarSesion() {
         (usuario.dni || "").trim() ||
         (usuario.email || "").trim().toLowerCase();
 
-      // Verificar si el usuario ya completó calibración previa en este navegador o en la nube
       const mismoUsuarioPrevio =
         (localStorage.getItem("codigoUniversitario") && localStorage.getItem("codigoUniversitario") === (usuario.codigo_universitario || "")) ||
         (localStorage.getItem("dniEstudiante") && localStorage.getItem("dniEstudiante") === (usuario.dni || "")) ||
@@ -209,7 +176,6 @@ export default function IniciarSesion() {
           tutorialCompletado = true;
         }
 
-        // También restaurar horarios guardados para determinar si ya usó el portal antes
         const { data: horariosBD } = await supabase
           .from("estudiante_horarios")
           .select("semestre, cursos, detalles")
@@ -262,7 +228,6 @@ export default function IniciarSesion() {
           navegar("/configuracion-inicial");
         }
       }, 600);
-
     } catch (err) {
       console.error("Error en login:", err);
       setMensaje({ tipo: "error", texto: "Ocurrió un error al iniciar sesión." });
@@ -271,7 +236,7 @@ export default function IniciarSesion() {
     }
   };
 
-  // ── RECUPERAR CONTRASEÑA (VERIFICACIÓN DE IDENTIDAD) ──
+  // ── RECUPERAR CONTRASEÑA ──
   const ejecutarRecuperacion = async (e) => {
     e.preventDefault();
     setMensaje(null);
@@ -349,7 +314,7 @@ export default function IniciarSesion() {
     }
   };
 
-  // ── PASO 1 A PASO 2 ──
+  // ── VALIDACIONES DE PASOS DE REGISTRO ──
   const irPaso2 = (e) => {
     e.preventDefault();
     setMensaje(null);
@@ -360,7 +325,6 @@ export default function IniciarSesion() {
     setVista("registro_paso2");
   };
 
-  // ── PASO 2 A PASO 3 ──
   const irPaso3 = (e) => {
     e.preventDefault();
     setMensaje(null);
@@ -393,7 +357,6 @@ export default function IniciarSesion() {
     setVista("registro_paso3");
   };
 
-  // ── PASO 3 A MODAL DE CONFIRMACIÓN ──
   const revisarRegistroPaso3 = (e) => {
     e.preventDefault();
     setMensaje(null);
@@ -417,7 +380,6 @@ export default function IniciarSesion() {
     setMostrarModalConfirmacion(true);
   };
 
-  // ── FINALIZAR REGISTRO ──
   const confirmarYRegistrar = async () => {
     setCargando(true);
     setMostrarModalConfirmacion(false);
@@ -426,7 +388,7 @@ export default function IniciarSesion() {
       const dniLimpio = dni.trim() || null;
       const codigoLimpio = codigoUni.trim() || null;
       const emailLimpio = email.trim() ? email.trim().toLowerCase() : `${dniLimpio || codigoLimpio}@estudiante.unp.edu.pe`;
-      const rolFinal = esSuperusuario ? modoIngreso : "Estudiante";
+      const rolFinal = "Estudiante";
 
       const carreraKey = resolverCarreraKey(escuela);
       const passwordCifrado = await hashearPassword(passwordRegistro);
@@ -484,13 +446,8 @@ export default function IniciarSesion() {
       });
 
       setTimeout(() => {
-        if (rolFinal === "Administrador") {
-          navegar("/admin/inicio");
-        } else {
-          navegar("/configuracion-inicial");
-        }
+        navegar("/configuracion-inicial");
       }, 700);
-
     } catch (err) {
       console.error("Error al registrar:", err);
       setMensaje({ tipo: "error", texto: "Error al procesar el registro." });
@@ -548,14 +505,13 @@ export default function IniciarSesion() {
         </button>
       </div>
 
-      {/* Tarjeta Central Compacta con Pestañas Directas (1 pantalla en iPhone, sin scroll) */}
+      {/* Tarjeta Central Compacta */}
       <div className={`w-full max-w-md mx-auto my-auto rounded-2xl border p-5 sm:p-6 transition-colors duration-200 animate-fadeIn ${
         tema === 'dark'
           ? 'bg-[#121722] border-white/[0.08]'
           : 'bg-white border-slate-200 shadow-xs'
       }`}>
 
-        {/* Selector Rápido de Modo: Ingresar | Crear Cuenta */}
         {(vista === "login" || vista === "registro_paso1") && (
           <div className="space-y-3 mb-4">
             <div className="flex items-center space-x-3">
@@ -610,7 +566,6 @@ export default function IniciarSesion() {
           </div>
         )}
 
-        {/* ── 2. PANTALLA: INICIAR SESIÓN ── */}
         {vista === "login" && (
           <form onSubmit={ejecutarLogin} className="space-y-3 animate-fadeIn">
             <div>
@@ -671,7 +626,6 @@ export default function IniciarSesion() {
               </div>
             </div>
 
-            {/* Términos integrados de forma discreta (se recuerda automáticamente) */}
             <label className={`flex items-start space-x-2 cursor-pointer text-[11px] p-2.5 rounded-xl border select-none ${
               tema === 'dark' ? 'bg-[#0b0e14] border-white/[0.08] text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-600'
             }`}>
@@ -690,25 +644,6 @@ export default function IniciarSesion() {
               </span>
             </label>
 
-            {/* Selector Superusuario */}
-            {esSuperusuario && (
-              <div className="p-2.5 bg-blue-950/40 border border-blue-500/30 rounded-xl space-y-1">
-                <label className="text-[10px] font-bold text-blue-300 uppercase tracking-wider flex items-center space-x-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
-                  <span>Modo Superusuario</span>
-                </label>
-                <select
-                  value={modoIngreso}
-                  onChange={(e) => setModoIngreso(e.target.value)}
-                  className="w-full px-3 py-1.5 rounded-lg bg-[#0b0e14] text-blue-100 text-xs font-semibold border border-blue-500/30"
-                >
-                  <option value="Estudiante">Estudiante</option>
-                  <option value="Administrador">Administrador</option>
-                </select>
-              </div>
-            )}
-
-            {/* Feedback Error */}
             {mensaje && (
               <div className={`p-2.5 rounded-xl border flex items-start space-x-2 text-xs font-semibold ${
                 mensaje.tipo === "success" ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-500" : "bg-rose-500/10 border-rose-500/25 text-rose-500"
@@ -728,483 +663,60 @@ export default function IniciarSesion() {
           </form>
         )}
 
-        {/* ── 2B. PANTALLA: RECUPERAR CONTRASEÑA ── */}
         {vista === "recuperar" && (
-          <form onSubmit={ejecutarRecuperacion} className="space-y-4 animate-fadeIn">
-            <div className="flex items-center justify-between mb-2">
-              <button
-                type="button"
-                onClick={() => { setMensaje(null); setVista("login"); }}
-                className="text-xs font-bold text-slate-400 hover:text-white flex items-center space-x-1 cursor-pointer"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span>Volver a Iniciar Sesión</span>
-              </button>
-              <span className="text-xs font-black text-amber-500 uppercase tracking-wider">Recuperar Acceso</span>
-            </div>
-
-            <p className="text-xs text-slate-400">
-              Verifica tu identidad con tu identificador registrado (DNI, Código UNP o Correo) y tus apellidos exactos para definir una nueva contraseña.
-            </p>
-
-            <div>
-              <label className={`block text-[11px] font-bold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'} uppercase tracking-wider mb-1.5`}>
-                DNI, Código Universitario o Correo
-              </label>
-              <input
-                type="text"
-                value={recuperarIdentificador}
-                onChange={(e) => setRecuperarIdentificador(e.target.value)}
-                placeholder="Ej. 70000000 o 0512000000"
-                className={`w-full px-4 py-3 rounded-2xl ${
-                  tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
-                } border text-xs font-semibold focus:outline-none focus:border-amber-500`}
-                required
-              />
-            </div>
-
-            <div>
-              <label className={`block text-[11px] font-bold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'} uppercase tracking-wider mb-1.5`}>
-                Apellidos Registrados
-              </label>
-              <input
-                type="text"
-                value={recuperarApellidos}
-                onChange={(e) => setRecuperarApellidos(e.target.value)}
-                placeholder="Ej. Pérez Gómez"
-                className={`w-full px-4 py-3 rounded-2xl ${
-                  tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
-                } border text-xs font-semibold focus:outline-none focus:border-amber-500`}
-                required
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className={`block text-[11px] font-bold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'} uppercase tracking-wider mb-1.5`}>
-                  Nueva Contraseña
-                </label>
-                <div className="relative">
-                  <input
-                    type={mostrarClaveRecuperar ? "text" : "password"}
-                    value={recuperarNuevaClave}
-                    onChange={(e) => setRecuperarNuevaClave(e.target.value)}
-                    minLength={6}
-                    placeholder="Mínimo 6 caracteres"
-                    className={`w-full px-3.5 py-2.5 pr-10 rounded-xl ${
-                      tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
-                    } border text-xs focus:outline-none focus:border-amber-500`}
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setMostrarClaveRecuperar(!mostrarClaveRecuperar)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 cursor-pointer p-1"
-                  >
-                    {mostrarClaveRecuperar ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className={`block text-[11px] font-bold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'} uppercase tracking-wider mb-1.5`}>
-                  Confirmar Contraseña
-                </label>
-                <input
-                  type={mostrarClaveRecuperar ? "text" : "password"}
-                  value={recuperarConfirmarClave}
-                  onChange={(e) => setRecuperarConfirmarClave(e.target.value)}
-                  minLength={6}
-                  placeholder="Repite tu contraseña"
-                  className={`w-full px-3.5 py-2.5 rounded-xl ${
-                    tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
-                  } border text-xs focus:outline-none focus:border-amber-500`}
-                  required
-                />
-              </div>
-            </div>
-
-            {mensaje && (
-              <div className={`p-3.5 rounded-2xl border flex items-start space-x-2 text-xs font-semibold ${
-                mensaje.tipo === "success" ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-rose-500/10 border-rose-500/30 text-rose-400"
-              }`}>
-                {mensaje.tipo === "success" ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
-                <span>{mensaje.texto}</span>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={cargando}
-              className="w-full py-3 rounded-xl font-bold text-white bg-amber-600 hover:bg-amber-500 active:bg-amber-700 transition-colors flex items-center justify-center space-x-2 text-xs sm:text-sm cursor-pointer disabled:opacity-50"
-            >
-              {cargando ? <span>Actualizando...</span> : <><span>Restablecer Contraseña</span><ArrowRight className="w-4 h-4" /></>}
-            </button>
-          </form>
+          <FormularioRecuperacion
+            tema={tema}
+            cargando={cargando}
+            mensaje={mensaje}
+            recuperarIdentificador={recuperarIdentificador}
+            setRecuperarIdentificador={setRecuperarIdentificador}
+            recuperarApellidos={recuperarApellidos}
+            setRecuperarApellidos={setRecuperarApellidos}
+            recuperarNuevaClave={recuperarNuevaClave}
+            setRecuperarNuevaClave={setRecuperarNuevaClave}
+            recuperarConfirmarClave={recuperarConfirmarClave}
+            setRecuperarConfirmarClave={setRecuperarConfirmarClave}
+            mostrarClaveRecuperar={mostrarClaveRecuperar}
+            setMostrarClaveRecuperar={setMostrarClaveRecuperar}
+            alVolverLogin={() => { setMensaje(null); setVista("login"); }}
+            alEnviar={ejecutarRecuperacion}
+          />
         )}
 
-        {/* ── 3. REGISTRO PASO 1: DATOS PERSONALES BÁSICOS ── */}
-        {vista === "registro_paso1" && (
-          <form onSubmit={irPaso2} className="space-y-3 animate-fadeIn">
-            <div className="flex items-center justify-between">
-              <span className={`text-xs font-bold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>
-                Paso 1 de 3 · Datos personales
-              </span>
-            </div>
-
-            <div className="text-left">
-              <h2 className={`text-lg font-black ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>
-                Ingresa tus Nombres y Apellidos Reales
-              </h2>
-              <p className="text-xs text-slate-400">
-                Estos datos se usarán para la vinculación de tu ficha académica universitaria.
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <label className={`block text-[11px] font-bold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'} uppercase tracking-wider mb-1 flex items-center space-x-1.5`}>
-                  <User className="w-3.5 h-3.5 text-purple-500" />
-                  <span>Nombres</span>
-                </label>
-                <input
-                  type="text"
-                  value={nombres}
-                  onChange={(e) => setNombres(e.target.value)}
-                  placeholder="Ej. Juan Carlos"
-                  className={`w-full px-4 py-3 rounded-2xl ${
-                    tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
-                  } border text-xs font-semibold focus:outline-none focus:border-purple-500`}
-                  required
-                />
-              </div>
-
-              <div>
-                <label className={`block text-[11px] font-bold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'} uppercase tracking-wider mb-1 flex items-center space-x-1.5`}>
-                  <User className="w-3.5 h-3.5 text-purple-500" />
-                  <span>Apellidos</span>
-                </label>
-                <input
-                  type="text"
-                  value={apellidos}
-                  onChange={(e) => setApellidos(e.target.value)}
-                  placeholder="Ej. Pérez Gómez"
-                  className={`w-full px-4 py-3 rounded-2xl ${
-                    tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
-                  } border text-xs font-semibold focus:outline-none focus:border-purple-500`}
-                  required
-                />
-              </div>
-            </div>
-
-            {mensaje && (
-              <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-500 text-xs font-semibold flex items-center space-x-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
-                <span>{mensaje.texto}</span>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              className="w-full py-3 rounded-xl font-bold text-white bg-blue-700 hover:bg-blue-600 active:bg-blue-800 transition-colors flex items-center justify-center space-x-2 text-xs sm:text-sm cursor-pointer"
-            >
-              <span>Siguiente: Identificación</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </form>
-        )}
-
-        {/* ── 4. REGISTRO PASO 2: ELECCIÓN DEL MÉTODO DE REGISTRO ── */}
-        {vista === "registro_paso2" && (
-          <form onSubmit={irPaso3} className="space-y-5 animate-fadeIn">
-            <div className="flex items-center justify-between mb-1">
-              <button
-                type="button"
-                onClick={() => setVista("registro_paso1")}
-                className="text-xs font-bold text-slate-400 hover:text-white flex items-center space-x-1 cursor-pointer"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span>Atrás</span>
-              </button>
-              <span className="text-[10px] font-black px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-400 border border-purple-500/30">
-                Paso 2 de 3: Identificación y Clave
-              </span>
-            </div>
-
-            <div className="text-left space-y-1">
-              <h2 className={`text-lg font-black ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>
-                ¿Cómo deseas identificarte para tu registro?
-              </h2>
-              <p className="text-xs text-slate-400">
-                Selecciona tu método preferido de registro (DNI, Código UNP o Correo).
-              </p>
-            </div>
-
-            {/* Selector de Método de Registro */}
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { id: "dni", etiqueta: "DNI", icono: IdCard, colorGlow: "from-sky-500/20 to-blue-600/20", colorBorder: "border-sky-500", colorText: "text-sky-400", colorIcon: "text-sky-400" },
-                { id: "codigo", etiqueta: "Código UNP", icono: Hash, colorGlow: "from-emerald-500/20 to-teal-600/20", colorBorder: "border-emerald-500", colorText: "text-emerald-400", colorIcon: "text-emerald-400" },
-                { id: "email", etiqueta: "Correo", icono: Mail, colorGlow: "from-purple-500/20 to-indigo-600/20", colorBorder: "border-purple-500", colorText: "text-purple-400", colorIcon: "text-purple-400" }
-              ].map((m) => {
-                const IconoComp = m.icono;
-                const estaSeleccionado = metodoRegistroPref === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setMetodoRegistroPref(m.id)}
-                    className={`py-3.5 px-3 rounded-2xl border text-xs font-extrabold transition-all flex flex-col items-center justify-center space-y-1.5 cursor-pointer relative overflow-hidden ${
-                      estaSeleccionado
-                        ? `bg-gradient-to-br ${m.colorGlow} ${m.colorBorder} ${m.colorText} shadow-lg scale-102`
-                        : "bg-slate-950/40 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700"
-                    }`}
-                  >
-                    <IconoComp className={`w-5 h-5 ${estaSeleccionado ? m.colorIcon : 'text-slate-500'}`} />
-                    <span>{m.etiqueta}</span>
-                    {estaSeleccionado && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse absolute top-2 right-2"></span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Campo dinámico según selección */}
-            {metodoRegistroPref === "dni" && (
-              <div>
-                <label className={`block text-[11px] font-bold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'} uppercase tracking-wider mb-1.5 flex items-center space-x-1.5`}>
-                  <IdCard className="w-4 h-4 text-sky-400" />
-                  <span>Número de DNI (8 dígitos)</span>
-                </label>
-                <input
-                  type="text"
-                  value={dni}
-                  onChange={(e) => setDni(e.target.value.replace(/\D/g, "").slice(0, 8))}
-                  maxLength={8}
-                  placeholder="Ej. 70000000"
-                  className={`w-full px-4 py-3 rounded-2xl ${
-                    tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
-                  } border text-xs font-mono font-semibold focus:outline-none focus:border-sky-500`}
-                  required
-                />
-              </div>
-            )}
-
-            {metodoRegistroPref === "codigo" && (
-              <div>
-                <label className={`block text-[11px] font-bold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'} uppercase tracking-wider mb-1.5 flex items-center space-x-1.5`}>
-                  <Hash className="w-4 h-4 text-emerald-400" />
-                  <span>Código Universitario (10 dígitos)</span>
-                </label>
-                <input
-                  type="text"
-                  value={codigoUni}
-                  onChange={(e) => setCodigoUni(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                  maxLength={10}
-                  placeholder="Ej. 0512000000"
-                  className={`w-full px-4 py-3 rounded-2xl ${
-                    tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
-                  } border text-xs font-mono font-semibold focus:outline-none focus:border-emerald-500`}
-                  required
-                />
-              </div>
-            )}
-
-            {metodoRegistroPref === "email" && (
-              <div>
-                <label className={`block text-[11px] font-bold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'} uppercase tracking-wider mb-1.5 flex items-center space-x-1.5`}>
-                  <Mail className="w-4 h-4 text-purple-400" />
-                  <span>Correo Electrónico</span>
-                </label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="estudiante@unp.edu.pe"
-                  className={`w-full px-4 py-3 rounded-2xl ${
-                    tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
-                  } border text-xs font-semibold focus:outline-none focus:border-purple-500`}
-                  required
-                />
-              </div>
-            )}
-
-            {/* Contraseñas con ojito */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className={`block text-[11px] font-bold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'} uppercase tracking-wider mb-1 flex items-center space-x-1.5`}>
-                  <Lock className="w-3.5 h-3.5 text-purple-500" />
-                  <span>Contraseña (Mín. 6)</span>
-                </label>
-                <div className="relative">
-                  <input
-                    type={mostrarPasswordRegistro ? "text" : "password"}
-                    value={passwordRegistro}
-                    onChange={(e) => setPasswordRegistro(e.target.value)}
-                    minLength={6}
-                    placeholder="••••••••"
-                    className={`w-full px-3.5 py-2.5 pr-10 rounded-xl ${
-                      tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
-                    } border text-xs focus:outline-none focus:border-purple-500`}
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setMostrarPasswordRegistro(!mostrarPasswordRegistro)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 cursor-pointer p-1"
-                  >
-                    {mostrarPasswordRegistro ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className={`block text-[11px] font-bold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'} uppercase tracking-wider mb-1 flex items-center space-x-1.5`}>
-                  <Lock className="w-3.5 h-3.5 text-purple-500" />
-                  <span>Confirmar Contraseña</span>
-                </label>
-                <div className="relative">
-                  <input
-                    type={mostrarConfirmPassword ? "text" : "password"}
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    minLength={6}
-                    placeholder="••••••••"
-                    className={`w-full px-3.5 py-2.5 pr-10 rounded-xl ${
-                      tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
-                    } border text-xs focus:outline-none focus:border-purple-500`}
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setMostrarConfirmPassword(!mostrarConfirmPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 cursor-pointer p-1"
-                  >
-                    {mostrarConfirmPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {mensaje && (
-              <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-500 text-xs font-semibold flex items-center space-x-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
-                <span>{mensaje.texto}</span>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              className="w-full py-3 rounded-xl font-bold text-white bg-blue-700 hover:bg-blue-600 active:bg-blue-800 transition-colors flex items-center justify-center space-x-2 text-xs sm:text-sm cursor-pointer"
-            >
-              <span>Siguiente: Datos Académicos</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </form>
-        )}
-
-        {/* ── 5. REGISTRO PASO 3: SELECCIÓN DE FACULTAD Y ESCUELA ── */}
-        {vista === "registro_paso3" && (
-          <form onSubmit={revisarRegistroPaso3} className="space-y-5 animate-fadeIn">
-            <div className="flex items-center justify-between mb-1">
-              <button
-                type="button"
-                onClick={() => setVista("registro_paso2")}
-                className="text-xs font-bold text-slate-400 hover:text-white flex items-center space-x-1 cursor-pointer"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span>Atrás</span>
-              </button>
-              <span className="text-[10px] font-black px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-400 border border-purple-500/30">
-                Paso 3 de 3: Datos Académicos
-              </span>
-            </div>
-
-            <div className="text-left space-y-1">
-              <h2 className={`text-lg font-black ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>
-                Selecciona tu Facultad y Escuela Profesional
-              </h2>
-              <p className="text-xs text-slate-400">
-                Con esta selección se cargará la malla curricular correspondiente a tu carrera.
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <label className={`block text-[11px] font-bold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'} uppercase tracking-wider mb-1 flex items-center space-x-1.5`}>
-                  <Building2 className="w-3.5 h-3.5 text-purple-500" />
-                  <span>Facultad</span>
-                </label>
-                <select
-                  value={facultad}
-                  onChange={manejarCambioFacultad}
-                  className={`w-full px-4 py-3 rounded-2xl ${
-                    tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
-                  } border text-xs font-semibold focus:outline-none focus:border-purple-500 cursor-pointer`}
-                  required
-                >
-                  <option value="">Seleccione Facultad</option>
-                  {ESTRUCTURA_FACULTADES_DISPONIBLES.map((fObj) => {
-                    const tieneDisponibles = fObj.escuelas.some((e) => e.disponible);
-                    return (
-                      <option
-                        key={fObj.facultad}
-                        value={fObj.facultad}
-                        disabled={!tieneDisponibles}
-                      >
-                        {fObj.facultad} {!tieneDisponibles ? "(Próximamente)" : ""}
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
-
-              <div>
-                <label className={`block text-[11px] font-bold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'} uppercase tracking-wider mb-1 flex items-center space-x-1.5`}>
-                  <BookOpenCheck className="w-3.5 h-3.5 text-purple-500" />
-                  <span>Escuela Profesional</span>
-                </label>
-                <select
-                  value={escuela}
-                  onChange={(e) => setEscuela(e.target.value)}
-                  className={`w-full px-4 py-3 rounded-2xl ${
-                    tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
-                  } border text-xs font-semibold focus:outline-none focus:border-purple-500 cursor-pointer disabled:opacity-40`}
-                  disabled={!facultad}
-                  required
-                >
-                  <option value="">Seleccione Escuela</option>
-                  {facultad &&
-                    ESTRUCTURA_FACULTADES_DISPONIBLES.find((f) => f.facultad === facultad)
-                      ?.escuelas.map((escObj) => (
-                        <option
-                          key={escObj.nombre}
-                          value={escObj.nombre}
-                          disabled={!escObj.disponible}
-                        >
-                          {escObj.nombre} {!escObj.disponible ? "(Próximamente)" : "✓ Malla disponible"}
-                        </option>
-                      ))}
-                </select>
-              </div>
-            </div>
-
-            {mensaje && (
-              <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-500 text-xs font-semibold flex items-center space-x-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
-                <span>{mensaje.texto}</span>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              className="w-full py-3 rounded-xl font-bold text-white bg-blue-700 hover:bg-blue-600 active:bg-blue-800 transition-colors flex items-center justify-center space-x-2 text-xs sm:text-sm cursor-pointer"
-            >
-              <span>Revisar Ficha Académica</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </form>
+        {(vista === "registro_paso1" || vista === "registro_paso2" || vista === "registro_paso3") && (
+          <FormularioRegistro
+            tema={tema}
+            vista={vista}
+            setVista={setVista}
+            mensaje={mensaje}
+            nombres={nombres}
+            setNombres={setNombres}
+            apellidos={apellidos}
+            setApellidos={setApellidos}
+            metodoRegistroPref={metodoRegistroPref}
+            setMetodoRegistroPref={setMetodoRegistroPref}
+            dni={dni}
+            setDni={setDni}
+            codigoUni={codigoUni}
+            setCodigoUni={setCodigoUni}
+            email={email}
+            setEmail={setEmail}
+            passwordRegistro={passwordRegistro}
+            setPasswordRegistro={setPasswordRegistro}
+            confirmPassword={confirmPassword}
+            setConfirmPassword={setConfirmPassword}
+            mostrarPasswordRegistro={mostrarPasswordRegistro}
+            setMostrarPasswordRegistro={setMostrarPasswordRegistro}
+            mostrarConfirmPassword={mostrarConfirmPassword}
+            setMostrarConfirmPassword={setMostrarConfirmPassword}
+            facultad={facultad}
+            manejarCambioFacultad={manejarCambioFacultad}
+            escuela={escuela}
+            setEscuela={setEscuela}
+            irPaso2={irPaso2}
+            irPaso3={irPaso3}
+            revisarRegistroPaso3={revisarRegistroPaso3}
+          />
         )}
       </div>
 
@@ -1215,99 +727,21 @@ export default function IniciarSesion() {
         </p>
       </div>
 
-      {/* ── MODAL DE CONFIRMACIÓN ("¿ESTÁS SEGURO DE QUE TUS DATOS SON CORRECTOS?") ── */}
       {mostrarModalConfirmacion && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
-          <div className={`w-full max-w-lg ${
-            tema === 'dark' ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200 shadow-2xl'
-          } border rounded-3xl p-6 relative overflow-hidden space-y-5 animate-scaleUp`}>
-            
-            <div className="flex justify-between items-start">
-              <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 rounded-2xl bg-purple-500/20 border border-purple-500/30 text-purple-400 flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-5 h-5 text-purple-400" />
-                </div>
-                <div>
-                  <h3 className={`text-base font-black ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>
-                    ¿Estás seguro de que tus datos son correctos?
-                  </h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Verifica tus datos antes de crear tu cuenta académica en SIGUNP.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setMostrarModalConfirmacion(false)}
-                className="text-slate-400 hover:text-white p-1 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Tabla Resumen */}
-            <div className={`p-4 rounded-2xl border space-y-2.5 text-xs font-semibold ${
-              tema === 'dark' ? 'bg-slate-950/90 border-slate-800 text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-800'
-            }`}>
-              <div className="flex justify-between py-1 border-b border-slate-800/40">
-                <span className="text-slate-400">Nombres completos:</span>
-                <span className="font-extrabold text-right">{nombres} {apellidos}</span>
-              </div>
-              {dni && (
-                <div className="flex justify-between py-1 border-b border-slate-800/40">
-                  <span className="text-slate-400">DNI:</span>
-                  <span className="font-extrabold font-mono text-right">{dni}</span>
-                </div>
-              )}
-              {codigoUni && (
-                <div className="flex justify-between py-1 border-b border-slate-800/40">
-                  <span className="text-slate-400">Código Universitario:</span>
-                  <span className="font-extrabold font-mono text-right">{codigoUni}</span>
-                </div>
-              )}
-              {email && (
-                <div className="flex justify-between py-1 border-b border-slate-800/40">
-                  <span className="text-slate-400">Correo Electrónico:</span>
-                  <span className="font-extrabold text-right truncate max-w-[200px]">{email}</span>
-                </div>
-              )}
-              <div className="flex justify-between py-1 border-b border-slate-800/40">
-                <span className="text-slate-400">Facultad:</span>
-                <span className="font-extrabold text-right truncate max-w-[220px]">{facultad}</span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span className="text-slate-400">Escuela Profesional:</span>
-                <span className="font-extrabold text-purple-400 text-right truncate max-w-[220px]">{escuela}</span>
-              </div>
-            </div>
-
-            <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/25 text-[11px] text-blue-400 leading-relaxed flex items-center space-x-2">
-              <CheckCircle2 className="w-4 h-4 text-blue-400 shrink-0" />
-              <span>Con esta escuela seleccionada se cargará automáticamente tu malla curricular correspondiente.</span>
-            </div>
-
-            <div className="flex items-center justify-end space-x-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setMostrarModalConfirmacion(false)}
-                className="px-4 py-2.5 rounded-xl border border-slate-700 text-slate-300 text-xs font-bold hover:bg-slate-800 transition-all cursor-pointer"
-              >
-                ✏️ Modificar
-              </button>
-              <button
-                type="button"
-                onClick={confirmarYRegistrar}
-                disabled={cargando}
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-xs font-black hover:opacity-90 transition-all cursor-pointer shadow-lg shadow-purple-600/30"
-              >
-                {cargando ? "Registrando..." : "🚀 Confirmar y Crear Cuenta"}
-              </button>
-            </div>
-
-          </div>
-        </div>
+        <ModalConfirmacionRegistro
+          tema={tema}
+          cargando={cargando}
+          nombres={nombres}
+          apellidos={apellidos}
+          dni={dni}
+          codigoUni={codigoUni}
+          email={email}
+          facultad={facultad}
+          escuela={escuela}
+          alCerrar={() => setMostrarModalConfirmacion(false)}
+          alConfirmar={confirmarYRegistrar}
+        />
       )}
-
     </div>
   );
 }

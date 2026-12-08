@@ -292,7 +292,7 @@ export default function PerfilEstudiante() {
         </div>
 
         <div className={`p-3 sm:p-4 rounded-2xl ${tema === 'dark' ? 'bg-[#090e1a]/90 border-slate-700/80 shadow-2xl' : 'bg-white/95 border-slate-200 shadow-lg'
-          } border space-y-2 shrink-0 z-10 hover-pop-subtle w-full md:w-auto min-w-0 sm:min-w-[200px]`}>
+          } border space-y-2 shrink-0 z-10 w-full md:w-auto min-w-0 sm:min-w-[200px]`}>
           <div className="flex items-center space-x-2.5 text-xs">
             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0 shadow-sm">
               <GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -335,7 +335,7 @@ export default function PerfilEstudiante() {
 
         {/* ── SECCIÓN 1: EDITAR DATOS DEL PERFIL (2 COLS) ── */}
         <div className="lg:col-span-2 space-y-4 sm:space-y-6">
-          <div className="p-4 sm:p-6 md:p-8 rounded-3xl liquid-glass-card glare-hover space-y-5">
+          <div className="p-4 sm:p-6 md:p-8 rounded-3xl liquid-glass-card space-y-5">
 
             <div className={`flex items-center justify-between border-b ${tema === 'dark' ? 'border-slate-800/80' : 'border-slate-200'
               } pb-4`}>
@@ -522,7 +522,7 @@ export default function PerfilEstudiante() {
 
         {/* ── SECCIÓN 2: CAMBIAR CONTRASEÑA (1 COL) ── */}
         <div className="space-y-6">
-          <div className="p-5 sm:p-6 rounded-3xl liquid-glass-card glare-hover space-y-5">
+          <div className="p-5 sm:p-6 rounded-3xl liquid-glass-card space-y-5">
 
             <div className={`flex items-center space-x-3 border-b ${tema === 'dark' ? 'border-slate-800/80' : 'border-slate-200'
               } pb-3`}>

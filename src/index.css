@@ -137,24 +137,6 @@ html.light ::-webkit-scrollbar-thumb {
     box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.65);
   }
 
-  /* Desactivar efectos visuales excesivos tipo "IA" */
-  .glare-hover::before {
-    display: none;
-  }
-
-  .hover-pop,
-  .hover-scale-pop,
-  .hover-expand-item,
-  .hover-pop-subtle {
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-  }
-
-  .hover-pop:active,
-  .hover-scale-pop:active,
-  .hover-expand-item:active {
-    opacity: 0.88;
-  }
-
   /* Sub-superficies */
   html.dark .app-inset-box {
     background: #0d111a;
@@ -187,24 +169,6 @@ html.light ::-webkit-scrollbar-thumb {
   html.light .liquid-input:focus {
     border-color: #2563eb;
     box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
-  }
-
-  /* Botones limpios */
-  .liquid-btn {
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
-    cursor: pointer;
-  }
-  .liquid-btn:active {
-    opacity: 0.85;
-  }
-
-  .liquid-btn-primary {
-    background-color: #1d4ed8;
-    color: #ffffff;
-    border: 1px solid #1d4ed8;
-  }
-  .liquid-btn-primary:hover {
-    background-color: #1e40af;
   }
 
   /* Barra superior y Tab Bar nativa estilo iOS */
@@ -290,14 +254,4 @@ html.light ::-webkit-scrollbar-thumb {
 .animate-fadeIn,
 .animate-scale-in {
   animation: fadeIn 0.2s ease-out forwards;
-}
-
-/* Anular orbes animados heredados */
-.animate-float-orb-1,
-.animate-float-orb-2 {
-  display: none;
-}
-
-.animate-pulse-subtle {
-  animation: none;
 }

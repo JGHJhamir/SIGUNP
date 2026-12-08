@@ -5,7 +5,6 @@ import {
   Unlock,
   Database,
   Download,
-  RotateCcw,
   CheckCircle2,
   Save,
   Server
@@ -164,20 +163,6 @@ export default function ConfiguracionSistema() {
     mostrarNotificacion("Copia de respaldo exportada en JSON.");
   };
 
-  // Restablecer valores de fábrica
-  const restablecerEstadoDemo = () => {
-    if (window.confirm("¿Restablecer el sistema al estado demo de fábrica? Esto reiniciará las configuraciones locales.")) {
-      localStorage.removeItem("unpPeriodoActivo");
-      localStorage.removeItem("unpMatriculaAbierta");
-      localStorage.removeItem("unpEstructuraAdmin");
-      localStorage.removeItem("unpUsuariosAdmin");
-      localStorage.removeItem("unpCursosAdmin");
-      setPeriodoActivo("2026-I");
-      setMatriculaAbierta(true);
-      mostrarNotificacion("Sistema restablecido al estado demo inicial.");
-    }
-  };
-
   return (
     <div className="space-y-8 animate-fadeIn">
       
@@ -299,7 +284,7 @@ export default function ConfiguracionSistema() {
                 Resguardo y Mantenimiento de Datos
               </h3>
               <p className={`text-xs ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
-                Exportación de seguridad y reinicio de fábrica
+                Exportación de seguridad en formato JSON
               </p>
             </div>
           </div>
@@ -321,20 +306,6 @@ export default function ConfiguracionSistema() {
                 </div>
               </div>
               <span className="text-xs font-bold text-blue-500">Descargar</span>
-            </button>
-
-            <button
-              onClick={restablecerEstadoDemo}
-              className="w-full flex items-center justify-between p-4 rounded-2xl border border-rose-500/20 bg-rose-500/5 hover:bg-rose-500/10 transition-all text-rose-500"
-            >
-              <div className="flex items-center space-x-3">
-                <RotateCcw className="w-5 h-5 text-rose-500" />
-                <div className="text-left">
-                  <span className="text-xs font-bold block">Restablecer Estado Demo</span>
-                  <span className="text-[10px] text-rose-400/80 block">Reinicia las configuraciones locales a los valores iniciales</span>
-                </div>
-              </div>
-              <span className="text-xs font-bold">Restablecer</span>
             </button>
           </div>
         </div>

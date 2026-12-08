@@ -1,4 +1,4 @@
-const CACHE_NAME = "sigunp-pwa-v5";
+const CACHE_NAME = "sigunp-pwa-v6";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",

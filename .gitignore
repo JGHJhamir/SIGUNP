@@ -26,3 +26,7 @@ dist-ssr
 *.sw?
 
 .vercel
+
+# Archivos locales no pertenecientes al proyecto
+*.xlsx
+*.mp4
