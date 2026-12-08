@@ -5,8 +5,9 @@ import {
   Unlock,
   X,
   RotateCcw,
-  Zap,
-  GitBranch
+  Check,
+  GitBranch,
+  ArrowRight
 } from "lucide-react";
 
 export default function ModalDetalleCurso({
@@ -22,168 +23,165 @@ export default function ModalDetalleCurso({
 }) {
   if (!curso) return null;
 
+  const isDark = tema === "dark";
   const estadoCurso = obtenerEstadoCurso(curso);
+  const surface = isDark ? "bg-[#121722] border-white/10 text-slate-100" : "bg-white border-slate-200 text-slate-900";
+  const subSurface = isDark ? "bg-[#0b0e14] border-white/[0.08]" : "bg-slate-50 border-slate-200";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
-      <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl liquid-glass-card border border-white/20 p-4 sm:p-6 space-y-4 sm:space-y-5 shadow-2xl">
-        {/* Cabecera del Modal */}
-        <div className="flex items-start justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-500/15 text-blue-400 border border-blue-500/30">
-                {curso.cicloNombre || `Ciclo ${curso.numeroCiclo}`}
-              </span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-500/15 text-purple-400 border border-purple-500/30">
-                {curso.id}
-              </span>
-              <span className={`text-[10px] font-bold ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
-                {curso.creditos} Créditos
-              </span>
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/75 backdrop-blur-xs sm:p-4 animate-fadeIn"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCerrar();
+      }}
+    >
+      <div className={`w-full sm:max-w-xl max-h-[88dvh] rounded-t-3xl sm:rounded-2xl border shadow-2xl flex flex-col overflow-hidden ${surface}`}>
+        {/* Indicador táctil móvil */}
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0">
+          <div className={`w-10 h-1 rounded-full ${isDark ? "bg-white/15" : "bg-slate-300"}`} />
+        </div>
+
+        {/* Cabecera */}
+        <div className={`px-4 sm:px-5 pt-2 sm:pt-4 pb-3 border-b shrink-0 ${isDark ? "border-white/[0.08]" : "border-slate-200"}`}>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold font-mono bg-blue-500/15 text-blue-600 dark:text-blue-400">
+                  {curso.id}
+                </span>
+                <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold ${isDark ? "bg-white/[0.06] text-slate-300" : "bg-slate-100 text-slate-600"}`}>
+                  {curso.cicloNombre || `Ciclo ${curso.numeroCiclo}`}
+                </span>
+                <span className="text-[10px] font-mono font-bold text-slate-400">
+                  {curso.creditos} CR
+                </span>
+                {estadoCurso === "aprobado" && (
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-500 inline-flex items-center gap-1">
+                    <CheckCircle2 className="w-3 h-3" /> Aprobado
+                  </span>
+                )}
+                {estadoCurso === "disponible" && (
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-500/15 text-blue-500 inline-flex items-center gap-1">
+                    <Unlock className="w-3 h-3" /> Disponible
+                  </span>
+                )}
+                {estadoCurso === "bloqueado" && (
+                  <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold inline-flex items-center gap-1 ${isDark ? "bg-slate-800 text-slate-400" : "bg-slate-200 text-slate-600"}`}>
+                    <Lock className="w-3 h-3" /> Bloqueado
+                  </span>
+                )}
+              </div>
+
+              <h2 className={`text-base sm:text-lg font-extrabold leading-snug ${isDark ? "text-white" : "text-slate-900"}`}>
+                {curso.nombre}
+              </h2>
             </div>
-            <h2 className={`text-lg sm:text-xl font-black ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>
-              {curso.nombre}
-            </h2>
+
+            <button
+              type="button"
+              onClick={onCerrar}
+              aria-label="Cerrar detalle"
+              className={`p-2 rounded-xl border cursor-pointer transition-colors shrink-0 ${
+                isDark
+                  ? "bg-[#161c29] border-white/10 text-slate-400 hover:text-white"
+                  : "bg-slate-50 border-slate-200 text-slate-500 hover:text-slate-900"
+              }`}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Cuerpo: Cadena Curricular (Requisitos Previos -> Cursos que Abre) */}
+        <div className="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <GitBranch className="w-3.5 h-3.5 text-blue-500" />
+            <span>Cadena de prerrequisitos</span>
           </div>
 
-          <button
-            type="button"
-            onClick={onCerrar}
-            className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <div className="flex items-center space-x-2 text-xs font-bold text-blue-500 uppercase tracking-wider">
-          <GitBranch className="w-4 h-4" />
-          <span>Flujo Curricular: Requisitos y Cadena de Desbloqueo</span>
-        </div>
-
-        {/* Estructura del Árbol (3 Capas: Requisitos -> Actual -> Abre) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
-          {/* Columna 1: Requisitos Previos */}
-          <div className={`p-3 rounded-2xl border ${
-            tema === 'dark' ? 'bg-[#090e1a]/80 border-slate-800' : 'bg-slate-50 border-slate-200'
-          } space-y-2 flex flex-col justify-between`}>
-            <div>
-              <div className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-2 flex items-center justify-between">
-                <span>Requisitos Previos</span>
-                <span className="text-amber-500 font-bold">{requisitosPrevios.length}</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {/* Requisitos Previos */}
+            <div className={`p-3 rounded-xl border space-y-2 ${subSurface}`}>
+              <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider">
+                <span className={isDark ? "text-slate-400" : "text-slate-500"}>Requiere aprobar</span>
+                <span className="font-mono text-amber-500">{requisitosPrevios.length}</span>
               </div>
 
               {requisitosPrevios.length === 0 ? (
-                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-semibold text-emerald-400 text-center">
-                  Libre Matrícula (Sin prerrequisitos anteriores)
-                </div>
+                <p className="text-xs font-medium text-emerald-500 py-2">
+                  Sin prerrequisitos (libre matrícula).
+                </p>
               ) : (
                 <div className="space-y-1.5">
                   {requisitosPrevios.map((req) => {
                     const reqAprobado = aprobados.includes(req.id);
                     return (
-                      <div
+                      <button
                         key={req.id}
+                        type="button"
                         onClick={() => onSeleccionarCurso(req)}
-                        className={`p-2 rounded-xl border text-left cursor-pointer transition-colors ${
+                        className={`w-full p-2 rounded-lg border text-left cursor-pointer transition-colors flex items-center justify-between gap-2 ${
                           reqAprobado
-                            ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
-                            : "bg-rose-500/10 border-rose-500/30 text-rose-400"
+                            ? isDark
+                              ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-300"
+                              : "bg-emerald-50 border-emerald-200 text-emerald-900"
+                            : isDark
+                              ? "bg-rose-500/10 border-rose-500/25 text-rose-300"
+                              : "bg-rose-50 border-rose-200 text-rose-900"
                         }`}
-                        title="Haz clic para inspeccionar este prerrequisito"
                       >
-                        <div className="flex items-center justify-between text-[10px] font-black">
-                          <span>{req.id}</span>
-                          <span>{reqAprobado ? "✓ Aprobado" : "Pendiente"}</span>
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-mono font-bold opacity-80">
+                            {req.id} · {reqAprobado ? "Aprobado" : "Pendiente"}
+                          </div>
+                          <div className="text-xs font-semibold truncate">{req.nombre}</div>
                         </div>
-                        <div className="text-xs font-bold truncate mt-0.5">{req.nombre}</div>
-                      </div>
+                        <ArrowRight className="w-3.5 h-3.5 shrink-0 opacity-60" />
+                      </button>
                     );
                   })}
                 </div>
               )}
             </div>
-          </div>
 
-          {/* Columna 2: Nodo Central */}
-          <div className={`p-3.5 rounded-2xl border-2 ${
-            estadoCurso === 'aprobado'
-              ? 'border-emerald-500 bg-emerald-500/10'
-              : estadoCurso === 'disponible'
-              ? 'border-blue-500 bg-blue-500/10'
-              : 'border-slate-700 bg-slate-900/80'
-          } flex flex-col justify-between space-y-3 relative overflow-hidden shadow-sm`}>
-            <div className="space-y-1 text-center">
-              <span className="text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-blue-600 text-white">
-                Curso Seleccionado
-              </span>
-              <div className={`text-xs font-black tracking-tight mt-2 ${tema === 'dark' || estadoCurso === 'bloqueado' ? 'text-white' : 'text-slate-900'}`}>
-                {curso.id}
-              </div>
-              <div className={`text-sm font-black leading-tight ${tema === 'dark' || estadoCurso === 'bloqueado' ? 'text-white' : 'text-slate-900'}`}>
-                {curso.nombre}
-              </div>
-              <div className={`text-[11px] font-bold mt-1 ${tema === 'dark' || estadoCurso === 'bloqueado' ? 'text-slate-300' : 'text-slate-600'}`}>
-                {curso.creditos} CR · {curso.cicloNombre || `Ciclo ${curso.numeroCiclo}`}
-              </div>
-            </div>
-
-            <div className="text-center pt-2">
-              {estadoCurso === 'aprobado' && (
-                <span className="px-3 py-1 rounded-xl bg-emerald-500 text-white text-xs font-extrabold inline-flex items-center space-x-1 shadow-xs">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>APROBADO</span>
-                </span>
-              )}
-              {estadoCurso === 'disponible' && (
-                <span className="px-3 py-1 rounded-xl bg-blue-600 text-white text-xs font-extrabold inline-flex items-center space-x-1 shadow-xs">
-                  <Unlock className="w-4 h-4" />
-                  <span>DISPONIBLE</span>
-                </span>
-              )}
-              {estadoCurso === 'bloqueado' && (
-                <span className="px-3 py-1 rounded-xl bg-slate-800 text-slate-400 border border-slate-700 text-xs font-extrabold inline-flex items-center space-x-1">
-                  <Lock className="w-4 h-4" />
-                  <span>BLOQUEADO</span>
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Columna 3: Cursos que Abre */}
-          <div className={`p-3 rounded-2xl border ${
-            tema === 'dark' ? 'bg-[#090e1a]/80 border-slate-800' : 'bg-slate-50 border-slate-200'
-          } space-y-2 flex flex-col justify-between`}>
-            <div>
-              <div className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-2 flex items-center justify-between">
-                <span>Cursos que Abre</span>
-                <span className="text-purple-400 font-bold">{cursosQueAbre.length}</span>
+            {/* Cursos que Abre */}
+            <div className={`p-3 rounded-xl border space-y-2 ${subSurface}`}>
+              <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider">
+                <span className={isDark ? "text-slate-400" : "text-slate-500"}>Desbloquea</span>
+                <span className="font-mono text-blue-500">{cursosQueAbre.length}</span>
               </div>
 
               {cursosQueAbre.length === 0 ? (
-                <div className="p-3 rounded-xl bg-slate-800/40 border border-slate-700/60 text-[11px] font-semibold text-slate-400 text-center">
-                  Último nivel de la cadena
-                </div>
+                <p className="text-xs text-slate-400 py-2">
+                  Último curso de esta línea curricular.
+                </p>
               ) : (
                 <div className="space-y-1.5 max-h-48 overflow-y-auto">
                   {cursosQueAbre.map((post) => {
                     const postAprobado = aprobados.includes(post.id);
                     return (
-                      <div
+                      <button
                         key={post.id}
+                        type="button"
                         onClick={() => onSeleccionarCurso(post)}
-                        className={`p-2 rounded-xl border text-left cursor-pointer transition-colors ${
+                        className={`w-full p-2 rounded-lg border text-left cursor-pointer transition-colors flex items-center justify-between gap-2 ${
                           postAprobado
-                            ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
-                            : "bg-purple-500/10 border-purple-500/30 text-purple-400"
+                            ? isDark
+                              ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-300"
+                              : "bg-emerald-50 border-emerald-200 text-emerald-900"
+                            : isDark
+                              ? "bg-[#121722] border-white/10 text-slate-200 hover:border-blue-500/40"
+                              : "bg-white border-slate-200 text-slate-800 hover:border-blue-300"
                         }`}
-                        title="Haz clic para inspeccionar este curso posterior"
                       >
-                        <div className="flex items-center justify-between text-[10px] font-black">
-                          <span>{post.id}</span>
-                          <span className="text-[9px] font-bold">Ciclo {post.numeroCiclo}</span>
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-mono font-bold text-blue-500">
+                            {post.id} · Ciclo {post.numeroCiclo}
+                          </div>
+                          <div className="text-xs font-semibold truncate">{post.nombre}</div>
                         </div>
-                        <div className="text-xs font-bold truncate mt-0.5">{post.nombre}</div>
-                      </div>
+                        <ArrowRight className="w-3.5 h-3.5 shrink-0 opacity-60" />
+                      </button>
                     );
                   })}
                 </div>
@@ -192,30 +190,32 @@ export default function ModalDetalleCurso({
           </div>
         </div>
 
-        {/* Footer con Botón de Marcado */}
-        <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
-          {estadoCurso === 'aprobado' ? (
+        {/* Footer de Acción */}
+        <div className={`px-4 sm:px-5 py-3 border-t shrink-0 safe-bottom ${
+          isDark ? "border-white/[0.08] bg-[#0e131d]" : "border-slate-200 bg-slate-50"
+        }`}>
+          {estadoCurso === "aprobado" ? (
             <button
               type="button"
               onClick={() => onToggleAprobar(curso)}
-              className="w-full py-2.5 sm:py-3 rounded-xl bg-rose-600/20 hover:bg-rose-600 border border-rose-500/40 text-rose-400 hover:text-white font-extrabold text-xs sm:text-sm transition-colors flex items-center justify-center space-x-2 cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-600 border border-rose-500/30 text-rose-500 hover:text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
-              <span>Desmarcar Aprobado</span>
+              <span>Desmarcar como aprobado</span>
             </button>
-          ) : estadoCurso === 'disponible' ? (
+          ) : estadoCurso === "disponible" ? (
             <button
               type="button"
               onClick={() => onToggleAprobar(curso)}
-              className="w-full py-2.5 sm:py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-xs sm:text-sm transition-colors flex items-center justify-center space-x-2 cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-blue-700 hover:bg-blue-600 text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Zap className="w-4 h-4 text-amber-300" />
-              <span>Marcar como Aprobado</span>
+              <Check className="w-4 h-4" />
+              <span>Marcar como aprobado</span>
             </button>
           ) : (
-            <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs text-rose-400 font-semibold flex items-center space-x-2">
-              <Lock className="w-4 h-4 text-rose-400 shrink-0" />
-              <span>Este curso está bloqueado. Aprueba los requisitos previos resaltados arriba para habilitarlo.</span>
+            <div className="p-2.5 bg-rose-500/10 border border-rose-500/25 rounded-xl text-xs text-rose-500 font-semibold flex items-center gap-2">
+              <Lock className="w-4 h-4 shrink-0" />
+              <span>Aprueba primero los requisitos pendientes para habilitar este curso.</span>
             </div>
           )}
         </div>
