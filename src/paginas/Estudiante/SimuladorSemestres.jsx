@@ -51,9 +51,10 @@ export default function SimuladorSemestres() {
   const [estadoNube, setEstadoNube] = useState("local");
 
   const [semestreActivoId, setSemestreActivoId] = useState("");
-  const [vistaTodos, setVistaTodos] = useState(false);
+  const [modoVista, setModoVista] = useState("general"); // "general" | "pestana"
   const [mostrarFormCrear, setMostrarFormCrear] = useState(false);
   const [mostrarAgregarCursos, setMostrarAgregarCursos] = useState(false);
+  const [mostrarHistorialReal, setMostrarHistorialReal] = useState(false);
   const [busquedaCurso, setBusquedaCurso] = useState("");
 
   const carreraKey = obtenerCarreraActiva();
@@ -399,10 +400,15 @@ export default function SimuladorSemestres() {
   };
 
   const semestresVisibles = useMemo(() => {
-    if (vistaTodos) return semestresSimulados;
+    if (modoVista === "general") return semestresSimulados;
     const activo = semestresSimulados.find((s) => s.id === semestreActivoId) || semestresSimulados[0];
     return activo ? [activo] : [];
-  }, [vistaTodos, semestresSimulados, semestreActivoId]);
+  }, [modoVista, semestresSimulados, semestreActivoId]);
+
+  const cursosAprobadosRealesDetalle = useMemo(
+    () => planEstudiosCompleto.filter((c) => cursosAprobadosReales.includes(c.id)),
+    [planEstudiosCompleto, cursosAprobadosReales]
+  );
 
   const cardBg = tema === "dark" ? "bg-[#121722] border-white/[0.08]" : "bg-white border-slate-200";
   const subBg = tema === "dark" ? "bg-[#0b0e14] border-white/[0.08]" : "bg-slate-50 border-slate-200";
@@ -457,24 +463,6 @@ export default function SimuladorSemestres() {
               <span>Semestre</span>
             </button>
 
-            {semestresSimulados.length > 1 && (
-              <button
-                type="button"
-                onClick={() => setVistaTodos((prev) => !prev)}
-                className={`px-2.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors ${
-                  vistaTodos
-                    ? "bg-blue-600/15 border-blue-500/30 text-blue-500"
-                    : tema === "dark"
-                      ? "bg-[#161c29] border-white/10 text-slate-300"
-                      : "bg-slate-50 border-slate-200 text-slate-600"
-                }`}
-                title="Alternar entre pestaña única o ver todos"
-              >
-                <LayoutGrid className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">{vistaTodos ? "Por pestaña" : "Ver todos"}</span>
-              </button>
-            )}
-
             {semestresSimulados.length > 0 && (
               <button
                 type="button"
@@ -487,6 +475,59 @@ export default function SimuladorSemestres() {
             )}
           </div>
         </div>
+
+        {/* Selector Claro de Modo de Vista: Vista General (Todos juntos) | Por Semestre */}
+        {semestresSimulados.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className={`inline-grid grid-cols-2 p-1 rounded-xl border w-full sm:w-auto ${subBg}`}>
+              <button
+                type="button"
+                onClick={() => {
+                  setModoVista("general");
+                  setMostrarAgregarCursos(false);
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                  modoVista === "general"
+                    ? "bg-blue-700 text-white"
+                    : tema === "dark"
+                      ? "text-slate-400 hover:text-slate-200"
+                      : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                <span>Vista General ({semestresSimulados.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setModoVista("pestana")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                  modoVista === "pestana"
+                    ? "bg-blue-700 text-white"
+                    : tema === "dark"
+                      ? "text-slate-400 hover:text-slate-200"
+                      : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>Por Semestre</span>
+              </button>
+            </div>
+
+            {cursosAprobadosRealesDetalle.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setMostrarHistorialReal((prev) => !prev)}
+                className={`text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border cursor-pointer transition-colors ${subBg} ${
+                  tema === "dark" ? "text-slate-300 hover:text-white" : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                {mostrarHistorialReal
+                  ? `Ocultar aprobados (${cursosAprobadosRealesDetalle.length})`
+                  : `Ver aprobados reales (${cursosAprobadosRealesDetalle.length})`}
+              </button>
+            )}
+          </div>
+        )}
 
         {/* 3 KPIs de Proyección en 1 sola fila */}
         <div className="grid grid-cols-3 gap-2">
@@ -559,8 +600,8 @@ export default function SimuladorSemestres() {
         )}
       </div>
 
-      {/* Pestañas Horizontales de Semestres (sin scroll vertical infinito) */}
-      {semestresSimulados.length > 0 && !vistaTodos && (
+      {/* Pestañas Horizontales de Semestres (en modo Por Semestre) */}
+      {semestresSimulados.length > 0 && modoVista === "pestana" && (
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           {semestresSimulados.map((sem) => {
             const cursosSem = obtenerCursosDeSemestre(sem.id);
@@ -631,7 +672,7 @@ export default function SimuladorSemestres() {
           </div>
         </div>
       ) : (
-        <div className={vistaTodos ? "grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3" : "space-y-3"}>
+        <div className={modoVista === "general" ? "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3" : "space-y-3"}>
           {semestresVisibles.map((semestre) => {
             const cursosDeEsteSemestre = obtenerCursosDeSemestre(semestre.id);
             const totalCreditos = cursosDeEsteSemestre.reduce((sum, c) => sum + c.creditos, 0);
@@ -648,16 +689,16 @@ export default function SimuladorSemestres() {
               .sort((a, b) => a.ciclo - b.ciclo);
 
             return (
-              <div key={semestre.id} className={`rounded-2xl border overflow-hidden ${cardBg}`}>
+              <div key={semestre.id} className={`rounded-2xl border overflow-hidden flex flex-col ${cardBg}`}>
                 {/* Cabecera Semestre + Barra de Créditos */}
-                <div className={`px-4 py-3 border-b ${tema === "dark" ? "border-white/[0.08] bg-[#0e131d]" : "border-slate-200 bg-slate-50"} space-y-2`}>
+                <div className={`px-3.5 py-2.5 border-b ${tema === "dark" ? "border-white/[0.08] bg-[#0e131d]" : "border-slate-200 bg-slate-50"} space-y-2`}>
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <Layers className="w-4 h-4 text-blue-500" />
-                      <span className={`text-sm font-extrabold font-mono ${tema === "dark" ? "text-white" : "text-slate-900"}`}>
-                        Semestre {semestre.id}
+                      <Layers className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                      <span className={`text-xs sm:text-sm font-extrabold font-mono ${tema === "dark" ? "text-white" : "text-slate-900"}`}>
+                        {semestre.id}
                       </span>
-                      <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-md ${
+                      <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-md ${
                         excedido
                           ? "bg-rose-500/15 text-rose-500"
                           : "bg-blue-500/10 text-blue-600 dark:text-blue-400"
@@ -666,8 +707,22 @@ export default function SimuladorSemestres() {
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
-                      {!vistaTodos && (
+                    <div className="flex items-center gap-1">
+                      {modoVista === "general" ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSemestreActivoId(semestre.id);
+                            setModoVista("pestana");
+                            setMostrarAgregarCursos(true);
+                          }}
+                          className="px-2 py-1 rounded-lg text-[10px] font-bold bg-blue-600/10 text-blue-600 dark:text-blue-400 hover:bg-blue-600/20 flex items-center gap-1 cursor-pointer transition-colors"
+                          title="Editar o agregar cursos a este semestre"
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>Editar</span>
+                        </button>
+                      ) : (
                         <button
                           type="button"
                           onClick={() => setMostrarAgregarCursos((prev) => !prev)}
@@ -692,7 +747,7 @@ export default function SimuladorSemestres() {
                     </div>
                   </div>
 
-                  <div className={`w-full h-1.5 rounded-full overflow-hidden ${tema === "dark" ? "bg-slate-800" : "bg-slate-200"}`}>
+                  <div className={`w-full h-1 rounded-full overflow-hidden ${tema === "dark" ? "bg-slate-800" : "bg-slate-200"}`}>
                     <div
                       className={`h-full rounded-full transition-all duration-300 ${excedido ? "bg-rose-500" : "bg-blue-600"}`}
                       style={{ width: `${pctCr}%` }}
@@ -701,7 +756,7 @@ export default function SimuladorSemestres() {
                 </div>
 
                 {/* Selector Inline Rápido de Cursos Elegibles (1 toque para agregar) */}
-                {mostrarAgregarCursos && !vistaTodos && (
+                {mostrarAgregarCursos && modoVista === "pestana" && (
                   <div className={`p-3 border-b space-y-2 ${tema === "dark" ? "border-white/[0.08] bg-[#0b0e14]" : "border-slate-200 bg-slate-50"}`}>
                     <div className="relative">
                       <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -755,19 +810,21 @@ export default function SimuladorSemestres() {
                 )}
 
                 {/* Lista Compacta de Cursos Asignados */}
-                <div className="p-3 space-y-2">
+                <div className="p-2.5 sm:p-3 space-y-1.5 flex-1">
                   {cursosDeEsteSemestre.length === 0 ? (
-                    <div className="py-6 text-center space-y-2">
+                    <div className="py-5 text-center space-y-2">
                       <p className="text-xs text-slate-400">Aún no hay cursos en este semestre.</p>
-                      {!vistaTodos && (
-                        <button
-                          type="button"
-                          onClick={() => setMostrarAgregarCursos(true)}
-                          className="px-3 py-1.5 rounded-lg bg-blue-700 text-white text-xs font-semibold cursor-pointer"
-                        >
-                          + Agregar cursos habilitados
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSemestreActivoId(semestre.id);
+                          setModoVista("pestana");
+                          setMostrarAgregarCursos(true);
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-blue-700 text-white text-xs font-semibold cursor-pointer"
+                      >
+                        + Agregar cursos habilitados
+                      </button>
                     </div>
                   ) : (
                     cursosDeEsteSemestre.map((curso) => {
@@ -777,7 +834,7 @@ export default function SimuladorSemestres() {
                       return (
                         <div
                           key={curso.id}
-                          className={`p-2.5 rounded-xl border flex items-center justify-between gap-2.5 transition-colors ${
+                          className={`p-2 rounded-xl border flex items-center justify-between gap-2 transition-colors ${
                             aprobado
                               ? tema === "dark"
                                 ? "bg-emerald-500/10 border-emerald-500/25"
@@ -788,18 +845,21 @@ export default function SimuladorSemestres() {
                           <button
                             type="button"
                             onClick={() => toggleAprobadoSimulacion(curso.id)}
-                            className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+                            className={`w-4.5 h-4.5 rounded border flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
                               aprobado
                                 ? "bg-emerald-600 border-emerald-600 text-white"
                                 : "border-slate-500/50"
                             }`}
                             title="Marcar aprobado en simulación"
                           >
-                            {aprobado && <Check className="w-3.5 h-3.5" />}
+                            {aprobado && <Check className="w-3 h-3" />}
                           </button>
 
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5 text-[10px] font-mono text-slate-400">
+                            <div className={`text-xs font-semibold leading-snug ${tema === "dark" ? "text-slate-100" : "text-slate-900"}`}>
+                              {curso.nombre}
+                            </div>
+                            <div className="flex items-center gap-1.5 text-[10px] font-mono text-slate-400 mt-0.5">
                               <span className="font-bold text-blue-600 dark:text-blue-400">{curso.id}</span>
                               <span>·</span>
                               <span>{curso.creditos} CR</span>
@@ -807,19 +867,16 @@ export default function SimuladorSemestres() {
                               <span>C-{ROMANOS[curso.ciclo]}</span>
                               {!reqOk && (
                                 <span className="inline-flex items-center gap-0.5 text-amber-500 font-sans font-semibold">
-                                  <AlertTriangle className="w-3 h-3" /> Req. pendiente
+                                  <AlertTriangle className="w-3 h-3" /> Req.
                                 </span>
                               )}
-                            </div>
-                            <div className={`text-xs font-semibold truncate ${tema === "dark" ? "text-slate-100" : "text-slate-900"}`}>
-                              {curso.nombre}
                             </div>
                           </div>
 
                           <button
                             type="button"
                             onClick={() => asignarCursoASemestre(curso.id, "")}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 shrink-0 cursor-pointer"
+                            className="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 shrink-0 cursor-pointer"
                             title="Quitar curso del semestre"
                           >
                             <X className="w-3.5 h-3.5" />
@@ -832,6 +889,32 @@ export default function SimuladorSemestres() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Historial Desplegable de Cursos Ya Aprobados Reales */}
+      {mostrarHistorialReal && cursosAprobadosRealesDetalle.length > 0 && (
+        <div className={`rounded-2xl border p-3.5 sm:p-4 space-y-2.5 ${cardBg}`}>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-emerald-500">
+              Historial de Cursos Aprobados Reales ({cursosAprobadosRealesDetalle.length})
+            </span>
+            <button
+              type="button"
+              onClick={() => setMostrarHistorialReal(false)}
+              className="text-slate-400 hover:text-slate-200 p-1 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+            {cursosAprobadosRealesDetalle.map((c) => (
+              <div key={c.id} className={`px-2.5 py-1.5 rounded-lg border text-xs flex items-center justify-between gap-2 ${subBg}`}>
+                <span className="truncate font-medium">{c.nombre}</span>
+                <span className="font-mono text-[10px] text-slate-400 shrink-0">{c.id} · {c.creditos}CR</span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>
