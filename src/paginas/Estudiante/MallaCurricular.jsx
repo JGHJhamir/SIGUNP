@@ -15,7 +15,10 @@ import {
   RotateCcw,
   Zap,
   Filter,
-  GitBranch
+  GitBranch,
+  BarChart3,
+  Copy,
+  TrendingUp
 } from "lucide-react";
 import {
   obtenerPlanPorKey,
@@ -58,6 +61,8 @@ export default function MallaCurricular() {
 
   // Pestaña de ciclo activa: 1 al 10 o "todos"
   const [cicloActivo, setCicloActivo] = useState(1);
+  const [filtroEstado, setFiltroEstado] = useState("todos"); // "todos" | "disponible" | "aprobado" | "bloqueado"
+  const [mostrarGrafico, setMostrarGrafico] = useState(true);
   const [busqueda, setBusqueda] = useState("");
   const [cursoDetalleModal, setCursoDetalleModal] = useState(null);
 
@@ -300,6 +305,73 @@ export default function MallaCurricular() {
   const porcentajeObligatorios = Math.round((totalCursosAprobados / totalObligatoriosPlan) * 100);
   const porcentajeProgreso = Math.min(100, Math.round((totalCreditosAprobados / (totalCreditosPlan || 205)) * 100));
 
+  // Datos por ciclo para el gráfico de barras interactivo (Aprobados vs Disponibles vs Bloqueados)
+  const estadisticasPorCiclo = useMemo(() => {
+    return planEstudios.map((sem) => {
+      let aprob = 0;
+      let disp = 0;
+      let bloq = 0;
+      sem.cursos.forEach((c) => {
+        if (aprobados.includes(c.id)) {
+          aprob++;
+        } else if (c.requisitos.every((reqId) => aprobados.includes(reqId))) {
+          disp++;
+        } else {
+          bloq++;
+        }
+      });
+      return {
+        numeroCiclo: sem.numeroCiclo,
+        etiqueta: sem.ciclo.replace("Ciclo ", "C"),
+        total: sem.cursos.length,
+        aprobados: aprob,
+        disponibles: disp,
+        bloqueados: bloq,
+        faltantes: sem.cursos.length - aprob
+      };
+    });
+  }, [planEstudios, aprobados]);
+
+  const maxCursosCiclo = useMemo(
+    () => Math.max(1, ...estadisticasPorCiclo.map((e) => e.total)),
+    [estadisticasPorCiclo]
+  );
+
+  // Cursos clave (Ruta Crítica): disponibles que desbloquean más cursos posteriores
+  const cursosRutaCritica = useMemo(() => {
+    return todosLosCursos
+      .filter((c) => !aprobados.includes(c.id) && c.requisitos.every((reqId) => aprobados.includes(reqId)))
+      .map((c) => ({
+        ...c,
+        desbloquea: todosLosCursos.filter((otro) => otro.requisitos.includes(c.id)).length
+      }))
+      .filter((c) => c.desbloquea > 0)
+      .sort((a, b) => b.desbloquea - a.desbloquea || a.numeroCiclo - b.numeroCiclo)
+      .slice(0, 4);
+  }, [todosLosCursos, aprobados]);
+
+  // Exportar / copiar resumen de avance curricular
+  const copiarResumenAvance = () => {
+    const disponiblesAhora = todosLosCursos.filter(
+      (c) => !aprobados.includes(c.id) && c.requisitos.every((reqId) => aprobados.includes(reqId))
+    );
+    const creditosFaltantes = Math.max(0, totalCreditosPlan - totalCreditosAprobados);
+    const texto = [
+      `RESUMEN DE AVANCE CURRICULAR — SIGUNP`,
+      `Carrera: ${nombreCarrera}`,
+      `Avance: ${porcentajeProgreso}% (${totalCreditosAprobados}/${totalCreditosPlan} CR)`,
+      `Cursos aprobados: ${totalCursosAprobados}/${totalObligatoriosPlan} | Créditos faltantes: ${creditosFaltantes} CR`,
+      ``,
+      `Cursos disponibles para llevar ahora (${disponiblesAhora.length}):`,
+      ...disponiblesAhora.slice(0, 10).map((c) => `- [${c.id}] ${c.nombre} (${c.creditos} CR · ${c.cicloNombre})`)
+    ].join("\n");
+
+    navigator.clipboard?.writeText(texto).then(() => {
+      setMensajeError(null);
+      setMensajeExito("Resumen de avance copiado al portapapeles.");
+    });
+  };
+
   // Filtrado de cursos según el ciclo activo y la búsqueda
   const ciclosAMostrar = useMemo(() => {
     const objetoElectivos = {
@@ -334,28 +406,62 @@ export default function MallaCurricular() {
             </h1>
           </div>
 
-          {/* Buscador Rápido de Cursos */}
-          <div className="relative w-full sm:w-56 shrink-0">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="Buscar curso o código..."
-              className={`w-full pl-8 pr-4 py-1.5 rounded-xl text-xs font-medium border transition-all ${
-                tema === 'dark'
-                  ? 'bg-[#090e1a] border-slate-800 text-white placeholder-slate-500 focus:border-blue-500'
-                  : 'bg-white border-slate-200 text-slate-900 placeholder-slate-400 focus:border-blue-500 shadow-2xs'
+          {/* Buscador Rápido + Acciones */}
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="relative flex-1 sm:w-52">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={busqueda}
+                onChange={(e) => {
+                  setBusqueda(e.target.value);
+                  if (e.target.value.trim()) setCicloActivo("todos");
+                }}
+                placeholder="Buscar curso o código..."
+                className={`w-full pl-8 pr-7 py-1.5 rounded-xl text-xs font-medium border transition-colors ${
+                  tema === 'dark'
+                    ? 'bg-[#0b0e14] border-white/10 text-white placeholder-slate-500 focus:border-blue-500'
+                    : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-blue-500'
+                }`}
+              />
+              {busqueda && (
+                <button
+                  type="button"
+                  onClick={() => setBusqueda("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setMostrarGrafico((prev) => !prev)}
+              title="Mostrar/ocultar gráfico de cursos faltantes"
+              className={`h-8 px-2.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors ${
+                mostrarGrafico
+                  ? tema === 'dark' ? 'bg-blue-600/15 border-blue-500/30 text-blue-400' : 'bg-blue-50 border-blue-200 text-blue-700'
+                  : tema === 'dark' ? 'bg-[#161c29] border-white/10 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-700'
               }`}
-            />
-            {busqueda && (
-              <button
-                onClick={() => setBusqueda("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
+            >
+              <BarChart3 className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Gráfico</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={copiarResumenAvance}
+              title="Copiar resumen de avance"
+              className={`h-8 px-2.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors ${
+                tema === 'dark'
+                  ? 'bg-[#161c29] border-white/10 text-slate-300 hover:text-white'
+                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              <Copy className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Resumen</span>
+            </button>
           </div>
         </div>
 
@@ -417,6 +523,109 @@ export default function MallaCurricular() {
           </div>
 
         </div>
+
+        {/* Gráfico Interactivo de Barras por Ciclo (Aprobados vs Disponibles vs Bloqueados) */}
+        {mostrarGrafico && (
+          <div className={`pt-3 border-t ${tema === 'dark' ? 'border-white/[0.08]' : 'border-slate-200'} space-y-2.5`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className={`text-[11px] font-bold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'} flex items-center gap-1.5`}>
+                <BarChart3 className="w-3.5 h-3.5 text-blue-500" />
+                Cursos por ciclo (toca una barra para ir al ciclo)
+              </span>
+              <div className="flex items-center gap-3 text-[10px] font-semibold">
+                <span className="flex items-center gap-1 text-emerald-500">
+                  <span className="w-2 h-2 rounded-xs bg-emerald-500"></span> Aprobados
+                </span>
+                <span className="flex items-center gap-1 text-blue-500">
+                  <span className="w-2 h-2 rounded-xs bg-blue-500"></span> Disponibles
+                </span>
+                <span className={`flex items-center gap-1 ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
+                  <span className={`w-2 h-2 rounded-xs ${tema === 'dark' ? 'bg-slate-700' : 'bg-slate-300'}`}></span> Faltantes
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-10 gap-1.5 sm:gap-2 items-end h-24 pt-2">
+              {estadisticasPorCiclo.map((item) => {
+                const alturaTotalPct = Math.max(20, Math.round((item.total / maxCursosCiclo) * 100));
+                const pctAprob = Math.round((item.aprobados / item.total) * 100);
+                const pctDisp = Math.round((item.disponibles / item.total) * 100);
+                const pctBloq = Math.max(0, 100 - pctAprob - pctDisp);
+                const esActivo = cicloActivo === item.numeroCiclo;
+
+                return (
+                  <button
+                    key={item.numeroCiclo}
+                    type="button"
+                    onClick={() => setCicloActivo(item.numeroCiclo)}
+                    title={`${item.etiqueta}: ${item.aprobados} aprobados, ${item.disponibles} disponibles, ${item.bloqueados} bloqueados`}
+                    className={`flex flex-col items-center justify-end h-full group cursor-pointer rounded-lg px-0.5 py-0.5 transition-colors ${
+                      esActivo ? (tema === 'dark' ? 'bg-blue-500/15 ring-1 ring-blue-500/40' : 'bg-blue-50 ring-1 ring-blue-300') : ''
+                    }`}
+                  >
+                    <span className={`text-[9px] font-mono font-bold mb-1 ${
+                      item.faltantes === 0
+                        ? 'text-emerald-500'
+                        : tema === 'dark' ? 'text-slate-400' : 'text-slate-500'
+                    }`}>
+                      {item.faltantes === 0 ? "✓" : `-${item.faltantes}`}
+                    </span>
+                    <div
+                      className="w-full max-w-[22px] rounded-md overflow-hidden flex flex-col-reverse bg-slate-200 dark:bg-slate-800"
+                      style={{ height: `${alturaTotalPct}%` }}
+                    >
+                      {pctAprob > 0 && <div className="w-full bg-emerald-500 transition-all duration-300" style={{ height: `${pctAprob}%` }} />}
+                      {pctDisp > 0 && <div className="w-full bg-blue-500 transition-all duration-300" style={{ height: `${pctDisp}%` }} />}
+                      {pctBloq > 0 && <div className={`w-full ${tema === 'dark' ? 'bg-slate-700' : 'bg-slate-300'} transition-all duration-300`} style={{ height: `${pctBloq}%` }} />}
+                    </div>
+                    <span className={`text-[9px] font-mono font-bold mt-1 ${
+                      esActivo ? 'text-blue-600 dark:text-blue-400' : tema === 'dark' ? 'text-slate-400' : 'text-slate-500'
+                    }`}>
+                      {item.etiqueta}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Ruta Crítica: Cursos Disponibles que más asignaturas desbloquean */}
+        {cursosRutaCritica.length > 0 && (
+          <div className={`pt-2.5 border-t ${tema === 'dark' ? 'border-white/[0.08]' : 'border-slate-200'} space-y-2`}>
+            <div className="flex items-center justify-between">
+              <span className={`text-[11px] font-bold flex items-center gap-1.5 ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>
+                <TrendingUp className="w-3.5 h-3.5 text-amber-500" />
+                Prioridad recomendada (abren más cursos)
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              {cursosRutaCritica.map((curso) => (
+                <button
+                  key={curso.id}
+                  type="button"
+                  onClick={() => {
+                    setCicloActivo(curso.numeroCiclo);
+                    setCursoDetalleModal(curso);
+                  }}
+                  className={`shrink-0 px-2.5 py-1.5 rounded-xl border text-left transition-colors cursor-pointer flex items-center gap-2 ${
+                    tema === 'dark'
+                      ? 'bg-[#0b0e14] border-white/10 hover:border-amber-500/40'
+                      : 'bg-slate-50 border-slate-200 hover:border-amber-400'
+                  }`}
+                >
+                  <span className="font-mono text-[10px] font-bold text-blue-600 dark:text-blue-400">{curso.id}</span>
+                  <span className={`text-[11px] font-semibold max-w-[130px] truncate ${tema === 'dark' ? 'text-slate-200' : 'text-slate-800'}`}>
+                    {curso.nombre}
+                  </span>
+                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                    +{curso.desbloquea}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Alertas Toasts */}
@@ -518,12 +727,45 @@ export default function MallaCurricular() {
           </button>
         </div>
 
+        {/* Filtros Rápidos por Estado */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
+          {[
+            { id: "todos", etiqueta: "Todos" },
+            { id: "disponible", etiqueta: "Disponibles" },
+            { id: "aprobado", etiqueta: "Aprobados" },
+            { id: "bloqueado", etiqueta: "Bloqueados" }
+          ].map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => {
+                setFiltroEstado(f.id);
+                if (f.id !== "todos" && cicloActivo !== "todos" && cicloActivo !== "electivos") {
+                  setCicloActivo("todos");
+                }
+              }}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer shrink-0 border ${
+                filtroEstado === f.id
+                  ? "bg-blue-700 text-white border-blue-700"
+                  : tema === 'dark'
+                    ? "bg-[#0b0e14] text-slate-400 border-white/10 hover:text-white"
+                    : "bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-900"
+              }`}
+            >
+              {f.etiqueta}
+            </button>
+          ))}
+        </div>
+
       </div>
 
       {/* Lista de Cursos del Ciclo Activo (Vista Vertical Compacta) */}
       <div className="space-y-4">
         {ciclosAMostrar.map((semestre) => {
           const cursosFiltrados = semestre.cursos.filter((c) => {
+            const estado = obtenerEstadoCurso(c);
+            const coincideEstado = filtroEstado === "todos" || estado === filtroEstado;
+            if (!coincideEstado) return false;
             if (!busqueda) return true;
             const term = busqueda.toLowerCase();
             return c.nombre.toLowerCase().includes(term) || c.id.toLowerCase().includes(term);

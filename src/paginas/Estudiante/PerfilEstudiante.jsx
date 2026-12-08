@@ -143,7 +143,7 @@ export default function PerfilEstudiante() {
           .from("estudiantes")
           .update(payload)
           .or(`codigo_universitario.eq.${idBusqueda},dni.eq.${idBusqueda},email.eq.${idBusqueda}`);
-        
+
         updateError = error;
       }
 
@@ -266,16 +266,14 @@ export default function PerfilEstudiante() {
 
   return (
     <div className="space-y-6">
-      
+
       {/* Encabezado del Perfil */}
-      <div className={`p-4 sm:p-5 rounded-2xl border flex flex-col md:flex-row items-center justify-between gap-4 ${
-        tema === 'dark' ? 'bg-[#121722] border-white/[0.08]' : 'bg-white border-slate-200'
-      }`}>
+      <div className={`p-4 sm:p-5 rounded-2xl border flex flex-col md:flex-row items-center justify-between gap-4 ${tema === 'dark' ? 'bg-[#121722] border-white/[0.08]' : 'bg-white border-slate-200'
+        }`}>
         <div className="flex flex-col sm:flex-row items-center space-y-2.5 sm:space-y-0 sm:space-x-4 text-center sm:text-left w-full md:w-auto">
           <div className="relative shrink-0">
-            <div className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border flex items-center justify-center font-extrabold text-lg sm:text-xl ${
-              tema === 'dark' ? 'bg-[#1a2234] border-white/10 text-blue-400' : 'bg-blue-50 border-blue-200 text-blue-700'
-            }`}>
+            <div className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border flex items-center justify-center font-extrabold text-lg sm:text-xl ${tema === 'dark' ? 'bg-[#1a2234] border-white/10 text-blue-400' : 'bg-blue-50 border-blue-200 text-blue-700'
+              }`}>
               {nombres.charAt(0)}{apellidos.charAt(0)}
             </div>
           </div>
@@ -293,9 +291,8 @@ export default function PerfilEstudiante() {
           </div>
         </div>
 
-        <div className={`p-3 sm:p-4 rounded-2xl ${
-          tema === 'dark' ? 'bg-[#090e1a]/90 border-slate-700/80 shadow-2xl' : 'bg-white/95 border-slate-200 shadow-lg'
-        } border space-y-2 shrink-0 z-10 hover-pop-subtle w-full md:w-auto min-w-0 sm:min-w-[200px]`}>
+        <div className={`p-3 sm:p-4 rounded-2xl ${tema === 'dark' ? 'bg-[#090e1a]/90 border-slate-700/80 shadow-2xl' : 'bg-white/95 border-slate-200 shadow-lg'
+          } border space-y-2 shrink-0 z-10 hover-pop-subtle w-full md:w-auto min-w-0 sm:min-w-[200px]`}>
           <div className="flex items-center space-x-2.5 text-xs">
             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0 shadow-sm">
               <GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -339,10 +336,9 @@ export default function PerfilEstudiante() {
         {/* ── SECCIÓN 1: EDITAR DATOS DEL PERFIL (2 COLS) ── */}
         <div className="lg:col-span-2 space-y-4 sm:space-y-6">
           <div className="p-4 sm:p-6 md:p-8 rounded-3xl liquid-glass-card glare-hover space-y-5">
-            
-            <div className={`flex items-center justify-between border-b ${
-              tema === 'dark' ? 'border-slate-800/80' : 'border-slate-200'
-            } pb-4`}>
+
+            <div className={`flex items-center justify-between border-b ${tema === 'dark' ? 'border-slate-800/80' : 'border-slate-200'
+              } pb-4`}>
               <div className="flex items-center space-x-3">
                 <div className="w-10 h-10 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-500 dark:text-blue-400 flex items-center justify-center shrink-0">
                   <User className="w-5 h-5" />
@@ -370,9 +366,8 @@ export default function PerfilEstudiante() {
                     value={nombres}
                     onChange={(e) => setNombres(e.target.value)}
                     placeholder="Ej. Juan Carlos"
-                    className={`w-full px-4 py-3 rounded-2xl ${
-                      tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
-                    } border text-xs font-semibold focus:outline-none focus:border-blue-500`}
+                    className={`w-full px-4 py-3 rounded-2xl ${tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
+                      } border text-xs font-semibold focus:outline-none focus:border-blue-500`}
                     required
                   />
                 </div>
@@ -387,9 +382,8 @@ export default function PerfilEstudiante() {
                     value={apellidos}
                     onChange={(e) => setApellidos(e.target.value)}
                     placeholder="Ej. Pérez Gómez"
-                    className={`w-full px-4 py-3 rounded-2xl ${
-                      tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
-                    } border text-xs font-semibold focus:outline-none focus:border-blue-500`}
+                    className={`w-full px-4 py-3 rounded-2xl ${tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
+                      } border text-xs font-semibold focus:outline-none focus:border-blue-500`}
                     required
                   />
                 </div>
@@ -407,9 +401,8 @@ export default function PerfilEstudiante() {
                     onChange={(e) => setDni(e.target.value.replace(/\D/g, "").slice(0, 8))}
                     maxLength={8}
                     placeholder="Ej. 70000000"
-                    className={`w-full px-4 py-3 rounded-2xl ${
-                      tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
-                    } border text-xs font-mono font-semibold focus:outline-none focus:border-sky-500`}
+                    className={`w-full px-4 py-3 rounded-2xl ${tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
+                      } border text-xs font-mono font-semibold focus:outline-none focus:border-sky-500`}
                   />
                 </div>
 
@@ -424,9 +417,8 @@ export default function PerfilEstudiante() {
                     onChange={(e) => setCodigoUni(e.target.value.replace(/\D/g, "").slice(0, 10))}
                     maxLength={10}
                     placeholder="Ej. 0512000000"
-                    className={`w-full px-4 py-3 rounded-2xl ${
-                      tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
-                    } border text-xs font-mono font-semibold focus:outline-none focus:border-emerald-500`}
+                    className={`w-full px-4 py-3 rounded-2xl ${tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
+                      } border text-xs font-mono font-semibold focus:outline-none focus:border-emerald-500`}
                   />
                 </div>
               </div>
@@ -441,9 +433,8 @@ export default function PerfilEstudiante() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="estudiante@unp.edu.pe"
-                  className={`w-full px-4 py-3 rounded-2xl ${
-                    tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
-                  } border text-xs font-semibold focus:outline-none focus:border-purple-500`}
+                  className={`w-full px-4 py-3 rounded-2xl ${tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
+                    } border text-xs font-semibold focus:outline-none focus:border-purple-500`}
                 />
               </div>
 
@@ -456,9 +447,8 @@ export default function PerfilEstudiante() {
                   <select
                     value={facultad}
                     onChange={manejarCambioFacultad}
-                    className={`w-full px-4 py-3 rounded-2xl ${
-                      tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
-                    } border text-xs font-semibold focus:outline-none focus:border-blue-500 cursor-pointer`}
+                    className={`w-full px-4 py-3 rounded-2xl ${tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
+                      } border text-xs font-semibold focus:outline-none focus:border-blue-500 cursor-pointer`}
                   >
                     <option value="">Seleccione Facultad</option>
                     {ESTRUCTURA_FACULTADES_DISPONIBLES.map((fObj) => {
@@ -484,9 +474,8 @@ export default function PerfilEstudiante() {
                   <select
                     value={escuela}
                     onChange={(e) => setEscuela(e.target.value)}
-                    className={`w-full px-4 py-3 rounded-2xl ${
-                      tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
-                    } border text-xs font-semibold focus:outline-none focus:border-blue-500 cursor-pointer disabled:opacity-40`}
+                    className={`w-full px-4 py-3 rounded-2xl ${tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
+                      } border text-xs font-semibold focus:outline-none focus:border-blue-500 cursor-pointer disabled:opacity-40`}
                     disabled={!facultad}
                   >
                     <option value="">Seleccione Escuela</option>
@@ -506,9 +495,8 @@ export default function PerfilEstudiante() {
               </div>
 
               {mensajePerfil && (
-                <div className={`p-4 rounded-2xl border flex items-start space-x-3 text-xs font-semibold animate-fadeIn ${
-                  mensajePerfil.tipo === "success" ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-rose-500/10 border-rose-500/30 text-rose-400"
-                }`}>
+                <div className={`p-4 rounded-2xl border flex items-start space-x-3 text-xs font-semibold animate-fadeIn ${mensajePerfil.tipo === "success" ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-rose-500/10 border-rose-500/30 text-rose-400"
+                  }`}>
                   {mensajePerfil.tipo === "success" ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : <AlertCircle className="w-5 h-5 shrink-0" />}
                   <span>{mensajePerfil.texto}</span>
                 </div>
@@ -535,10 +523,9 @@ export default function PerfilEstudiante() {
         {/* ── SECCIÓN 2: CAMBIAR CONTRASEÑA (1 COL) ── */}
         <div className="space-y-6">
           <div className="p-5 sm:p-6 rounded-3xl liquid-glass-card glare-hover space-y-5">
-            
-            <div className={`flex items-center space-x-3 border-b ${
-              tema === 'dark' ? 'border-slate-800/80' : 'border-slate-200'
-            } pb-3`}>
+
+            <div className={`flex items-center space-x-3 border-b ${tema === 'dark' ? 'border-slate-800/80' : 'border-slate-200'
+              } pb-3`}>
               <div className="w-10 h-10 rounded-2xl bg-purple-500/10 border border-purple-500/20 text-purple-500 dark:text-purple-400 flex items-center justify-center shrink-0">
                 <KeyRound className="w-5 h-5" />
               </div>
@@ -563,9 +550,8 @@ export default function PerfilEstudiante() {
                     value={passwordActual}
                     onChange={(e) => setPasswordActual(e.target.value)}
                     placeholder="••••••••"
-                    className={`w-full px-4 py-3 rounded-2xl ${
-                      tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
-                    } border text-xs font-semibold focus:outline-none focus:border-purple-500 pr-10`}
+                    className={`w-full px-4 py-3 rounded-2xl ${tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
+                      } border text-xs font-semibold focus:outline-none focus:border-purple-500 pr-10`}
                     required
                   />
                   <button
@@ -589,9 +575,8 @@ export default function PerfilEstudiante() {
                     onChange={(e) => setNuevaPassword(e.target.value)}
                     minLength={6}
                     placeholder="Mínimo 6 caracteres"
-                    className={`w-full px-4 py-3 rounded-2xl ${
-                      tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
-                    } border text-xs font-semibold focus:outline-none focus:border-purple-500 pr-10`}
+                    className={`w-full px-4 py-3 rounded-2xl ${tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
+                      } border text-xs font-semibold focus:outline-none focus:border-purple-500 pr-10`}
                     required
                   />
                   <button
@@ -615,9 +600,8 @@ export default function PerfilEstudiante() {
                     onChange={(e) => setConfirmarPassword(e.target.value)}
                     minLength={6}
                     placeholder="Repite la nueva contraseña"
-                    className={`w-full px-4 py-3 rounded-2xl ${
-                      tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
-                    } border text-xs font-semibold focus:outline-none focus:border-purple-500 pr-10`}
+                    className={`w-full px-4 py-3 rounded-2xl ${tema === 'dark' ? 'bg-slate-950/80 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-900'
+                      } border text-xs font-semibold focus:outline-none focus:border-purple-500 pr-10`}
                     required
                   />
                   <button
@@ -631,9 +615,8 @@ export default function PerfilEstudiante() {
               </div>
 
               {mensajePassword && (
-                <div className={`p-3.5 rounded-2xl border flex items-start space-x-2.5 text-xs font-semibold animate-fadeIn ${
-                  mensajePassword.tipo === "success" ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-rose-500/10 border-rose-500/30 text-rose-400"
-                }`}>
+                <div className={`p-3.5 rounded-2xl border flex items-start space-x-2.5 text-xs font-semibold animate-fadeIn ${mensajePassword.tipo === "success" ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-rose-500/10 border-rose-500/30 text-rose-400"
+                  }`}>
                   {mensajePassword.tipo === "success" ? <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" /> : <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />}
                   <span>{mensajePassword.texto}</span>
                 </div>
@@ -657,9 +640,8 @@ export default function PerfilEstudiante() {
           </div>
 
           {/* Tarjeta Estado Servidor BD */}
-          <div className={`p-5 rounded-3xl border space-y-3 ${
-            tema === 'dark' ? 'bg-slate-950/70 border-slate-800' : 'bg-slate-100 border-slate-200'
-          }`}>
+          <div className={`p-5 rounded-3xl border space-y-3 ${tema === 'dark' ? 'bg-slate-950/70 border-slate-800' : 'bg-slate-100 border-slate-200'
+            }`}>
             <div className="flex items-center space-x-2 text-xs font-bold text-emerald-400">
               <ShieldCheck className="w-4 h-4" />
               <span>Sincronización en Nube Activa</span>

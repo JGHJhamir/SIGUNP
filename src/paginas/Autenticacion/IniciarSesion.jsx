@@ -39,11 +39,13 @@ export default function IniciarSesion() {
   const navegar = useNavigate();
   const { tema, alternarTema } = useTema();
 
-  // Vista activa: 'bienvenida' | 'login' | 'registro_paso1' | 'registro_paso2' | 'registro_paso3'
-  const [vista, setVista] = useState("bienvenida");
+  // Vista activa: 'login' | 'recuperar' | 'registro_paso1' | 'registro_paso2' | 'registro_paso3'
+  const [vista, setVista] = useState("login");
 
-  // ── ESTADO DE ACEPTACIÓN DE TÉRMINOS ──
-  const [aceptaTerminos, setAceptaTerminos] = useState(false);
+  // ── ESTADO DE ACEPTACIÓN DE TÉRMINOS (recordado automáticamente tras la primera vez) ──
+  const [aceptaTerminos, setAceptaTerminos] = useState(
+    () => localStorage.getItem("sigunp_terminos_aceptados") === "true"
+  );
 
   // ── ESTADOS DE INICIO DE SESIÓN ──
   const [identificadorLogin, setIdentificadorLogin] = useState("");
@@ -232,6 +234,7 @@ export default function IniciarSesion() {
         cargarPlanEstudiosDesdeNube(carreraKey)
       ]);
 
+      localStorage.setItem("sigunp_terminos_aceptados", "true");
       localStorage.setItem("userRole", rolFinal);
       localStorage.setItem("carreraActiva", carreraKey);
       localStorage.setItem("codigoUniversitario", usuario.codigo_universitario || "");
@@ -464,6 +467,7 @@ export default function IniciarSesion() {
         cargarPlanEstudiosDesdeNube(carreraKey)
       ]);
 
+      localStorage.setItem("sigunp_terminos_aceptados", "true");
       localStorage.setItem("userRole", rolFinal);
       localStorage.setItem("carreraActiva", carreraKey);
       localStorage.setItem("codigoUniversitario", codigoLimpio || "");
@@ -544,22 +548,20 @@ export default function IniciarSesion() {
         </button>
       </div>
 
-      {/* Tarjeta Central Compacta (ajustada para caber en iPhone sin scroll) */}
+      {/* Tarjeta Central Compacta con Pestañas Directas (1 pantalla en iPhone, sin scroll) */}
       <div className={`w-full max-w-md mx-auto my-auto rounded-2xl border p-5 sm:p-6 transition-colors duration-200 animate-fadeIn ${
         tema === 'dark'
           ? 'bg-[#121722] border-white/[0.08]'
           : 'bg-white border-slate-200 shadow-xs'
       }`}>
 
-        {/* ── 1. PANTALLA DE BIENVENIDA ── */}
-        {vista === "bienvenida" && (
-          <div className="space-y-4 text-center animate-fadeIn">
-            <div className="inline-flex items-center justify-center">
-              <div className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl p-1 ${
-                tema === 'dark'
-                  ? 'bg-[#0b0e14] border-white/10'
-                  : 'bg-slate-50 border-slate-200'
-              } border flex items-center justify-center overflow-hidden`}>
+        {/* Selector Rápido de Modo: Ingresar | Crear Cuenta */}
+        {(vista === "login" || vista === "registro_paso1") && (
+          <div className="space-y-3 mb-4">
+            <div className="flex items-center space-x-3">
+              <div className={`w-11 h-11 rounded-xl p-0.5 border flex items-center justify-center shrink-0 overflow-hidden ${
+                tema === 'dark' ? 'bg-[#0b0e14] border-white/10' : 'bg-slate-50 border-slate-200'
+              }`}>
                 <img
                   src="/sigunp-logo.png"
                   alt="SIGUNP Logo"
@@ -567,87 +569,42 @@ export default function IniciarSesion() {
                   className="w-full h-full object-cover rounded-full"
                 />
               </div>
-            </div>
-
-            <div className="space-y-1">
-              <p className={`text-[10px] font-bold uppercase tracking-widest ${tema === 'dark' ? 'text-blue-400' : 'text-blue-700'}`}>
-                Universidad Nacional de Piura
-              </p>
-              <h1 className={`text-xl sm:text-2xl font-extrabold tracking-tight ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>
-                Portal Académico SIGUNP
-              </h1>
-              <p className={`text-xs ${tema === 'dark' ? 'text-slate-400' : 'text-slate-600'} leading-relaxed`}>
-                Organiza tu malla curricular, horario de matrícula y avance de créditos en un solo lugar.
-              </p>
-            </div>
-
-            {/* Aviso Legal Compacto & Checkbox */}
-            <div className={`p-3 rounded-xl border text-left space-y-2 ${
-              tema === 'dark' ? 'bg-[#0b0e14] border-white/[0.08] text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-700'
-            }`}>
-              <p className="text-[11px] leading-snug">
-                <strong className={tema === 'dark' ? 'text-slate-100' : 'text-slate-900'}>Proyecto independiente (JIAR):</strong> no es un portal oficial de la UNP; funciona como herramienta de apoyo académico.
-              </p>
-
-              <label className={`flex items-start space-x-2 cursor-pointer text-[11px] font-semibold pt-2 border-t select-none ${
-                tema === 'dark' ? 'text-slate-200 border-white/[0.08]' : 'text-slate-800 border-slate-200'
-              }`}>
-                <input
-                  type="checkbox"
-                  checked={aceptaTerminos}
-                  onChange={(e) => { setAceptaTerminos(e.target.checked); setMensaje(null); }}
-                  className="mt-0.5 w-4 h-4 rounded border-slate-500 text-blue-600 focus:ring-blue-500 cursor-pointer shrink-0"
-                />
-                <span className="leading-snug">
-                  Acepto los términos de uso y entiendo que es una herramienta estudiantil independiente.
-                </span>
-              </label>
-            </div>
-
-            {/* Mensajes Error */}
-            {mensaje && (
-              <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-500 text-xs font-semibold flex items-center space-x-2 text-left">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{mensaje.texto}</span>
+              <div className="min-w-0">
+                <h1 className={`text-base sm:text-lg font-extrabold tracking-tight leading-tight ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                  Portal Académico SIGUNP
+                </h1>
+                <p className={`text-[11px] ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} truncate`}>
+                  Universidad Nacional de Piura · Gestión estudiantil
+                </p>
               </div>
-            )}
+            </div>
 
-            {/* Botones Principales */}
-            <div className="space-y-2.5 pt-1">
+            <div className={`grid grid-cols-2 p-1 rounded-xl border ${
+              tema === 'dark' ? 'bg-[#0b0e14] border-white/[0.08]' : 'bg-slate-100 border-slate-200'
+            }`}>
               <button
                 type="button"
-                onClick={() => {
-                  if (!aceptaTerminos) {
-                    setMensaje({ tipo: "error", texto: "Marca la casilla de términos para continuar." });
-                    return;
-                  }
-                  setVista("login");
-                  setMensaje(null);
-                }}
-                className="w-full py-3 rounded-xl font-bold text-white bg-blue-700 hover:bg-blue-600 active:bg-blue-800 transition-colors flex items-center justify-center space-x-2 text-xs sm:text-sm cursor-pointer"
-              >
-                <LogIn className="w-4 h-4" />
-                <span>Iniciar Sesión</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (!aceptaTerminos) {
-                    setMensaje({ tipo: "error", texto: "Marca la casilla de términos para continuar." });
-                    return;
-                  }
-                  setVista("registro_paso1");
-                  setMensaje(null);
-                }}
-                className={`w-full py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-colors border flex items-center justify-center space-x-2 cursor-pointer ${
-                  tema === 'dark'
-                    ? "bg-[#161c29] border-white/10 text-slate-200 hover:bg-slate-800"
-                    : "bg-white border-slate-300 text-slate-800 hover:bg-slate-50"
+                onClick={() => { setMensaje(null); setVista("login"); }}
+                className={`py-2 rounded-lg text-xs font-bold flex items-center justify-center space-x-1.5 transition-colors cursor-pointer ${
+                  vista === "login"
+                    ? "bg-blue-700 text-white"
+                    : tema === 'dark' ? "text-slate-400 hover:text-slate-200" : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                <UserPlus className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                <span>Crear Cuenta Estudiantil</span>
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Ingresar</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setMensaje(null); setVista("registro_paso1"); }}
+                className={`py-2 rounded-lg text-xs font-bold flex items-center justify-center space-x-1.5 transition-colors cursor-pointer ${
+                  vista === "registro_paso1"
+                    ? "bg-blue-700 text-white"
+                    : tema === 'dark' ? "text-slate-400 hover:text-slate-200" : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>Crear Cuenta</span>
               </button>
             </div>
           </div>
@@ -655,21 +612,7 @@ export default function IniciarSesion() {
 
         {/* ── 2. PANTALLA: INICIAR SESIÓN ── */}
         {vista === "login" && (
-          <form onSubmit={ejecutarLogin} className="space-y-3.5 animate-fadeIn">
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => { setMensaje(null); setVista("bienvenida"); }}
-                className={`text-xs font-semibold flex items-center space-x-1 cursor-pointer ${
-                  tema === 'dark' ? 'text-slate-400 hover:text-white' : 'text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span>Volver</span>
-              </button>
-              <span className="text-xs font-bold text-blue-600 dark:text-blue-400">Iniciar Sesión</span>
-            </div>
-
+          <form onSubmit={ejecutarLogin} className="space-y-3 animate-fadeIn">
             <div>
               <label className={`block text-[11px] font-semibold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'} mb-1`}>
                 DNI, Código Universitario o Correo
@@ -689,9 +632,22 @@ export default function IniciarSesion() {
             </div>
 
             <div>
-              <label className={`block text-[11px] font-semibold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'} mb-1`}>
-                Contraseña
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className={`text-[11px] font-semibold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>
+                  Contraseña
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMensaje(null);
+                    setRecuperarIdentificador(identificadorLogin);
+                    setVista("recuperar");
+                  }}
+                  className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                >
+                  ¿Olvidaste tu clave?
+                </button>
+              </div>
               <div className="relative">
                 <input
                   type={mostrarPasswordLogin ? "text" : "password"}
@@ -714,6 +670,25 @@ export default function IniciarSesion() {
                 </button>
               </div>
             </div>
+
+            {/* Términos integrados de forma discreta (se recuerda automáticamente) */}
+            <label className={`flex items-start space-x-2 cursor-pointer text-[11px] p-2.5 rounded-xl border select-none ${
+              tema === 'dark' ? 'bg-[#0b0e14] border-white/[0.08] text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-600'
+            }`}>
+              <input
+                type="checkbox"
+                checked={aceptaTerminos}
+                onChange={(e) => {
+                  setAceptaTerminos(e.target.checked);
+                  if (e.target.checked) localStorage.setItem("sigunp_terminos_aceptados", "true");
+                  setMensaje(null);
+                }}
+                className="mt-0.5 w-4 h-4 rounded border-slate-500 text-blue-600 focus:ring-blue-500 cursor-pointer shrink-0"
+              />
+              <span className="leading-snug">
+                Entiendo que SIGUNP es un proyecto estudiantil independiente (JIAR), no oficial de la UNP.
+              </span>
+            </label>
 
             {/* Selector Superusuario */}
             {esSuperusuario && (
@@ -748,22 +723,8 @@ export default function IniciarSesion() {
               disabled={cargando}
               className="w-full py-3 rounded-xl font-bold text-white bg-blue-700 hover:bg-blue-600 active:bg-blue-800 transition-colors flex items-center justify-center space-x-2 text-xs sm:text-sm cursor-pointer disabled:opacity-50"
             >
-              {cargando ? <span>Verificando...</span> : <><span>Ingresar</span><ArrowRight className="w-4 h-4" /></>}
+              {cargando ? <span>Verificando...</span> : <><span>Ingresar al Portal</span><ArrowRight className="w-4 h-4" /></>}
             </button>
-
-            <div className="text-center">
-              <button
-                type="button"
-                onClick={() => {
-                  setMensaje(null);
-                  setRecuperarIdentificador(identificadorLogin);
-                  setVista("recuperar");
-                }}
-                className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
-              >
-                ¿Olvidaste tu contraseña?
-              </button>
-            </div>
           </form>
         )}
 
@@ -884,18 +845,10 @@ export default function IniciarSesion() {
 
         {/* ── 3. REGISTRO PASO 1: DATOS PERSONALES BÁSICOS ── */}
         {vista === "registro_paso1" && (
-          <form onSubmit={irPaso2} className="space-y-5 animate-fadeIn">
-            <div className="flex items-center justify-between mb-1">
-              <button
-                type="button"
-                onClick={() => setVista("bienvenida")}
-                className="text-xs font-bold text-slate-400 hover:text-white flex items-center space-x-1 cursor-pointer"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span>Volver</span>
-              </button>
-              <span className="text-[10px] font-black px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-400 border border-purple-500/30">
-                Paso 1 de 3: Datos Personales
+          <form onSubmit={irPaso2} className="space-y-3 animate-fadeIn">
+            <div className="flex items-center justify-between">
+              <span className={`text-xs font-bold ${tema === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>
+                Paso 1 de 3 · Datos personales
               </span>
             </div>
 

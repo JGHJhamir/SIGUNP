@@ -12,10 +12,12 @@ import {
   Sliders,
   UserCheck,
   ArrowUpRight,
-  BookMarked
+  BookMarked,
+  Calculator
 } from "lucide-react";
 import { obtenerPlanEstudiosActual, obtenerNombreCarreraActual } from "../../datos/planesEstudio";
 import ModalGuiaInteractiva from "../../componentes/ModalGuiaInteractiva";
+import CalculadoraPromedioModal from "../../componentes/CalculadoraPromedioModal";
 import { supabase } from "../../lib/supabase";
 import {
   obtenerCarreraActiva,
@@ -32,6 +34,7 @@ export default function InicioEstudiante() {
   const [cursosInscritos, setCursosInscritos] = useState([]);
   const [periodoActivo, setPeriodoActivo] = useState(() => obtenerPeriodoActivoLocal());
   const [mostrarGuia, setMostrarGuia] = useState(false);
+  const [mostrarCalculadora, setMostrarCalculadora] = useState(false);
 
   const carreraKey = obtenerCarreraActiva();
   const planActual = obtenerPlanEstudiosActual();
@@ -207,15 +210,29 @@ export default function InicioEstudiante() {
 
           <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
             <button
-              onClick={() => setMostrarGuia(true)}
+              type="button"
+              onClick={() => setMostrarCalculadora(true)}
               className={`flex-1 sm:flex-none px-3 py-2 rounded-xl border text-xs font-semibold flex items-center justify-center space-x-1.5 cursor-pointer transition-colors ${
                 tema === 'dark'
                   ? 'bg-[#161c29] border-white/10 text-slate-200 hover:bg-slate-800'
                   : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
               }`}
             >
+              <Calculator className="w-3.5 h-3.5 text-emerald-500" />
+              <span>Promedio</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMostrarGuia(true)}
+              className={`px-3 py-2 rounded-xl border text-xs font-semibold flex items-center justify-center space-x-1.5 cursor-pointer transition-colors ${
+                tema === 'dark'
+                  ? 'bg-[#161c29] border-white/10 text-slate-200 hover:bg-slate-800'
+                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+              }`}
+            >
               <Info className="w-3.5 h-3.5 text-blue-500" />
-              <span>Guía</span>
+              <span className="hidden sm:inline">Guía</span>
             </button>
 
             <Link
@@ -493,6 +510,22 @@ export default function InicioEstudiante() {
       <ModalGuiaInteractiva
         abierto={mostrarGuia}
         alCerrar={() => setMostrarGuia(false)}
+      />
+
+      {/* Modal Calculadora de Promedio Ponderado UNP */}
+      <CalculadoraPromedioModal
+        abierto={mostrarCalculadora}
+        alCerrar={() => setMostrarCalculadora(false)}
+        periodoActivo={periodoActivo}
+        carreraKey={carreraKey}
+        cursosSemestre={cursosInscritos.map((codigo) => {
+          const info = planEstudiosCompleto.find((c) => c.id === codigo);
+          return {
+            id: codigo,
+            nombre: info?.nombre || mapaNombresCursos[codigo] || codigo,
+            creditos: info?.creditos || 4
+          };
+        })}
       />
 
     </div>
