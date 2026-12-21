@@ -19,6 +19,24 @@ import { useTema } from "../../contexto/ContextoTema";
 import { obtenerCarreraActiva } from "../../lib/sesion";
 import { obtenerFondoCarrera, obtenerInfoCarrera } from "../../datos/planesEstudio";
 
+// Tinte ambiental sutil adaptado a la identidad cromática de cada facultad UNP
+const ACENTO_POR_FACULTAD = {
+  FII: { dark: "rgba(37, 99, 235, 0.24)", light: "rgba(37, 99, 235, 0.13)", dark2: "rgba(6, 182, 212, 0.14)", light2: "rgba(14, 165, 233, 0.09)" },
+  FIC: { dark: "rgba(245, 158, 11, 0.20)", light: "rgba(217, 119, 6, 0.11)", dark2: "rgba(37, 99, 235, 0.15)", light2: "rgba(37, 99, 235, 0.08)" },
+  FIM: { dark: "rgba(234, 88, 12, 0.20)", light: "rgba(234, 88, 12, 0.10)", dark2: "rgba(59, 130, 246, 0.14)", light2: "rgba(59, 130, 246, 0.08)" },
+  FIP: { dark: "rgba(14, 165, 233, 0.24)", light: "rgba(14, 165, 233, 0.12)", dark2: "rgba(20, 184, 166, 0.15)", light2: "rgba(20, 184, 166, 0.09)" },
+  FCS: { dark: "rgba(16, 185, 129, 0.22)", light: "rgba(16, 185, 129, 0.12)", dark2: "rgba(14, 165, 233, 0.15)", light2: "rgba(14, 165, 233, 0.08)" },
+  FA:  { dark: "rgba(34, 197, 94, 0.22)", light: "rgba(22, 163, 74, 0.12)", dark2: "rgba(16, 185, 129, 0.14)", light2: "rgba(16, 185, 129, 0.08)" },
+  FZ:  { dark: "rgba(34, 197, 94, 0.20)", light: "rgba(22, 163, 74, 0.11)", dark2: "rgba(245, 158, 11, 0.13)", light2: "rgba(245, 158, 11, 0.08)" },
+  FDCP:{ dark: "rgba(99, 102, 241, 0.22)", light: "rgba(79, 70, 229, 0.11)", dark2: "rgba(245, 158, 11, 0.14)", light2: "rgba(217, 119, 6, 0.08)" },
+  FCSE:{ dark: "rgba(139, 92, 246, 0.22)", light: "rgba(124, 58, 237, 0.11)", dark2: "rgba(59, 130, 246, 0.14)", light2: "rgba(59, 130, 246, 0.08)" },
+  FAU: { dark: "rgba(168, 85, 247, 0.20)", light: "rgba(147, 51, 234, 0.10)", dark2: "rgba(14, 165, 233, 0.15)", light2: "rgba(14, 165, 233, 0.08)" },
+  FC:  { dark: "rgba(59, 130, 246, 0.24)", light: "rgba(37, 99, 235, 0.12)", dark2: "rgba(139, 92, 246, 0.16)", light2: "rgba(139, 92, 246, 0.09)" },
+  FCA: { dark: "rgba(37, 99, 235, 0.22)", light: "rgba(37, 99, 235, 0.11)", dark2: "rgba(16, 185, 129, 0.14)", light2: "rgba(16, 185, 129, 0.08)" },
+  FCCF:{ dark: "rgba(37, 99, 235, 0.22)", light: "rgba(29, 78, 216, 0.11)", dark2: "rgba(245, 158, 11, 0.14)", light2: "rgba(217, 119, 6, 0.08)" },
+  FE:  { dark: "rgba(14, 165, 233, 0.22)", light: "rgba(2, 132, 199, 0.11)", dark2: "rgba(99, 102, 241, 0.15)", light2: "rgba(79, 70, 229, 0.08)" }
+};
+
 export default function LayoutEstudiante() {
   const localizacion = useLocation();
   const navegar = useNavigate();
@@ -28,6 +46,7 @@ export default function LayoutEstudiante() {
   const carreraKey = obtenerCarreraActiva();
   const infoCarrera = obtenerInfoCarrera(carreraKey);
   const fondoCarreraUrl = obtenerFondoCarrera(carreraKey);
+  const acentoFacultad = ACENTO_POR_FACULTAD[infoCarrera?.siglaFacultad] || ACENTO_POR_FACULTAD.FII;
 
   const menuItems = [
     {
@@ -98,24 +117,24 @@ export default function LayoutEstudiante() {
         <div
           className={`absolute inset-0 transition-colors duration-300 ${
             tema === 'dark'
-              ? 'bg-gradient-to-br from-[#070b14]/58 via-[#0b101c]/46 to-[#060911]/72'
-              : 'bg-gradient-to-br from-[#f8fafc]/58 via-[#f1f5f9]/44 to-[#e2e8f0]/66'
+              ? 'bg-gradient-to-br from-[#060a14]/56 via-[#0a101d]/44 to-[#050811]/70'
+              : 'bg-gradient-to-br from-[#f8fafc]/52 via-[#eef4fb]/38 to-[#e2e8f0]/62'
           }`}
         />
-        {/* Acento radial institucional sutil */}
+        {/* Acento cromático dual adaptado a la facultad */}
         <div
           className="absolute inset-0"
           style={{
             background:
               tema === 'dark'
-                ? 'radial-gradient(ellipse 80% 55% at 75% 0%, rgba(37, 99, 235, 0.18), transparent 65%)'
-                : 'radial-gradient(ellipse 80% 55% at 75% 0%, rgba(37, 99, 235, 0.10), transparent 65%)'
+                ? `radial-gradient(ellipse 75% 50% at 80% 0%, ${acentoFacultad.dark}, transparent 62%), radial-gradient(ellipse 65% 45% at 15% 100%, ${acentoFacultad.dark2}, transparent 60%)`
+                : `radial-gradient(ellipse 75% 50% at 80% 0%, ${acentoFacultad.light}, transparent 62%), radial-gradient(ellipse 65% 45% at 15% 100%, ${acentoFacultad.light2}, transparent 60%)`
           }}
         />
       </div>
 
-      {/* Sidebar Lateral para Desktop */}
-      <aside className={`hidden md:flex md:w-64 border-r backdrop-blur-xl ${tema === 'dark' ? 'bg-[#0e131e]/76 border-white/[0.08]' : 'bg-white/76 border-slate-200/80'} flex-col shrink-0 sticky top-0 h-screen z-30 transition-colors duration-200`}>
+      {/* Sidebar Lateral para Desktop (Liquid Glass) */}
+      <aside className="hidden md:flex md:w-64 border-r liquid-glass-nav flex-col shrink-0 sticky top-0 h-screen z-30 transition-colors duration-200">
         
         {/* Header del Sidebar */}
         <div className={`p-4 border-b ${tema === 'dark' ? 'border-white/[0.08]' : 'border-slate-200'} space-y-3`}>
@@ -307,10 +326,8 @@ export default function LayoutEstudiante() {
 
       {/* Contenido Principal */}
       <main className="flex-1 flex flex-col min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:pb-0 relative z-10 transition-colors">
-        {/* Top App Bar Header Desktop */}
-        <header className={`hidden md:flex items-center justify-between px-6 py-3 border-b sticky top-0 z-20 transition-colors ${
-          tema === 'dark' ? 'bg-[#0b0e14]/68 border-white/[0.08] backdrop-blur-xl' : 'bg-white/70 border-slate-200/80 backdrop-blur-xl'
-        }`}>
+        {/* Top App Bar Header Desktop (Liquid Glass) */}
+        <header className="hidden md:flex items-center justify-between px-6 py-3 border-b sticky top-0 z-20 transition-colors liquid-glass-nav">
           <div className="flex items-center space-x-2 text-xs">
             <span className={tema === 'dark' ? 'text-slate-400 font-medium' : 'text-slate-500 font-medium'}>Estudiante</span>
             <span className={tema === 'dark' ? 'text-slate-700' : 'text-slate-300'}>/</span>

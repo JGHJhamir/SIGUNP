@@ -507,8 +507,8 @@ export default function HorarioMatricula() {
     setTimeout(() => setMensajeCopiado(false), 2600);
   };
 
-  const cardBg = isDark ? "bg-[#121722] border-white/[0.08]" : "bg-white border-slate-200";
-  const subBg = isDark ? "bg-[#0b0e14] border-white/[0.08]" : "bg-slate-50 border-slate-200";
+  const cardBg = "liquid-glass";
+  const subBg = "liquid-glass-subtle";
 
   return (
     <div className="space-y-3">

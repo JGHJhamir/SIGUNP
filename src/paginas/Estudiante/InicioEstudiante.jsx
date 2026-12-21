@@ -205,9 +205,7 @@ export default function InicioEstudiante() {
     <div className="space-y-3 sm:space-y-4">
 
       {/* Cabecera Compacta y Editorial */}
-      <div className={`rounded-2xl border backdrop-blur-md p-3.5 sm:p-5 transition-colors ${
-        tema === 'dark' ? 'bg-[#121722]/82 border-white/[0.1]' : 'bg-white/82 border-white/70 shadow-sm'
-      }`}>
+      <div className="rounded-2xl liquid-glass p-3.5 sm:p-5 transition-colors">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-[11px] font-semibold text-blue-600 dark:text-blue-400 mb-0.5">
@@ -236,9 +234,7 @@ export default function InicioEstudiante() {
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         
         {/* Créditos Aprobados */}
-        <div className={`p-2.5 sm:p-4 rounded-xl border flex flex-col justify-between ${
-          tema === 'dark' ? 'bg-[#121722] border-white/[0.08]' : 'bg-white border-slate-200'
-        }`}>
+        <div className="p-2.5 sm:p-4 rounded-xl liquid-glass flex flex-col justify-between">
           <div className="flex justify-between items-center">
             <span className={`text-[10px] sm:text-xs font-semibold ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} truncate`}>
               Créditos
@@ -265,9 +261,7 @@ export default function InicioEstudiante() {
         </div>
 
         {/* Cursos Aprobados */}
-        <div className={`p-2.5 sm:p-4 rounded-xl border flex flex-col justify-between ${
-          tema === 'dark' ? 'bg-[#121722] border-white/[0.08]' : 'bg-white border-slate-200'
-        }`}>
+        <div className="p-2.5 sm:p-4 rounded-xl liquid-glass flex flex-col justify-between">
           <div className="flex justify-between items-center">
             <span className={`text-[10px] sm:text-xs font-semibold ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} truncate`}>
               Cursos
@@ -291,9 +285,7 @@ export default function InicioEstudiante() {
         </div>
 
         {/* Ciclo Estimado */}
-        <div className={`p-2.5 sm:p-4 rounded-xl border flex flex-col justify-between ${
-          tema === 'dark' ? 'bg-[#121722] border-white/[0.08]' : 'bg-white border-slate-200'
-        }`}>
+        <div className="p-2.5 sm:p-4 rounded-xl liquid-glass flex flex-col justify-between">
           <div className="flex justify-between items-center">
             <span className={`text-[10px] sm:text-xs font-semibold ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} truncate`}>
               Ciclo Est.
@@ -314,9 +306,7 @@ export default function InicioEstudiante() {
       </div>
 
       {/* Cursos Matriculados en el Semestre */}
-      <div className={`p-3.5 sm:p-5 rounded-2xl border space-y-3 ${
-        tema === 'dark' ? 'bg-[#121722] border-white/[0.08]' : 'bg-white border-slate-200'
-      }`}>
+      <div className="p-3.5 sm:p-5 rounded-2xl liquid-glass space-y-3">
             
             <div className={`flex items-center justify-between border-b ${
               tema === 'dark' ? 'border-white/[0.08]' : 'border-slate-200'
@@ -370,10 +360,8 @@ export default function InicioEstudiante() {
                   return (
                     <div
                       key={codigoCurso}
-                      className={`p-3 rounded-xl border transition-colors flex flex-col justify-between space-y-1.5 ${
-                        tema === 'dark'
-                          ? 'bg-[#0b0e14] border-white/[0.08] text-white'
-                          : 'bg-slate-50 border-slate-200 text-slate-900'
+                      className={`p-3 rounded-xl liquid-glass-subtle transition-colors flex flex-col justify-between space-y-1.5 ${
+                        tema === 'dark' ? 'text-white' : 'text-slate-900'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
