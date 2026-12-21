@@ -9,7 +9,11 @@ import {
   ArrowUpRight,
   BookMarked
 } from "lucide-react";
-import { obtenerPlanEstudiosActual, obtenerNombreCarreraActual } from "../../datos/planesEstudio";
+import {
+  obtenerPlanPorKey,
+  obtenerMetaCarreraPorKey,
+  cargarMallaCompletaDesdeNube
+} from "../../datos/planesEstudio";
 import { supabase } from "../../lib/supabase";
 import {
   obtenerCarreraActiva,
@@ -27,8 +31,24 @@ export default function InicioEstudiante() {
   const [periodoActivo, setPeriodoActivo] = useState(() => obtenerPeriodoActivoLocal());
 
   const carreraKey = obtenerCarreraActiva();
-  const planActual = obtenerPlanEstudiosActual();
-  const nombreCarrera = obtenerNombreCarreraActual();
+  const [planActual, setPlanActual] = useState(() => obtenerPlanPorKey(carreraKey));
+  const [metaCarrera, setMetaCarrera] = useState(() => obtenerMetaCarreraPorKey(carreraKey));
+
+  useEffect(() => {
+    let activo = true;
+    cargarMallaCompletaDesdeNube(carreraKey).then((res) => {
+      if (!activo) return;
+      if (Array.isArray(res.plan) && res.plan.length > 0) setPlanActual(res.plan);
+      if (res.meta) setMetaCarrera(res.meta);
+    });
+    return () => {
+      activo = false;
+    };
+  }, [carreraKey]);
+
+  const nombreCarrera = metaCarrera
+    ? `${metaCarrera.siglaFacultad ? `${metaCarrera.siglaFacultad} · ` : ""}${metaCarrera.nombre.toUpperCase()}${metaCarrera.planCodigo ? ` · PLAN ${metaCarrera.planCodigo}` : ""}`
+    : "INGENIERÍA INFORMÁTICA · UNP";
 
   const obtenerSaludoHora = () => {
     const hora = new Date().getHours();
@@ -155,18 +175,20 @@ export default function InicioEstudiante() {
 
   const calcularCicloEstimado = () => {
     if (totalObligatoriosAprobados === 0) return "Ciclo I";
-    for (let c = 1; c <= 10; c++) {
+    const maxCiclo = Math.max(metaCarrera?.duracionCiclos || 10, planActual.length || 10);
+    for (let c = 1; c <= maxCiclo; c++) {
       const obligatoriosDelCiclo = planEstudiosCompleto.filter(
         (curso) => curso.ciclo === c
       );
+      if (obligatoriosDelCiclo.length === 0) continue;
       const tienePendiente = obligatoriosDelCiclo.some(
         (curso) => !cursosAprobados.includes(curso.id)
       );
       if (tienePendiente) {
-        return `Ciclo ${NOMBRES_CICLO[c - 1]}`;
+        return `Ciclo ${NOMBRES_CICLO[c - 1] || c}`;
       }
     }
-    return "Ciclo X (Egreso)";
+    return `Ciclo ${NOMBRES_CICLO[maxCiclo - 1] || maxCiclo} (Egreso)`;
   };
 
   const nombreCiclo = calcularCicloEstimado();

@@ -20,7 +20,11 @@ import {
   Cloud,
   AlertCircle
 } from "lucide-react";
-import { obtenerPlanEstudiosActual } from "../../datos/planesEstudio";
+import {
+  obtenerPlanPorKey,
+  obtenerElectivosPorKey,
+  cargarMallaCompletaDesdeNube
+} from "../../datos/planesEstudio";
 import {
   DIAS_SEMANA,
   informacionGrupos,
@@ -72,17 +76,36 @@ export default function HorarioMatricula() {
   );
 
   const carreraKey = obtenerCarreraActiva();
-  const planActual = useMemo(() => obtenerPlanEstudiosActual(), []);
+  const [planActual, setPlanActual] = useState(() => obtenerPlanPorKey(carreraKey));
+  const [electivosActuales, setElectivosActuales] = useState(() => obtenerElectivosPorKey(carreraKey));
+
+  useEffect(() => {
+    let activo = true;
+    cargarMallaCompletaDesdeNube(carreraKey).then((res) => {
+      if (!activo) return;
+      if (Array.isArray(res.plan) && res.plan.length > 0) setPlanActual(res.plan);
+      if (Array.isArray(res.electivos)) setElectivosActuales(res.electivos);
+    });
+    return () => {
+      activo = false;
+    };
+  }, [carreraKey]);
 
   const todosLosCursos = useMemo(() => {
-    return planActual.flatMap((sem) =>
+    const obligatorios = planActual.flatMap((sem) =>
       sem.cursos.map((c) => ({
         ...c,
         cicloNombre: sem.ciclo,
         numeroCiclo: sem.numeroCiclo
       }))
     );
-  }, [planActual]);
+    const electivos = electivosActuales.map((e) => ({
+      ...e,
+      cicloNombre: "Electivos",
+      numeroCiclo: e.ciclo || 99
+    }));
+    return [...obligatorios, ...electivos];
+  }, [planActual, electivosActuales]);
 
   const mapaCursos = useMemo(() => {
     const mapa = {};

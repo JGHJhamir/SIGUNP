@@ -14,14 +14,17 @@ import {
   GitBranch,
   BarChart3,
   Copy,
-  TrendingUp
+  TrendingUp,
+  ExternalLink,
+  Loader2,
+  Award
 } from "lucide-react";
 import {
   obtenerPlanPorKey,
-  cargarPlanEstudiosDesdeNube,
-  obtenerElectivosActuales,
-  obtenerNombreCarreraActual,
-  CARRERAS_DISPONIBLES
+  obtenerElectivosPorKey,
+  obtenerMetaCarreraPorKey,
+  cargarMallaCompletaDesdeNube,
+  ROMANOS_CICLO
 } from "../../datos/planesEstudio";
 import GraficoAvanceCiclos from "../../componentes/malla/GraficoAvanceCiclos";
 import ModalDetalleCurso from "../../componentes/malla/ModalDetalleCurso";
@@ -37,19 +40,36 @@ export default function MallaCurricular() {
   const [carreraKey] = useState(() => obtenerCarreraActiva());
 
   const [planEstudios, setPlanEstudios] = useState(() => obtenerPlanPorKey(carreraKey));
+  const [electivosActuales, setElectivosActuales] = useState(() => obtenerElectivosPorKey(carreraKey));
+  const [metaCarrera, setMetaCarrera] = useState(() => obtenerMetaCarreraPorKey(carreraKey));
+  const [cargandoMalla, setCargandoMalla] = useState(() => obtenerPlanPorKey(carreraKey).length === 0);
 
   useEffect(() => {
-    cargarPlanEstudiosDesdeNube(carreraKey).then((planCloud) => {
-      if (Array.isArray(planCloud) && planCloud.length > 0) {
-        setPlanEstudios(planCloud);
+    let activo = true;
+    cargarMallaCompletaDesdeNube(carreraKey).then((res) => {
+      if (!activo) return;
+      if (Array.isArray(res.plan) && res.plan.length > 0) {
+        setPlanEstudios(res.plan);
       }
+      if (Array.isArray(res.electivos)) {
+        setElectivosActuales(res.electivos);
+      }
+      if (res.meta) {
+        setMetaCarrera(res.meta);
+      }
+      setCargandoMalla(false);
     });
+    return () => {
+      activo = false;
+    };
   }, [carreraKey]);
 
-  const nombreCarrera = useMemo(() => {
-    const cObj = CARRERAS_DISPONIBLES.find((c) => c.key === carreraKey);
-    return cObj ? cObj.nombre : obtenerNombreCarreraActual();
-  }, [carreraKey]);
+  const nombreCarrera = metaCarrera?.nombre || "Ingeniería Informática";
+  const urlFuenteOficial = useMemo(() => {
+    const raw = String(metaCarrera?.urlFuente || "");
+    const match = raw.match(/https?:\/\/[^\s+]+/);
+    return match ? match[0] : null;
+  }, [metaCarrera]);
 
   const [cicloActivo, setCicloActivo] = useState(1);
   const [filtroEstado, setFiltroEstado] = useState("todos"); // "todos" | "disponible" | "aprobado" | "bloqueado"
@@ -69,20 +89,29 @@ export default function MallaCurricular() {
     );
   }, [planEstudios]);
 
+  const todosLosCursosConElectivos = useMemo(() => {
+    const electivosFormatted = electivosActuales.map((e) => ({
+      ...e,
+      cicloNombre: e.ciclo ? `Electivo · Ciclo ${ROMANOS_CICLO[e.ciclo - 1] || e.ciclo}` : "Cursos Electivos",
+      numeroCiclo: 99
+    }));
+    return [...todosLosCursos, ...electivosFormatted];
+  }, [todosLosCursos, electivosActuales]);
+
   const mapaCursos = useMemo(() => {
     const mapa = {};
-    todosLosCursos.forEach((c) => { mapa[c.id] = c; });
+    todosLosCursosConElectivos.forEach((c) => { mapa[c.id] = c; });
     return mapa;
-  }, [todosLosCursos]);
+  }, [todosLosCursosConElectivos]);
 
   // Cuántos cursos posteriores desbloquea cada curso
   const mapaDesbloqueo = useMemo(() => {
     const mapa = {};
-    todosLosCursos.forEach((c) => {
-      mapa[c.id] = todosLosCursos.filter((otro) => otro.requisitos.includes(c.id)).length;
+    todosLosCursosConElectivos.forEach((c) => {
+      mapa[c.id] = todosLosCursosConElectivos.filter((otro) => (otro.requisitos || []).includes(c.id)).length;
     });
     return mapa;
-  }, [todosLosCursos]);
+  }, [todosLosCursosConElectivos]);
 
   const requisitosPreviosModal = useMemo(() => {
     if (!cursoDetalleModal || !cursoDetalleModal.requisitos) return [];
@@ -91,12 +120,39 @@ export default function MallaCurricular() {
 
   const cursosQueAbreModal = useMemo(() => {
     if (!cursoDetalleModal) return [];
-    return todosLosCursos.filter((c) => c.requisitos.includes(cursoDetalleModal.id));
-  }, [cursoDetalleModal, todosLosCursos]);
+    return todosLosCursosConElectivos.filter((c) => (c.requisitos || []).includes(cursoDetalleModal.id));
+  }, [cursoDetalleModal, todosLosCursosConElectivos]);
 
-  const enfocarPrimerCicloPendiente = (idsAprobados) => {
-    if (autoFocoAplicado.current) return;
-    const primeroConPendientes = planEstudios.find((sem) =>
+  const totalCreditosPlan = useMemo(
+    () =>
+      planEstudios.reduce(
+        (acc, sem) => acc + sem.cursos.reduce((sAcc, c) => sAcc + c.creditos, 0),
+        0
+      ),
+    [planEstudios]
+  );
+  const totalObligatoriosPlan = todosLosCursos.length;
+  const totalCreditosAprobados = useMemo(
+    () =>
+      todosLosCursosConElectivos.reduce(
+        (acc, c) => acc + (aprobados.includes(c.id) ? c.creditos : 0),
+        0
+      ),
+    [todosLosCursosConElectivos, aprobados]
+  );
+  const totalCursosAprobados = useMemo(
+    () => todosLosCursos.filter((c) => aprobados.includes(c.id)).length,
+    [todosLosCursos, aprobados]
+  );
+  const totalElectivosAprobados = useMemo(
+    () => electivosActuales.filter((c) => aprobados.includes(c.id)).length,
+    [electivosActuales, aprobados]
+  );
+  const porcentajeProgreso = Math.min(100, Math.round((totalCreditosAprobados / (totalCreditosPlan || 1)) * 100));
+
+  const enfocarPrimerCicloPendiente = (idsAprobados, planBase = planEstudios) => {
+    if (autoFocoAplicado.current || planBase.length === 0) return;
+    const primeroConPendientes = planBase.find((sem) =>
       sem.cursos.some((c) => !idsAprobados.includes(c.id))
     );
     if (primeroConPendientes) {
@@ -104,6 +160,13 @@ export default function MallaCurricular() {
     }
     autoFocoAplicado.current = true;
   };
+
+  useEffect(() => {
+    if (!autoFocoAplicado.current && planEstudios.length > 0) {
+      enfocarPrimerCicloPendiente(aprobados, planEstudios);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [planEstudios]);
 
   // Cargar cursos aprobados al iniciar
   useEffect(() => {
@@ -198,16 +261,17 @@ export default function MallaCurricular() {
 
   const obtenerEstadoCurso = (curso) => {
     if (aprobados.includes(curso.id)) return "aprobado";
-    const requisitosCumplidos = curso.requisitos.every((reqId) => aprobados.includes(reqId));
-    return requisitosCumplidos ? "disponible" : "bloqueado";
+    const requisitosCumplidos = (curso.requisitos || []).every((reqId) => aprobados.includes(reqId));
+    const creditosCumplidos = !curso.reqCreditos || totalCreditosAprobados >= curso.reqCreditos;
+    return requisitosCumplidos && creditosCumplidos ? "disponible" : "bloqueado";
   };
 
   const manejarClickCurso = (curso) => {
     const estadoActual = obtenerEstadoCurso(curso);
 
     if (estadoActual === "aprobado") {
-      const esPrerrequisitoDeAprobado = todosLosCursos.some(
-        (c) => c.requisitos.includes(curso.id) && aprobados.includes(c.id)
+      const esPrerrequisitoDeAprobado = todosLosCursosConElectivos.some(
+        (c) => (c.requisitos || []).includes(curso.id) && aprobados.includes(c.id)
       );
       if (esPrerrequisitoDeAprobado) {
         notificar(`No puedes desmarcar ${curso.nombre}: es requisito de un curso aprobado.`, true);
@@ -219,9 +283,16 @@ export default function MallaCurricular() {
       guardarAprobados([...aprobados, curso.id]);
       notificar(`${curso.nombre} marcado como aprobado.`);
     } else {
-      const requisitosFaltantes = curso.requisitos.filter((reqId) => !aprobados.includes(reqId));
-      const nombresRequisitos = requisitosFaltantes.map((id) => mapaCursos[id]?.nombre || id);
-      notificar(`Falta aprobar: ${nombresRequisitos.join(", ")}.`, true);
+      const requisitosFaltantes = (curso.requisitos || []).filter((reqId) => !aprobados.includes(reqId));
+      const partes = [];
+      if (requisitosFaltantes.length > 0) {
+        const nombresRequisitos = requisitosFaltantes.map((id) => mapaCursos[id]?.nombre || id);
+        partes.push(`aprobar: ${nombresRequisitos.join(", ")}`);
+      }
+      if (curso.reqCreditos && totalCreditosAprobados < curso.reqCreditos) {
+        partes.push(`alcanzar ${curso.reqCreditos} CR aprobados (tienes ${totalCreditosAprobados} CR)`);
+      }
+      notificar(`Falta ${partes.join(" y ")}.`, true);
     }
   };
 
@@ -276,35 +347,15 @@ export default function MallaCurricular() {
     notificar(`Cursos del ${sem.ciclo} desmarcados.`);
   };
 
-  const electivosActuales = useMemo(() => obtenerElectivosActuales(), []);
-
-  const todosLosCursosConElectivos = useMemo(() => {
-    const electivosFormatted = electivosActuales.map((e) => ({
-      ...e,
-      cicloNombre: "Cursos Electivos",
-      numeroCiclo: 99
-    }));
-    return [...todosLosCursos, ...electivosFormatted];
-  }, [todosLosCursos, electivosActuales]);
-
-  const totalCreditosPlan = planEstudios.reduce(
-    (acc, sem) => acc + sem.cursos.reduce((sAcc, c) => sAcc + c.creditos, 0),
-    0
-  );
-  const totalObligatoriosPlan = todosLosCursos.length;
-  const totalCreditosAprobados = todosLosCursosConElectivos.reduce(
-    (acc, c) => acc + (aprobados.includes(c.id) ? c.creditos : 0),
-    0
-  );
-  const totalCursosAprobados = todosLosCursos.filter((c) => aprobados.includes(c.id)).length;
-  const porcentajeProgreso = Math.min(100, Math.round((totalCreditosAprobados / (totalCreditosPlan || 205)) * 100));
-
   const totalDisponiblesAhora = useMemo(
     () =>
       todosLosCursos.filter(
-        (c) => !aprobados.includes(c.id) && c.requisitos.every((reqId) => aprobados.includes(reqId))
+        (c) =>
+          !aprobados.includes(c.id) &&
+          (c.requisitos || []).every((reqId) => aprobados.includes(reqId)) &&
+          (!c.reqCreditos || totalCreditosAprobados >= c.reqCreditos)
       ).length,
-    [todosLosCursos, aprobados]
+    [todosLosCursos, aprobados, totalCreditosAprobados]
   );
 
   const estadisticasPorCiclo = useMemo(() => {
@@ -314,7 +365,10 @@ export default function MallaCurricular() {
       let bloq = 0;
       sem.cursos.forEach((c) => {
         if (aprobados.includes(c.id)) aprob++;
-        else if (c.requisitos.every((reqId) => aprobados.includes(reqId))) disp++;
+        else if (
+          (c.requisitos || []).every((reqId) => aprobados.includes(reqId)) &&
+          (!c.reqCreditos || totalCreditosAprobados >= c.reqCreditos)
+        ) disp++;
         else bloq++;
       });
       return {
@@ -327,7 +381,7 @@ export default function MallaCurricular() {
         faltantes: sem.cursos.length - aprob
       };
     });
-  }, [planEstudios, aprobados]);
+  }, [planEstudios, aprobados, totalCreditosAprobados]);
 
   const maxCursosCiclo = useMemo(
     () => Math.max(1, ...estadisticasPorCiclo.map((e) => e.total)),
@@ -384,8 +438,28 @@ export default function MallaCurricular() {
                 {totalCreditosAprobados}/{totalCreditosPlan} CR · {totalCursosAprobados}/{totalObligatoriosPlan} cursos
               </span>
             </div>
-            <div className={`text-[10px] font-semibold mt-0.5 truncate ${isDark ? "text-blue-400" : "text-blue-700"}`}>
-              {nombreCarrera}
+            <div className="flex flex-wrap items-center gap-1.5 mt-1">
+              <span className={`text-[10px] font-bold truncate ${isDark ? "text-blue-400" : "text-blue-700"}`}>
+                {metaCarrera?.siglaFacultad ? `${metaCarrera.siglaFacultad} · ` : ""}
+                {nombreCarrera}
+              </span>
+              {metaCarrera?.planCodigo && (
+                <span className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${isDark ? "bg-white/[0.06] text-slate-300" : "bg-slate-100 text-slate-600"}`}>
+                  Plan {metaCarrera.planCodigo} · {metaCarrera.duracionCiclos || planEstudios.length} ciclos
+                </span>
+              )}
+              {urlFuenteOficial && (
+                <a
+                  href={urlFuenteOficial}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Ver fuente oficial en Portal de Transparencia UNP"
+                  className={`inline-flex items-center gap-0.5 text-[9px] font-semibold hover:underline ${isDark ? "text-slate-400 hover:text-blue-400" : "text-slate-500 hover:text-blue-600"}`}
+                >
+                  <span>Fuente UNP</span>
+                  <ExternalLink className="w-2.5 h-2.5" />
+                </a>
+              )}
             </div>
           </div>
 
@@ -492,7 +566,12 @@ export default function MallaCurricular() {
           {[
             { id: "disponible", etiqueta: `Disponibles (${totalDisponiblesAhora})`, accion: () => { setFiltroEstado("disponible"); setCicloActivo("todos"); }, activo: filtroEstado === "disponible" },
             ...(electivosActuales.length > 0
-              ? [{ id: "electivos", etiqueta: "Electivos", accion: () => { setFiltroEstado("todos"); setCicloActivo("electivos"); }, activo: cicloActivo === "electivos" }]
+              ? [{
+                  id: "electivos",
+                  etiqueta: `Electivos (${totalElectivosAprobados}/${electivosActuales.length})`,
+                  accion: () => { setFiltroEstado("todos"); setCicloActivo("electivos"); },
+                  activo: cicloActivo === "electivos"
+                }]
               : []),
             { id: "aprobado", etiqueta: "Aprobados", accion: () => { setFiltroEstado("aprobado"); setCicloActivo("todos"); }, activo: filtroEstado === "aprobado" },
             { id: "bloqueado", etiqueta: "Bloqueados", accion: () => { setFiltroEstado("bloqueado"); setCicloActivo("todos"); }, activo: filtroEstado === "bloqueado" },
@@ -527,6 +606,14 @@ export default function MallaCurricular() {
       )}
 
       {/* Lista de Cursos del Ciclo / Filtro Activo */}
+      {cargandoMalla && planEstudios.length === 0 ? (
+        <div className={`p-8 rounded-2xl border flex flex-col items-center justify-center gap-2 text-center ${cardBg}`}>
+          <Loader2 className="w-6 h-6 text-blue-500 animate-spin" />
+          <p className={`text-xs font-semibold ${isDark ? "text-slate-300" : "text-slate-600"}`}>
+            Cargando malla curricular oficial de {nombreCarrera}...
+          </p>
+        </div>
+      ) : (
       <div className="space-y-3">
         {ciclosAMostrar.map((semestre) => {
           const cursosFiltrados = semestre.cursos.filter((c) => {
@@ -677,6 +764,20 @@ export default function MallaCurricular() {
                           </span>
                           <span>·</span>
                           <span>{curso.creditos} CR</span>
+                          {curso.tipo === "E" && curso.ciclo && (
+                            <span className="px-1.5 py-0.2 rounded bg-violet-500/10 text-violet-500 font-sans font-bold text-[9px]">
+                              C-{ROMANOS_CICLO[curso.ciclo - 1] || curso.ciclo}
+                            </span>
+                          )}
+                          {curso.reqCreditos > 0 && (
+                            <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded font-sans font-bold text-[9px] ${
+                              totalCreditosAprobados >= curso.reqCreditos
+                                ? "bg-emerald-500/10 text-emerald-500"
+                                : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                            }`}>
+                              <Award className="w-2.5 h-2.5" /> ≥{curso.reqCreditos} CR
+                            </span>
+                          )}
                           {estaDisponible && abreCount > 0 && (
                             <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 font-sans font-bold text-[9px]">
                               <TrendingUp className="w-2.5 h-2.5" /> Abre {abreCount}
@@ -704,11 +805,13 @@ export default function MallaCurricular() {
           );
         })}
       </div>
+      )}
 
       <ModalDetalleCurso
         tema={tema}
         curso={cursoDetalleModal}
         aprobados={aprobados}
+        creditosAprobados={totalCreditosAprobados}
         requisitosPrevios={requisitosPreviosModal}
         cursosQueAbre={cursosQueAbreModal}
         obtenerEstadoCurso={obtenerEstadoCurso}

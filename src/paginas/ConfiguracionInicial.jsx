@@ -17,7 +17,12 @@ import {
   X
 } from "lucide-react";
 import { useTema } from "../contexto/ContextoTema";
-import { obtenerPlanEstudiosActual, obtenerElectivosActuales, obtenerNombreCarreraActual } from "../datos/planesEstudio";
+import {
+  obtenerPlanPorKey,
+  obtenerElectivosPorKey,
+  obtenerNombreCarreraActual,
+  cargarMallaCompletaDesdeNube
+} from "../datos/planesEstudio";
 import { supabase } from "../lib/supabase";
 import { obtenerIdentificadorEstudiante, obtenerCarreraActiva } from "../lib/sesion";
 
@@ -30,8 +35,20 @@ export default function ConfiguracionInicial() {
   const carreraKey = obtenerCarreraActiva();
   
   const nombreCarrera = obtenerNombreCarreraActual();
-  const planActual = obtenerPlanEstudiosActual();
-  const electivosActuales = obtenerElectivosActuales();
+  const [planActual, setPlanActual] = useState(() => obtenerPlanPorKey(carreraKey));
+  const [electivosActuales, setElectivosActuales] = useState(() => obtenerElectivosPorKey(carreraKey));
+
+  useEffect(() => {
+    let activo = true;
+    cargarMallaCompletaDesdeNube(carreraKey).then((res) => {
+      if (!activo) return;
+      if (Array.isArray(res.plan) && res.plan.length > 0) setPlanActual(res.plan);
+      if (Array.isArray(res.electivos)) setElectivosActuales(res.electivos);
+    });
+    return () => {
+      activo = false;
+    };
+  }, [carreraKey]);
   
   const cursosObligatorios = useMemo(() => {
     return planActual.flatMap((sem) =>
@@ -108,8 +125,13 @@ export default function ConfiguracionInicial() {
   
   const tutorialPrevioCompletado = localStorage.getItem("tutorialCompletado") === "true";
 
-  // Lista de 11 Pestañas: Ciclo I al X + Electivos
-  const ciclos = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "ELECTIVOS"];
+  // Pestañas dinámicas según los ciclos reales de la carrera (10 o 12 ciclos) + Electivos si existen
+  const ciclos = useMemo(() => {
+    const lista = planActual.map((sem) => NOMBRES_CICLO[sem.numeroCiclo - 1] || String(sem.numeroCiclo));
+    if (lista.length === 0) return ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+    if (electivosActuales.length > 0) lista.push("ELECTIVOS");
+    return lista;
+  }, [planActual, electivosActuales.length]);
 
   const toggleCurso = (curso) => {
     setMensajeError(null);

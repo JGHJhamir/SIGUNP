@@ -16,7 +16,10 @@ import {
   Check,
   BookOpen
 } from "lucide-react";
-import { obtenerPlanEstudiosActual } from "../../datos/planesEstudio";
+import {
+  obtenerPlanPorKey,
+  cargarMallaCompletaDesdeNube
+} from "../../datos/planesEstudio";
 import { supabase } from "../../lib/supabase";
 import {
   obtenerCarreraActiva,
@@ -68,7 +71,18 @@ export default function SimuladorSemestres() {
   const [modalAsistente, setModalAsistente] = useState(null);
 
   const carreraKey = obtenerCarreraActiva();
-  const planActual = useMemo(() => obtenerPlanEstudiosActual(), []);
+  const [planActual, setPlanActual] = useState(() => obtenerPlanPorKey(carreraKey));
+
+  useEffect(() => {
+    let activo = true;
+    cargarMallaCompletaDesdeNube(carreraKey).then((res) => {
+      if (!activo) return;
+      if (Array.isArray(res.plan) && res.plan.length > 0) setPlanActual(res.plan);
+    });
+    return () => {
+      activo = false;
+    };
+  }, [carreraKey]);
 
   const planEstudiosCompleto = useMemo(() => {
     return planActual.flatMap((sem) =>
