@@ -16,6 +16,8 @@ export function obtenerCarreraActiva() {
  * tablas en Supabase (funciona tanto si se registró con Código, DNI o Correo).
  */
 export function obtenerIdentificadorEstudiante() {
+  const username = (localStorage.getItem("usernameEstudiante") || "").trim().toLowerCase();
+  if (username) return username;
   const codigo = (localStorage.getItem("codigoUniversitario") || "").trim();
   if (codigo) return codigo;
   const dni = (localStorage.getItem("dniEstudiante") || "").trim();
