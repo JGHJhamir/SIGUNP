@@ -285,60 +285,53 @@ export default function IniciarSesion() {
           </>
         ) : (
           <>
-            {/* Fondo institucional diferenciado para Modo Oscuro y Modo Claro */}
+            {/* Fondo institucional estilo Aurora (limpio y luminoso en Modo Oscuro y Modo Claro) */}
             <div
-              className={`absolute inset-0 transition-colors duration-300 ${
+              className={`absolute inset-0 transition-colors duration-500 ${
                 isDark
-                  ? "bg-gradient-to-br from-[#040816] via-[#0d2149] to-[#050b1a]"
-                  : "bg-gradient-to-br from-[#cfe2ff] via-[#eef5ff] to-[#bfdbfe]"
+                  ? "bg-gradient-to-br from-[#040814] via-[#0a1733] to-[#040915]"
+                  : "bg-gradient-to-br from-[#dbeafe] via-[#eff6ff] to-[#cfe2ff]"
               }`}
             />
-            {/* Halo luminoso detrás del logo para realzar el efecto Liquid Glass */}
+            {/* Orbes Aurora institucionales (Azul UNP + Cian + Destello Dorado sutil) */}
+            <div
+              className="absolute -top-28 -left-24 w-[420px] h-[420px] sm:w-[560px] sm:h-[560px] rounded-full blur-[95px]"
+              style={{
+                background: isDark
+                  ? "radial-gradient(circle, rgba(37, 99, 235, 0.48) 0%, rgba(37, 99, 235, 0.14) 50%, transparent 72%)"
+                  : "radial-gradient(circle, rgba(59, 130, 246, 0.36) 0%, rgba(96, 165, 250, 0.14) 52%, transparent 72%)"
+              }}
+            />
+            <div
+              className="absolute -top-16 -right-24 w-[360px] h-[360px] sm:w-[500px] sm:h-[500px] rounded-full blur-[100px]"
+              style={{
+                background: isDark
+                  ? "radial-gradient(circle, rgba(245, 158, 11, 0.20) 0%, rgba(56, 189, 248, 0.16) 48%, transparent 72%)"
+                  : "radial-gradient(circle, rgba(251, 191, 36, 0.24) 0%, rgba(147, 197, 253, 0.22) 50%, transparent 72%)"
+              }}
+            />
+            <div
+              className="absolute -bottom-32 left-1/2 -translate-x-1/2 w-[480px] h-[380px] sm:w-[700px] sm:h-[460px] rounded-full blur-[110px]"
+              style={{
+                background: isDark
+                  ? "radial-gradient(circle, rgba(14, 165, 233, 0.32) 0%, rgba(30, 64, 175, 0.20) 52%, transparent 75%)"
+                  : "radial-gradient(circle, rgba(14, 165, 233, 0.26) 0%, rgba(99, 102, 241, 0.12) 55%, transparent 75%)"
+              }}
+            />
+            {/* Textura geométrica ultra sutil para profundidad del vidrio */}
             <div
               className="absolute inset-0"
               style={{
-                background: isDark
-                  ? "radial-gradient(circle at 50% 42%, rgba(59, 130, 246, 0.36), rgba(14, 165, 233, 0.12) 40%, transparent 70%)"
-                  : "radial-gradient(circle at 50% 42%, rgba(37, 99, 235, 0.24), rgba(255, 255, 255, 0.55) 45%, transparent 72%)"
+                backgroundImage: isDark
+                  ? "radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px)"
+                  : "radial-gradient(rgba(15, 23, 42, 0.06) 1px, transparent 1px)",
+                backgroundSize: "26px 26px",
+                WebkitMaskImage: "radial-gradient(circle at 50% 45%, rgba(0,0,0,0.7), transparent 80%)",
+                maskImage: "radial-gradient(circle at 50% 45%, rgba(0,0,0,0.7), transparent 80%)"
               }}
-            />
-            {/* Logo SIGUNP integrado con máscara radial suave (visible en PC y móvil sin bordes duros) */}
-            <div className="absolute inset-0 flex items-center justify-center">
-              <img
-                src="/sigunp-logo.png"
-                alt=""
-                loading="eager"
-                decoding="async"
-                style={{
-                  clipPath: "circle(49% at 50% 50%)",
-                  WebkitMaskImage: "radial-gradient(circle, rgba(0,0,0,1) 48%, rgba(0,0,0,0.68) 70%, transparent 90%)",
-                  maskImage: "radial-gradient(circle, rgba(0,0,0,1) 48%, rgba(0,0,0,0.68) 70%, transparent 90%)"
-                }}
-                className={`w-[108vw] max-w-[540px] md:w-[82vmin] md:max-w-[780px] aspect-square object-cover rounded-full blur-[2px] md:blur-[3px] transition-all duration-500 ${
-                  isDark
-                    ? "opacity-60 brightness-110"
-                    : "opacity-55 saturate-125"
-                }`}
-              />
-            </div>
-            {/* Viñeta suave para enmarcar la tarjeta central sin apagar el emblema */}
-            <div
-              className={`absolute inset-0 ${
-                isDark
-                  ? "bg-gradient-to-b from-[#040816]/25 via-transparent to-[#040816]/55"
-                  : "bg-gradient-to-b from-[#dbeafe]/20 via-transparent to-[#bfdbfe]/45"
-              }`}
             />
           </>
         )}
-        <div
-          className="absolute inset-0"
-          style={{
-            background: isDark
-              ? "radial-gradient(ellipse 75% 55% at 75% 10%, rgba(37, 99, 235, 0.30), transparent 65%), radial-gradient(ellipse 65% 50% at 15% 95%, rgba(14, 165, 233, 0.18), transparent 60%)"
-              : "radial-gradient(ellipse 75% 55% at 75% 10%, rgba(37, 99, 235, 0.18), transparent 65%), radial-gradient(ellipse 65% 50% at 15% 95%, rgba(14, 165, 233, 0.14), transparent 60%)"
-          }}
-        />
       </div>
 
       {/* Botón flotante de cambio de tema */}
@@ -354,29 +347,37 @@ export default function IniciarSesion() {
         </button>
       </div>
 
-      {/* Tarjeta Central Liquid Glass (vidrio translúcido que deja lucir el emblema SIGUNP) */}
-      <div className="relative z-10 w-full max-w-md liquid-glass rounded-3xl p-5 sm:p-7 space-y-5">
-        {/* Identidad SIGUNP */}
-        <div className="flex flex-col items-center text-center space-y-2">
-          <div
-            className={`w-16 h-16 rounded-2xl p-1 border shadow-lg overflow-hidden ${
-              isDark
-                ? "bg-white/[0.08] border-white/20 shadow-blue-950/50"
-                : "bg-white/90 border-white shadow-slate-900/10"
-            }`}
-          >
-            <img
-              src="/sigunp-logo.png"
-              alt="SIGUNP"
-              style={{ clipPath: "circle(49% at 50% 50%)" }}
-              className="w-full h-full object-cover rounded-full"
+      {/* Tarjeta Central Liquid Glass */}
+      <div className="relative z-10 w-full max-w-md liquid-glass rounded-3xl p-5 sm:p-7 space-y-4 sm:space-y-5">
+        {/* Identidad SIGUNP Protagonista */}
+        <div className="flex flex-col items-center text-center space-y-2.5">
+          <div className="relative">
+            <div
+              aria-hidden="true"
+              className={`absolute -inset-2.5 rounded-full blur-xl pointer-events-none ${
+                isDark ? "bg-blue-500/30" : "bg-blue-500/20"
+              }`}
             />
+            <div
+              className={`relative w-24 h-24 sm:w-28 sm:h-28 rounded-full p-1.5 border shadow-2xl overflow-hidden ${
+                isDark
+                  ? "bg-white/[0.10] border-white/25 shadow-blue-950/70"
+                  : "bg-white/95 border-white shadow-blue-900/15"
+              }`}
+            >
+              <img
+                src="/sigunp-logo.png"
+                alt="SIGUNP"
+                style={{ clipPath: "circle(49% at 50% 50%)" }}
+                className="w-full h-full object-cover rounded-full"
+              />
+            </div>
           </div>
           <div>
-            <h1 className={`text-xl sm:text-2xl font-black tracking-tight leading-none ${isDark ? "text-white" : "text-slate-900"}`}>
+            <h1 className={`text-2xl sm:text-[26px] font-black tracking-tight leading-none ${isDark ? "text-white" : "text-slate-900"}`}>
               SIGUNP
             </h1>
-            <p className={`text-[11px] font-semibold mt-1 ${isDark ? "text-blue-300/90" : "text-blue-700"}`}>
+            <p className={`text-[11px] font-semibold mt-1.5 ${isDark ? "text-blue-200/90" : "text-blue-700"}`}>
               Universidad Nacional de Piura · Portal Estudiantil
             </p>
           </div>
