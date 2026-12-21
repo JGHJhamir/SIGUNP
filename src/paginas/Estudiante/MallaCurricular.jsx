@@ -512,9 +512,9 @@ export default function MallaCurricular() {
         </div>
 
         {/* Barra de Progreso Única */}
-        <div className={`w-full h-1.5 rounded-full overflow-hidden ${isDark ? "bg-slate-800" : "bg-slate-200"}`}>
+        <div className={`w-full h-1.5 rounded-full overflow-hidden ${isDark ? "bg-white/10" : "bg-slate-200/80"}`}>
           <div
-            className="h-full rounded-full bg-blue-600 transition-all duration-300"
+            className="h-full rounded-full bg-gradient-to-r from-blue-600 to-sky-400 transition-all duration-500"
             style={{ width: `${porcentajeProgreso}%` }}
           />
         </div>
@@ -696,18 +696,18 @@ export default function MallaCurricular() {
                   return (
                     <div
                       key={curso.id}
-                      className={`p-2.5 rounded-xl border flex items-center gap-2.5 transition-colors ${
+                      className={`p-2.5 rounded-xl border flex items-center gap-2.5 transition-all ${
                         estaAprobado
                           ? isDark
-                            ? "bg-emerald-500/[0.08] border-emerald-500/25"
-                            : "bg-emerald-50/70 border-emerald-200"
+                            ? "bg-emerald-500/[0.12] border-emerald-400/30"
+                            : "bg-emerald-50/75 border-emerald-200/90"
                           : estaDisponible
                             ? isDark
-                              ? "bg-[#0b0e14] border-blue-500/30 hover:border-blue-500/60"
-                              : "bg-white border-blue-200 hover:border-blue-400"
+                              ? "bg-white/[0.06] border-blue-400/35 hover:border-blue-400/65"
+                              : "bg-white/72 border-blue-200/90 hover:border-blue-400"
                             : isDark
-                              ? "bg-[#0b0e14]/60 border-white/[0.06] opacity-70"
-                              : "bg-slate-50 border-slate-200 opacity-75"
+                              ? "bg-black/20 border-white/[0.07] opacity-70"
+                              : "bg-white/40 border-white/60 opacity-75"
                       }`}
                     >
                       {/* Botón Táctil Directo de Aprobación en 1 Toque */}

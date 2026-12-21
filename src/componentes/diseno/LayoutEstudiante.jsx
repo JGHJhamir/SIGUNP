@@ -6,9 +6,7 @@ import {
   GitFork,
   Sliders,
   LogOut,
-  RotateCcw,
   ChevronRight,
-  UserCheck,
   User,
   ShieldAlert,
   Compass,
@@ -91,9 +89,10 @@ export default function LayoutEstudiante() {
     navegar("/");
   };
 
-  const manejarReconfigurar = () => {
-    navegar("/configuracion-inicial");
-  };
+  const nombreCompleto = (localStorage.getItem("nombreEstudiante") || "Estudiante").trim();
+  const partesNombre = nombreCompleto.split(/\s+/);
+  const inicialesUsuario = `${(partesNombre[0] || "E").charAt(0)}${(partesNombre[1] || "U").charAt(0)}`.toUpperCase();
+  const primerNombre = partesNombre[0] || "Estudiante";
 
   const itemActivo = menuItems.find((item) => item.ruta === localizacion.pathname) || menuItems[0];
 
@@ -148,28 +147,26 @@ export default function LayoutEstudiante() {
             </div>
           </div>
 
-          {/* User Profile Card */}
+          {/* User Profile Card (Liquid Glass) */}
           <Link
             to="/estudiante/perfil"
             title="Mi Perfil"
-            className={`p-2.5 rounded-xl ${
-              tema === 'dark' ? 'bg-[#161c29] border-white/[0.08] hover:border-white/20' : 'bg-slate-50 border-slate-200 hover:border-slate-300'
-            } border flex items-center justify-between transition-colors group cursor-pointer`}
+            className="p-2.5 rounded-xl liquid-glass-subtle flex items-center justify-between transition-all hover:scale-[1.01] group cursor-pointer"
           >
             <div className="flex items-center space-x-2.5 overflow-hidden">
-              <div className={`w-8 h-8 rounded-lg ${tema === 'dark' ? 'bg-slate-800 text-slate-200' : 'bg-white text-slate-700 border border-slate-200'} flex items-center justify-center font-bold text-xs shrink-0`}>
-                {userRole === "Administrador" ? <ShieldAlert className="w-4 h-4 text-amber-500" /> : <UserCheck className="w-4 h-4 text-blue-600 dark:text-blue-400" />}
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-blue-800 text-white flex items-center justify-center font-extrabold text-[11px] shrink-0 shadow-sm shadow-blue-600/30">
+                {userRole === "Administrador" ? <ShieldAlert className="w-4 h-4 text-amber-300" /> : inicialesUsuario}
               </div>
               <div className="truncate">
-                <div className={`text-xs font-bold truncate ${tema === 'dark' ? 'text-slate-100' : 'text-slate-900'}`}>
-                  {localStorage.getItem("nombreEstudiante") ? localStorage.getItem("nombreEstudiante").split(" ")[0] : "Estudiante"}
+                <div className={`text-xs font-extrabold truncate ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                  {primerNombre}
                 </div>
-                <div className={`text-[10px] font-medium ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} truncate`}>
-                  Mi Perfil
+                <div className={`text-[10px] font-semibold ${tema === 'dark' ? 'text-blue-400/90' : 'text-blue-700'} truncate`}>
+                  {infoCarrera?.siglaFacultad ? `${infoCarrera.siglaFacultad} · Carné Digital` : "Mi Perfil"}
                 </div>
               </div>
             </div>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-500 transition-colors" />
+            <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-500 transition-colors shrink-0" />
           </Link>
         </div>
 
@@ -241,19 +238,8 @@ export default function LayoutEstudiante() {
 
           <button
             type="button"
-            onClick={manejarReconfigurar}
-            className={`w-full flex items-center space-x-2 px-3 py-2 rounded-xl text-xs font-medium ${
-              tema === 'dark' ? 'text-slate-400 hover:bg-white/[0.05] hover:text-slate-200' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-            } transition-colors cursor-pointer`}
-          >
-            <RotateCcw className="w-3.5 h-3.5 shrink-0 text-amber-500" />
-            <span>Reconfigurar Malla</span>
-          </button>
-          
-          <button
-            type="button"
             onClick={manejarCerrarSesion}
-            className="w-full flex items-center space-x-2 px-3 py-2 rounded-xl text-xs font-medium text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
+            className="w-full flex items-center space-x-2 px-3 py-2 rounded-xl text-xs font-semibold text-rose-500 hover:bg-rose-500/12 transition-colors cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5 shrink-0" />
             <span>Cerrar Sesión</span>
@@ -278,31 +264,15 @@ export default function LayoutEstudiante() {
           </div>
         </div>
 
-        {/* Esquina Derecha: Controles táctiles amplios debajo del área de Face ID */}
+        {/* Esquina Derecha: Controles táctiles limpios (Tema + Cerrar Sesión) */}
         <div className="flex items-center space-x-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={manejarReconfigurar}
-            title="Reconfigurar Malla"
-            aria-label="Reconfigurar Malla"
-            className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
-              tema === 'dark'
-                ? 'bg-[#161c29] border-white/10 text-amber-400 active:bg-slate-800'
-                : 'bg-slate-50 border-slate-200 text-amber-600 active:bg-slate-100'
-            }`}
-          >
-            <RotateCcw className="w-4 h-4" />
-          </button>
-
           <button
             type="button"
             onClick={alternarTema}
             aria-label={tema === 'dark' ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
             title={tema === 'dark' ? "Modo Claro" : "Modo Oscuro"}
-            className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
-              tema === 'dark'
-                ? "bg-[#161c29] border-white/10 text-amber-400 active:bg-slate-800"
-                : "bg-slate-50 border-slate-200 text-slate-700 active:bg-slate-100"
+            className={`w-9 h-9 rounded-xl liquid-glass-subtle flex items-center justify-center transition-transform active:scale-95 cursor-pointer ${
+              tema === 'dark' ? "text-amber-400" : "text-slate-700"
             }`}
           >
             {tema === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -313,10 +283,8 @@ export default function LayoutEstudiante() {
             onClick={manejarCerrarSesion}
             title="Cerrar Sesión"
             aria-label="Cerrar Sesión"
-            className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
-              tema === 'dark'
-                ? 'bg-[#161c29] border-white/10 text-rose-400 active:bg-rose-500/20'
-                : 'bg-slate-50 border-slate-200 text-rose-600 active:bg-rose-50'
+            className={`w-9 h-9 rounded-xl liquid-glass-subtle flex items-center justify-center transition-transform active:scale-95 cursor-pointer ${
+              tema === 'dark' ? 'text-rose-400' : 'text-rose-600'
             }`}
           >
             <LogOut className="w-4 h-4" />

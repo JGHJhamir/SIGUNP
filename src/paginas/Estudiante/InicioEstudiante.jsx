@@ -220,8 +220,17 @@ export default function InicioEstudiante() {
 
           <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
             <Link
+              to="/estudiante/malla"
+              className={`flex-1 sm:flex-none px-3.5 py-2 rounded-xl liquid-glass-subtle font-bold text-xs flex items-center justify-center space-x-1.5 transition-all active:scale-95 ${
+                tema === 'dark' ? 'text-slate-100 hover:bg-white/10' : 'text-slate-800 hover:bg-white'
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5 text-blue-500" />
+              <span>Mi Malla</span>
+            </Link>
+            <Link
               to="/estudiante/horario"
-              className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 text-white font-semibold text-xs flex items-center justify-center space-x-1.5 transition-colors"
+              className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white font-bold text-xs flex items-center justify-center space-x-1.5 transition-all active:scale-95 shadow-md shadow-blue-600/25"
             >
               <Calendar className="w-3.5 h-3.5" />
               <span>Mi Horario</span>
@@ -251,9 +260,9 @@ export default function InicioEstudiante() {
               <span className="text-blue-600 dark:text-blue-400 font-bold text-[10px] sm:text-xs font-mono">{porcentajeProgreso}%</span>
             </div>
 
-            <div className={`w-full ${tema === 'dark' ? 'bg-slate-800' : 'bg-slate-200'} h-1.5 rounded-full overflow-hidden`}>
+            <div className={`w-full ${tema === 'dark' ? 'bg-white/10' : 'bg-slate-200/80'} h-1.5 rounded-full overflow-hidden`}>
               <div
-                className="bg-blue-600 h-full rounded-full transition-all duration-300"
+                className="bg-gradient-to-r from-blue-600 to-sky-400 h-full rounded-full transition-all duration-500"
                 style={{ width: `${porcentajeProgreso}%` }}
               />
             </div>
@@ -278,8 +287,8 @@ export default function InicioEstudiante() {
               <span className="text-emerald-600 dark:text-emerald-400 font-bold text-[10px] sm:text-xs font-mono">{porcentajeObligatorios}%</span>
             </div>
 
-            <div className={`w-full ${tema === 'dark' ? 'bg-slate-800' : 'bg-slate-200'} h-1.5 rounded-full overflow-hidden`}>
-              <div className="bg-emerald-500 h-full rounded-full transition-all duration-300" style={{ width: `${porcentajeObligatorios}%` }} />
+            <div className={`w-full ${tema === 'dark' ? 'bg-white/10' : 'bg-slate-200/80'} h-1.5 rounded-full overflow-hidden`}>
+              <div className="bg-gradient-to-r from-emerald-500 to-teal-400 h-full rounded-full transition-all duration-500" style={{ width: `${porcentajeObligatorios}%` }} />
             </div>
           </div>
         </div>
