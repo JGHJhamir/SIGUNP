@@ -27,8 +27,8 @@ export default function ModalDetalleCurso({
 
   const isDark = tema === "dark";
   const estadoCurso = obtenerEstadoCurso(curso);
-  const surface = isDark ? "bg-[#121722] border-white/10 text-slate-100" : "bg-white border-slate-200 text-slate-900";
-  const subSurface = isDark ? "bg-[#0b0e14] border-white/[0.08]" : "bg-slate-50 border-slate-200";
+  const surface = `liquid-glass-modal ${isDark ? "text-slate-100" : "text-slate-900"}`;
+  const subSurface = "liquid-glass-subtle";
 
   return (
     <div

@@ -21,6 +21,7 @@ import {
   obtenerPlanPorKey,
   obtenerElectivosPorKey,
   obtenerNombreCarreraActual,
+  obtenerFondoCarrera,
   cargarMallaCompletaDesdeNube
 } from "../datos/planesEstudio";
 import { supabase } from "../lib/supabase";
@@ -292,14 +293,30 @@ export default function ConfiguracionInicial() {
     }
   };
 
+  const fondoCarreraUrl = obtenerFondoCarrera(carreraKey);
+
   return (
-    <div className={`min-h-[100dvh] ${
-      tema === 'dark' ? 'bg-[#0b0e14] text-slate-100' : 'bg-[#f5f6f8] text-slate-900'
+    <div className={`min-h-[100dvh] relative overflow-hidden ${
+      tema === 'dark' ? 'bg-[#080c15] text-slate-100' : 'bg-[#eaf0f8] text-slate-900'
     } flex flex-col justify-center safe-screen font-sans selection:bg-blue-600 selection:text-white transition-colors duration-200`}>
 
-      <div className={`w-full max-w-4xl mx-auto rounded-2xl border p-4 sm:p-6 relative transition-colors duration-200 ${
-        tema === 'dark' ? 'bg-[#121722] border-white/[0.08]' : 'bg-white border-slate-200 shadow-xs'
-      }`}>
+      {/* Fondo Ambiental de la Carrera */}
+      <div aria-hidden="true" className="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none">
+        <img
+          src={fondoCarreraUrl}
+          alt=""
+          loading="eager"
+          decoding="async"
+          className="w-full h-full object-cover object-center scale-105 blur-[3px]"
+        />
+        <div className={`absolute inset-0 ${
+          tema === 'dark'
+            ? 'bg-gradient-to-br from-[#060a14]/60 via-[#0a101d]/48 to-[#050811]/74'
+            : 'bg-gradient-to-br from-[#f8fafc]/56 via-[#eef4fb]/42 to-[#e2e8f0]/66'
+        }`} />
+      </div>
+
+      <div className="w-full max-w-4xl mx-auto rounded-3xl liquid-glass p-4 sm:p-6 relative z-10 transition-colors duration-200">
         
         {/* Barra Superior con Controles en las Esquinas */}
         <div className={`flex flex-wrap justify-between items-center mb-4 border-b ${tema === 'dark' ? 'border-white/[0.08]' : 'border-slate-200'} pb-3 gap-2`}>

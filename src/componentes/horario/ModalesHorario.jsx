@@ -34,8 +34,8 @@ export function ModalOrganizarSemestre({
     );
   }, [cursosParaOrganizar, busqueda]);
 
-  const surface = isDark ? "bg-[#121722] border-white/10 text-slate-100" : "bg-white border-slate-200 text-slate-900";
-  const subSurface = isDark ? "bg-[#0b0e14] border-white/[0.08]" : "bg-slate-50 border-slate-200";
+  const surface = `liquid-glass-modal ${isDark ? "text-slate-100" : "text-slate-900"}`;
+  const subSurface = "liquid-glass-subtle";
   const inputCls = isDark
     ? "bg-[#0b0e14] border-white/10 text-white placeholder-slate-500 focus:border-blue-500"
     : "bg-white border-slate-200 text-slate-900 placeholder-slate-400 focus:border-blue-500";
@@ -151,10 +151,15 @@ export function ModalOrganizarSemestre({
                         {enSemestre && <Check className="w-3.5 h-3.5" />}
                       </span>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 text-[10px] font-mono">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
                           <span className="font-bold text-blue-600 dark:text-blue-400">{curso.id}</span>
                           <span className="text-slate-400">·</span>
                           <span className="text-slate-400">Ciclo {curso.numeroCiclo} · {curso.creditos} CR</span>
+                          {curso.tipo === "E" && (
+                            <span className="px-1.5 py-0.2 rounded bg-violet-500/15 text-violet-400 font-sans font-bold text-[9px]">
+                              Electivo
+                            </span>
+                          )}
                         </div>
                         <h4 className={`text-xs font-bold leading-snug mt-0.5 ${isDark ? "text-slate-100" : "text-slate-900"}`}>
                           {curso.nombre}
@@ -226,7 +231,7 @@ export function ModalCrearSemestre({
   onCerrar
 }) {
   const isDark = tema === "dark";
-  const surface = isDark ? "bg-[#121722] border-white/10 text-slate-100" : "bg-white border-slate-200 text-slate-900";
+  const surface = `liquid-glass-modal ${isDark ? "text-slate-100" : "text-slate-900"}`;
   const inputCls = isDark
     ? "bg-[#0b0e14] border-white/10 text-white placeholder-slate-500 focus:border-blue-500"
     : "bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-blue-500";
@@ -312,7 +317,7 @@ export function FormularioEdicionCursoModal({
     onGuardar(grupoSel, aulaInput.trim() || "Aula por definir", docenteInput.trim());
   };
 
-  const surface = isDark ? "bg-[#121722] border-white/10 text-slate-100" : "bg-white border-slate-200 text-slate-900";
+  const surface = `liquid-glass-modal ${isDark ? "text-slate-100" : "text-slate-900"}`;
   const inputCls = isDark
     ? "bg-[#0b0e14] border-white/10 text-white placeholder-slate-500 focus:border-blue-500"
     : "bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-blue-500";

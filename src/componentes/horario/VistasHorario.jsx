@@ -74,17 +74,15 @@ export function VistaGrillaSemanal({
   };
 
   return (
-    <div className={`border rounded-2xl overflow-hidden print-container ${
-      isDark ? "bg-[#121722] border-white/[0.08]" : "bg-white border-slate-200"
-    }`}>
+    <div className="liquid-glass rounded-2xl overflow-hidden print-container">
       <div className="w-full overflow-x-auto no-scrollbar">
         <table className="w-full border-collapse min-w-[540px] sm:min-w-[660px] text-xs table-fixed">
           <thead>
             <tr className={`border-b text-[10px] font-bold uppercase tracking-wider ${
-              isDark ? "border-white/[0.08] bg-[#0e131d] text-slate-400" : "border-slate-200 bg-slate-50 text-slate-500"
+              isDark ? "border-white/[0.08] bg-black/25 text-slate-300" : "border-white/70 bg-white/55 text-slate-600"
             }`}>
-              <th className={`sticky left-0 z-10 py-2 px-1.5 sm:px-2.5 text-center w-[52px] sm:w-[74px] border-r ${
-                isDark ? "border-white/[0.08] bg-[#0e131d]" : "border-slate-200 bg-slate-50"
+              <th className={`sticky left-0 z-10 py-2 px-1.5 sm:px-2.5 text-center w-[52px] sm:w-[74px] border-r backdrop-blur-md ${
+                isDark ? "border-white/[0.08] bg-[#0e1422]/90" : "border-white/70 bg-white/85"
               }`}>
                 <Clock className="w-3.5 h-3.5 mx-auto text-blue-500" />
               </th>
@@ -184,9 +182,7 @@ export function VistaAgendaDia({
   const clasesDelDia = (bloquesPorDiaAgenda[diaFiltroAgenda] || []).filter((item) => !item.esPausa);
 
   return (
-    <div className={`border rounded-2xl p-3.5 sm:p-5 space-y-3.5 ${
-      isDark ? "bg-[#121722] border-white/[0.08]" : "bg-white border-slate-200"
-    }`}>
+    <div className="liquid-glass rounded-2xl p-3.5 sm:p-5 space-y-3.5">
       {/* Selector de días en 5 columnas fijas (cabe perfecto en iPhone sin scroll) */}
       <div className="grid grid-cols-5 gap-1.5">
         {DIAS_SEMANA.map((d) => {
