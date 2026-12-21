@@ -420,8 +420,12 @@ export default function MallaCurricular() {
     return planEstudios.filter((s) => s.numeroCiclo === cicloActivo);
   }, [cicloActivo, planEstudios, electivosActuales]);
 
-  const cardBg = isDark ? "bg-[#121722] border-white/[0.08]" : "bg-white border-slate-200";
-  const subBg = isDark ? "bg-[#0b0e14] border-white/[0.08]" : "bg-slate-50 border-slate-200";
+  const cardBg = isDark
+    ? "bg-[#121722]/82 backdrop-blur-md border-white/[0.1]"
+    : "bg-white/82 backdrop-blur-md border-white/70 shadow-sm";
+  const subBg = isDark
+    ? "bg-[#0b0e14]/75 border-white/[0.08]"
+    : "bg-slate-50/80 border-slate-200/80";
 
   return (
     <div className="space-y-3">

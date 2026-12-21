@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -28,16 +28,6 @@ export default function LayoutEstudiante() {
   const carreraKey = obtenerCarreraActiva();
   const infoCarrera = obtenerInfoCarrera(carreraKey);
   const fondoCarreraUrl = obtenerFondoCarrera(carreraKey);
-  const [fondoCargado, setFondoCargado] = useState(false);
-  const fondoImgRef = useRef(null);
-
-  useEffect(() => {
-    if (fondoImgRef.current?.complete && fondoImgRef.current?.naturalWidth > 0) {
-      setFondoCargado(true);
-    } else {
-      setFondoCargado(false);
-    }
-  }, [fondoCarreraUrl]);
 
   const menuItems = [
     {
@@ -91,33 +81,25 @@ export default function LayoutEstudiante() {
   return (
     <div className={`min-h-[100dvh] ${tema === 'dark' ? 'bg-[#080c15] text-slate-100' : 'bg-[#f1f5f9] text-slate-900'} flex flex-col md:flex-row font-sans selection:bg-blue-600 selection:text-white relative transition-colors duration-200`}>
 
-      {/* Fondo Ambiental Profesional de la Carrera Activa (fijo, blur sutil + degradados editoriales) */}
+      {/* Fondo Ambiental Profesional de la Carrera Activa (fijo, blur suave + degradados editoriales) */}
       <div
         aria-hidden="true"
         className="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none"
       >
         <img
-          ref={fondoImgRef}
           key={fondoCarreraUrl}
           src={fondoCarreraUrl}
           alt=""
           loading="eager"
           decoding="async"
-          onLoad={() => setFondoCargado(true)}
-          className={`w-full h-full object-cover object-center scale-105 blur-[4px] sm:blur-[5px] transition-opacity duration-700 ${
-            fondoCargado
-              ? tema === 'dark'
-                ? 'opacity-45'
-                : 'opacity-35'
-              : 'opacity-0'
-          }`}
+          className="w-full h-full object-cover object-center scale-105 blur-[2px] sm:blur-[3px]"
         />
-        {/* Degradado base para legibilidad AAA en móvil y escritorio */}
+        {/* Degradado equilibrado: imagen claramente visible + contraste limpio */}
         <div
           className={`absolute inset-0 transition-colors duration-300 ${
             tema === 'dark'
-              ? 'bg-gradient-to-br from-[#070b14]/82 via-[#0b101c]/74 to-[#060911]/92'
-              : 'bg-gradient-to-br from-[#f8fafc]/80 via-[#f1f5f9]/72 to-[#e8eef7]/90'
+              ? 'bg-gradient-to-br from-[#070b14]/58 via-[#0b101c]/46 to-[#060911]/72'
+              : 'bg-gradient-to-br from-[#f8fafc]/58 via-[#f1f5f9]/44 to-[#e2e8f0]/66'
           }`}
         />
         {/* Acento radial institucional sutil */}
@@ -126,14 +108,14 @@ export default function LayoutEstudiante() {
           style={{
             background:
               tema === 'dark'
-                ? 'radial-gradient(ellipse 80% 55% at 75% 0%, rgba(37, 99, 235, 0.16), transparent 65%)'
-                : 'radial-gradient(ellipse 80% 55% at 75% 0%, rgba(37, 99, 235, 0.08), transparent 65%)'
+                ? 'radial-gradient(ellipse 80% 55% at 75% 0%, rgba(37, 99, 235, 0.18), transparent 65%)'
+                : 'radial-gradient(ellipse 80% 55% at 75% 0%, rgba(37, 99, 235, 0.10), transparent 65%)'
           }}
         />
       </div>
 
       {/* Sidebar Lateral para Desktop */}
-      <aside className={`hidden md:flex md:w-64 border-r backdrop-blur-xl ${tema === 'dark' ? 'bg-[#0e131e]/85 border-white/[0.08]' : 'bg-white/84 border-slate-200/80'} flex-col shrink-0 sticky top-0 h-screen z-30 transition-colors duration-200`}>
+      <aside className={`hidden md:flex md:w-64 border-r backdrop-blur-xl ${tema === 'dark' ? 'bg-[#0e131e]/76 border-white/[0.08]' : 'bg-white/76 border-slate-200/80'} flex-col shrink-0 sticky top-0 h-screen z-30 transition-colors duration-200`}>
         
         {/* Header del Sidebar */}
         <div className={`p-4 border-b ${tema === 'dark' ? 'border-white/[0.08]' : 'border-slate-200'} space-y-3`}>
@@ -327,7 +309,7 @@ export default function LayoutEstudiante() {
       <main className="flex-1 flex flex-col min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:pb-0 relative z-10 transition-colors">
         {/* Top App Bar Header Desktop */}
         <header className={`hidden md:flex items-center justify-between px-6 py-3 border-b sticky top-0 z-20 transition-colors ${
-          tema === 'dark' ? 'bg-[#0b0e14]/75 border-white/[0.08] backdrop-blur-xl' : 'bg-white/78 border-slate-200/80 backdrop-blur-xl'
+          tema === 'dark' ? 'bg-[#0b0e14]/68 border-white/[0.08] backdrop-blur-xl' : 'bg-white/70 border-slate-200/80 backdrop-blur-xl'
         }`}>
           <div className="flex items-center space-x-2 text-xs">
             <span className={tema === 'dark' ? 'text-slate-400 font-medium' : 'text-slate-500 font-medium'}>Estudiante</span>

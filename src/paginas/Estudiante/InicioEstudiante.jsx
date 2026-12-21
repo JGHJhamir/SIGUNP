@@ -205,8 +205,8 @@ export default function InicioEstudiante() {
     <div className="space-y-3 sm:space-y-4">
 
       {/* Cabecera Compacta y Editorial */}
-      <div className={`rounded-2xl border p-3.5 sm:p-5 transition-colors ${
-        tema === 'dark' ? 'bg-[#121722] border-white/[0.08]' : 'bg-white border-slate-200'
+      <div className={`rounded-2xl border backdrop-blur-md p-3.5 sm:p-5 transition-colors ${
+        tema === 'dark' ? 'bg-[#121722]/82 border-white/[0.1]' : 'bg-white/82 border-white/70 shadow-sm'
       }`}>
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
           <div className="min-w-0">
