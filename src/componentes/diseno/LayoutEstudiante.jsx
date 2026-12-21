@@ -247,50 +247,68 @@ export default function LayoutEstudiante() {
         </div>
       </aside>
 
-      {/* Header Móvil con Zona Segura iPhone (debajo de Dynamic Island / Face ID) */}
-      <header className="md:hidden w-full iphone-glass-header safe-header flex items-center justify-between sticky top-0 z-40 transition-colors">
-        {/* Esquina Izquierda: Identidad y Sección */}
-        <div className="flex items-center space-x-2 min-w-0">
-          <div className={`w-7 h-7 rounded-lg ${tema === 'dark' ? 'bg-[#121722] border-white/10' : 'bg-white border-slate-200'} p-0.5 border flex items-center justify-center shrink-0 overflow-hidden`}>
-            <img src="/sigunp-logo.png" alt="SIGUNP" style={{ clipPath: 'circle(49% at 50% 50%)' }} className="w-full h-full object-cover rounded-full" />
+      {/* Header Móvil Flotante Liquid Glass (debajo de Dynamic Island / Face ID) */}
+      <div className="md:hidden sticky top-0 z-40 px-3 pt-[calc(env(safe-area-inset-top,0px)+0.45rem)] pb-1 pointer-events-none">
+        <header className="pointer-events-auto liquid-glass rounded-2xl px-3 py-2 flex items-center justify-between gap-2.5 transition-all">
+          {/* Izquierda: Logo + Sección + Carrera */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className={`w-8 h-8 rounded-xl p-0.5 border flex items-center justify-center shrink-0 overflow-hidden ${
+              tema === 'dark' ? 'bg-white/10 border-white/20' : 'bg-white/90 border-white shadow-xs'
+            }`}>
+              <img
+                src="/sigunp-logo.png"
+                alt="SIGUNP"
+                style={{ clipPath: 'circle(49% at 50% 50%)' }}
+                className="w-full h-full object-cover rounded-full"
+              />
+            </div>
+            <div className="min-w-0 leading-tight">
+              <div className="flex items-center gap-1.5">
+                <span className={`text-xs font-extrabold tracking-tight truncate ${tema === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                  {itemActivo.etiqueta}
+                </span>
+                {infoCarrera?.siglaFacultad && (
+                  <span className={`px-1.5 py-0.5 rounded-md font-mono text-[9px] font-extrabold shrink-0 ${
+                    tema === 'dark' ? 'bg-blue-500/20 text-blue-300' : 'bg-blue-600/12 text-blue-700'
+                  }`}>
+                    {infoCarrera.siglaFacultad}
+                  </span>
+                )}
+              </div>
+              <span className={`text-[10px] font-semibold block truncate mt-0.5 ${tema === 'dark' ? 'text-slate-300/80' : 'text-slate-600'}`}>
+                {infoCarrera?.nombre || "Portal UNP"}
+              </span>
+            </div>
           </div>
-          <div className="min-w-0 leading-tight">
-            <span className={`text-xs font-extrabold ${tema === 'dark' ? 'text-white' : 'text-slate-900'} block truncate`}>
-              {itemActivo.etiqueta}
-            </span>
-            <span className={`text-[10px] ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'} font-medium block truncate`}>
-              {infoCarrera?.siglaFacultad ? `${infoCarrera.siglaFacultad} · ${infoCarrera.nombre}` : "SIGUNP · UNP"}
-            </span>
+
+          {/* Derecha: Solo Tema + Cerrar Sesión (compactos y en cristal) */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={alternarTema}
+              aria-label={tema === 'dark' ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+              title={tema === 'dark' ? "Modo Claro" : "Modo Oscuro"}
+              className={`w-8 h-8 rounded-xl liquid-glass-subtle flex items-center justify-center transition-transform active:scale-95 cursor-pointer ${
+                tema === 'dark' ? "text-amber-400" : "text-slate-700"
+              }`}
+            >
+              {tema === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={manejarCerrarSesion}
+              title="Cerrar Sesión"
+              aria-label="Cerrar Sesión"
+              className={`w-8 h-8 rounded-xl liquid-glass-subtle flex items-center justify-center transition-transform active:scale-95 cursor-pointer ${
+                tema === 'dark' ? 'text-rose-400' : 'text-rose-600'
+              }`}
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
           </div>
-        </div>
-
-        {/* Esquina Derecha: Controles táctiles limpios (Tema + Cerrar Sesión) */}
-        <div className="flex items-center space-x-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={alternarTema}
-            aria-label={tema === 'dark' ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-            title={tema === 'dark' ? "Modo Claro" : "Modo Oscuro"}
-            className={`w-9 h-9 rounded-xl liquid-glass-subtle flex items-center justify-center transition-transform active:scale-95 cursor-pointer ${
-              tema === 'dark' ? "text-amber-400" : "text-slate-700"
-            }`}
-          >
-            {tema === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={manejarCerrarSesion}
-            title="Cerrar Sesión"
-            aria-label="Cerrar Sesión"
-            className={`w-9 h-9 rounded-xl liquid-glass-subtle flex items-center justify-center transition-transform active:scale-95 cursor-pointer ${
-              tema === 'dark' ? 'text-rose-400' : 'text-rose-600'
-            }`}
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
-        </div>
-      </header>
+        </header>
+      </div>
 
       {/* Contenido Principal */}
       <main className="flex-1 flex flex-col min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:pb-0 relative z-10 transition-colors">
@@ -344,34 +362,36 @@ export default function LayoutEstudiante() {
         </div>
       </main>
 
-      {/* Barra de Navegación Inferior Nativa iOS (Edge-to-Edge con Safe Area) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 iphone-glass-dock safe-dock pt-1.5 z-50">
-        <div className="w-full flex items-center justify-around gap-1">
-          {menuItems.map((item) => {
-            const estaActivo = localizacion.pathname === item.ruta;
-            return (
-              <Link
-                key={item.ruta}
-                to={item.ruta}
-                className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-xl iphone-tab-item flex-1 min-w-0 ${
-                  estaActivo
-                    ? "iphone-active-pill font-bold"
-                    : tema === 'dark'
-                    ? "text-slate-400"
-                    : "text-slate-500"
-                }`}
-              >
-                <div className="shrink-0">
-                  {React.cloneElement(item.icono, { className: "w-4.5 h-4.5" })}
-                </div>
-                <span className="text-[10px] font-semibold tracking-tight truncate w-full text-center mt-0.5">
-                  {item.etiquetaCorta}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
+      {/* Barra de Navegación Inferior Flotante Liquid Glass (estilo iOS 26) */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] pt-1 pointer-events-none">
+        <nav className="pointer-events-auto liquid-glass rounded-2xl p-1.5">
+          <div className="w-full flex items-center justify-around gap-1">
+            {menuItems.map((item) => {
+              const estaActivo = localizacion.pathname === item.ruta;
+              return (
+                <Link
+                  key={item.ruta}
+                  to={item.ruta}
+                  className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-xl iphone-tab-item flex-1 min-w-0 ${
+                    estaActivo
+                      ? "iphone-active-pill font-bold"
+                      : tema === 'dark'
+                      ? "text-slate-300/80"
+                      : "text-slate-600"
+                  }`}
+                >
+                  <div className="shrink-0">
+                    {React.cloneElement(item.icono, { className: "w-4.5 h-4.5" })}
+                  </div>
+                  <span className="text-[10px] font-semibold tracking-tight truncate w-full text-center mt-0.5">
+                    {item.etiquetaCorta}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      </div>
 
     </div>
   );
