@@ -61,9 +61,10 @@ export default function IniciarSesion() {
   const [cargando, setCargando] = useState(false);
   const [mensaje, setMensaje] = useState(null);
 
-  // Fondo dinámico Liquid Glass: reacciona en vivo a la carrera elegida en registro
-  const carreraFondoKey = escuela ? resolverCarreraKey(escuela) : "informatica";
-  const fondoUrl = obtenerFondoCarrera(carreraFondoKey);
+  // Fondo dinámico: en Login/Recuperación (y antes de elegir carrera) SIEMPRE va el fondo degradado con el logo SIGUNP;
+  // en Registro, apenas designa su escuela, transiciona a la imagen de esa carrera.
+  const mostrarFondoCarrera = vista === "registro" && Boolean(escuela);
+  const fondoUrl = mostrarFondoCarrera ? obtenerFondoCarrera(resolverCarreraKey(escuela)) : null;
 
   // Redirigir si ya hay sesión activa
   useEffect(() => {
@@ -262,29 +263,63 @@ export default function IniciarSesion() {
         isDark ? "bg-[#070b14] text-slate-100" : "bg-[#eaf0f8] text-slate-900"
       }`}
     >
-      {/* Fondo Ambiental Dinámico por Carrera */}
+      {/* Fondo Ambiental: Logo SIGUNP degradado por defecto; foto de carrera solo al elegir escuela en registro */}
       <div aria-hidden="true" className="fixed inset-0 z-0 pointer-events-none overflow-hidden select-none">
-        <img
-          key={fondoUrl}
-          src={fondoUrl}
-          alt=""
-          loading="eager"
-          decoding="async"
-          className="w-full h-full object-cover object-center scale-105 blur-[3px] sm:blur-[4px] transition-all duration-700"
-        />
-        <div
-          className={`absolute inset-0 transition-colors duration-300 ${
-            isDark
-              ? "bg-gradient-to-br from-[#060a14]/65 via-[#0a1224]/52 to-[#050811]/78"
-              : "bg-gradient-to-br from-[#f8fafc]/58 via-[#eef4fc]/45 to-[#dce7f5]/68"
-          }`}
-        />
+        {mostrarFondoCarrera ? (
+          <>
+            <img
+              key={fondoUrl}
+              src={fondoUrl}
+              alt=""
+              loading="eager"
+              decoding="async"
+              className="w-full h-full object-cover object-center scale-105 blur-[3px] sm:blur-[4px] transition-all duration-700"
+            />
+            <div
+              className={`absolute inset-0 transition-colors duration-300 ${
+                isDark
+                  ? "bg-gradient-to-br from-[#060a14]/65 via-[#0a1224]/52 to-[#050811]/78"
+                  : "bg-gradient-to-br from-[#f8fafc]/58 via-[#eef4fc]/45 to-[#dce7f5]/68"
+              }`}
+            />
+          </>
+        ) : (
+          <>
+            {/* Fondo institucional degradado con marca de agua SIGUNP */}
+            <div
+              className={`absolute inset-0 transition-colors duration-300 ${
+                isDark
+                  ? "bg-gradient-to-br from-[#060b18] via-[#0b1630] to-[#050914]"
+                  : "bg-gradient-to-br from-[#e8f0fe] via-[#f4f8ff] to-[#dbeafe]"
+              }`}
+            />
+            <div className="absolute inset-0 flex items-center justify-center">
+              <img
+                src="/sigunp-logo.png"
+                alt=""
+                loading="eager"
+                decoding="async"
+                style={{ clipPath: "circle(49% at 50% 50%)" }}
+                className={`w-[85vmin] max-w-[640px] aspect-square object-cover rounded-full blur-[2px] transition-opacity duration-500 ${
+                  isDark ? "opacity-[0.22]" : "opacity-[0.18]"
+                }`}
+              />
+            </div>
+            <div
+              className={`absolute inset-0 ${
+                isDark
+                  ? "bg-gradient-to-t from-[#050914]/80 via-transparent to-[#060b18]/65"
+                  : "bg-gradient-to-t from-[#dbeafe]/75 via-transparent to-[#eff6ff]/60"
+              }`}
+            />
+          </>
+        )}
         <div
           className="absolute inset-0"
           style={{
             background: isDark
-              ? "radial-gradient(ellipse 70% 50% at 75% 10%, rgba(37, 99, 235, 0.28), transparent 65%), radial-gradient(ellipse 60% 45% at 15% 95%, rgba(14, 165, 233, 0.16), transparent 60%)"
-              : "radial-gradient(ellipse 70% 50% at 75% 10%, rgba(37, 99, 235, 0.14), transparent 65%), radial-gradient(ellipse 60% 45% at 15% 95%, rgba(14, 165, 233, 0.10), transparent 60%)"
+              ? "radial-gradient(ellipse 75% 55% at 75% 10%, rgba(37, 99, 235, 0.30), transparent 65%), radial-gradient(ellipse 65% 50% at 15% 95%, rgba(14, 165, 233, 0.18), transparent 60%)"
+              : "radial-gradient(ellipse 75% 55% at 75% 10%, rgba(37, 99, 235, 0.18), transparent 65%), radial-gradient(ellipse 65% 50% at 15% 95%, rgba(14, 165, 233, 0.14), transparent 60%)"
           }}
         />
       </div>
