@@ -285,14 +285,24 @@ export default function IniciarSesion() {
           </>
         ) : (
           <>
-            {/* Fondo institucional degradado con marca de agua SIGUNP */}
+            {/* Fondo institucional diferenciado para Modo Oscuro y Modo Claro */}
             <div
               className={`absolute inset-0 transition-colors duration-300 ${
                 isDark
-                  ? "bg-gradient-to-br from-[#060b18] via-[#0b1630] to-[#050914]"
-                  : "bg-gradient-to-br from-[#e8f0fe] via-[#f4f8ff] to-[#dbeafe]"
+                  ? "bg-gradient-to-br from-[#040816] via-[#0d2149] to-[#050b1a]"
+                  : "bg-gradient-to-br from-[#cfe2ff] via-[#eef5ff] to-[#bfdbfe]"
               }`}
             />
+            {/* Halo luminoso detrás del logo para realzar el efecto Liquid Glass */}
+            <div
+              className="absolute inset-0"
+              style={{
+                background: isDark
+                  ? "radial-gradient(circle at 50% 42%, rgba(59, 130, 246, 0.36), rgba(14, 165, 233, 0.12) 40%, transparent 70%)"
+                  : "radial-gradient(circle at 50% 42%, rgba(37, 99, 235, 0.24), rgba(255, 255, 255, 0.55) 45%, transparent 72%)"
+              }}
+            />
+            {/* Logo SIGUNP amplio y claramente visible detrás del vidrio */}
             <div className="absolute inset-0 flex items-center justify-center">
               <img
                 src="/sigunp-logo.png"
@@ -300,16 +310,19 @@ export default function IniciarSesion() {
                 loading="eager"
                 decoding="async"
                 style={{ clipPath: "circle(49% at 50% 50%)" }}
-                className={`w-[85vmin] max-w-[640px] aspect-square object-cover rounded-full blur-[2px] transition-opacity duration-500 ${
-                  isDark ? "opacity-[0.22]" : "opacity-[0.18]"
+                className={`w-[120vmin] sm:w-[92vmin] max-w-[780px] aspect-square object-cover rounded-full blur-[1px] transition-all duration-500 ${
+                  isDark
+                    ? "opacity-55 brightness-110 contrast-110"
+                    : "opacity-45 saturate-125 contrast-105"
                 }`}
               />
             </div>
+            {/* Viñeta suave solo en los bordes (centro despejado para que el logo brille) */}
             <div
               className={`absolute inset-0 ${
                 isDark
-                  ? "bg-gradient-to-t from-[#050914]/80 via-transparent to-[#060b18]/65"
-                  : "bg-gradient-to-t from-[#dbeafe]/75 via-transparent to-[#eff6ff]/60"
+                  ? "bg-gradient-to-b from-[#040816]/45 via-transparent to-[#040816]/65"
+                  : "bg-gradient-to-b from-[#dbeafe]/35 via-transparent to-[#bfdbfe]/55"
               }`}
             />
           </>
