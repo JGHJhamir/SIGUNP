@@ -9,10 +9,9 @@ import {
   ArrowRight,
   ArrowLeft,
   AtSign,
-  Hash,
+  IdCard,
   Copy,
   Check,
-  Sparkles,
   KeyRound,
   Loader2
 } from "lucide-react";
@@ -20,12 +19,22 @@ import { supabase } from "../../lib/supabase";
 import { ESTRUCTURA_FACULTADES_DISPONIBLES } from "../../datos/planesEstudio";
 import { TecladoPinVirtual } from "./TecladoPinVirtual";
 
-function limpiarSlug(str = "") {
-  return String(str || "")
+// Convierte a MAYÚSCULAS eliminando tildes pero conservando la Ñ
+function aMayusculasSinTildes(str = "", permitirEspacios = true) {
+  const conMarca = String(str || "").replace(/[ñÑ]/g, "__ENIE__");
+  const sinTildes = conMarca
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
+    .replace(/__ENIE__/g, "Ñ")
+    .toUpperCase();
+  if (permitirEspacios) {
+    return sinTildes.replace(/[^A-ZÑ\s]/g, "");
+  }
+  return sinTildes.replace(/[^A-ZÑ0-9._-]/g, "");
+}
+
+function limpiarSlug(str = "") {
+  return aMayusculasSinTildes(str, false).replace(/[^A-ZÑ0-9]/g, "");
 }
 
 function generarSugerenciasUsuario(nombres = "", apellidos = "") {
@@ -37,13 +46,13 @@ function generarSugerenciasUsuario(nombres = "", apellidos = "") {
 
   const candidatos = [];
   if (nom1 && ape1 && ape2) {
-    // 1) Primera letra del nombre + primer apellido + inicial del segundo apellido (ej. jgarciah)
+    // 1) Primera letra del nombre + primer apellido + inicial del segundo apellido (ej. JGARCIAH)
     candidatos.push(`${nom1[0]}${ape1}${ape2[0]}`);
   }
   if (nom1 && ape1) {
-    // 2) Primera letra del nombre + primer apellido (ej. jgarcia)
+    // 2) Primera letra del nombre + primer apellido (ej. JGARCIA)
     candidatos.push(`${nom1[0]}${ape1}`);
-    // 3) Nombre + inicial(es) de apellidos (ej. jhamirgh)
+    // 3) Nombre + inicial(es) de apellidos (ej. JHAMIRGH)
     candidatos.push(`${nom1}${ape1[0]}${ape2 ? ape2[0] : ""}`);
   }
   if (ape1 && ape2 && nom1) {
@@ -95,12 +104,12 @@ export function FormularioRegistro({
   // Verificar disponibilidad en vivo contra Supabase (case-insensitive)
   useEffect(() => {
     if (paso !== 3) return;
-    const limpio = String(username || "").trim().toLowerCase();
+    const limpio = aMayusculasSinTildes(username, false).trim();
     if (!limpio) {
       setEstadoDisp("idle");
       return;
     }
-    if (limpio.length < 4 || limpio.length > 24 || !/^[a-z0-9._-]+$/.test(limpio)) {
+    if (limpio.length < 4 || limpio.length > 24 || !/^[A-ZÑ0-9._-]+$/.test(limpio)) {
       setEstadoDisp("invalid");
       return;
     }
@@ -312,9 +321,9 @@ export function FormularioRegistro({
               type="text"
               autoFocus
               value={nombres}
-              onChange={(e) => setNombres(e.target.value)}
-              placeholder="Ej. Jhamir Alexis"
-              className={inputClass}
+              onChange={(e) => setNombres(aMayusculasSinTildes(e.target.value, true))}
+              placeholder="EJ. JHAMIR ALEXIS"
+              className={`${inputClass} uppercase`}
               required
             />
           </div>
@@ -327,9 +336,9 @@ export function FormularioRegistro({
             <input
               type="text"
               value={apellidos}
-              onChange={(e) => setApellidos(e.target.value)}
-              placeholder="Ej. García Huamán"
-              className={inputClass}
+              onChange={(e) => setApellidos(aMayusculasSinTildes(e.target.value, true))}
+              placeholder="EJ. GARCIA HUAMAN"
+              className={`${inputClass} uppercase`}
               required
             />
           </div>
@@ -360,8 +369,8 @@ export function FormularioRegistro({
         onSubmit={(e) => {
           e.preventDefault();
           setMensaje(null);
-          const limpio = username.trim().toLowerCase();
-          if (limpio.length < 4 || limpio.length > 24 || !/^[a-z0-9._-]+$/.test(limpio)) {
+          const limpio = aMayusculasSinTildes(username, false).trim();
+          if (limpio.length < 4 || limpio.length > 24 || !/^[A-ZÑ0-9._-]+$/.test(limpio)) {
             setMensaje({ tipo: "error", texto: "Usa entre 4 y 24 caracteres (solo letras, números, punto o guion)." });
             return;
           }
@@ -383,19 +392,18 @@ export function FormularioRegistro({
             Crea tu nombre de usuario
           </h2>
           <p className={`text-xs mt-0.5 ${isDark ? "text-slate-300/80" : "text-slate-600"}`}>
-            Mayúsculas y minúsculas funcionan igual. Elige una sugerencia o usa tu código UNP.
+            Mayúsculas y minúsculas funcionan igual. Elige una sugerencia o usa tu código universitario.
           </p>
         </div>
 
-        {/* Sugerencias inteligentes en 1 toque */}
+        {/* Sugerencias en 1 toque */}
         <div className="space-y-1.5">
-          <span className={`text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 ${isDark ? "text-slate-400" : "text-slate-500"}`}>
-            <Sparkles className="w-3 h-3 text-blue-400" />
-            <span>Sugerencias rápidas</span>
+          <span className={`text-[10px] font-bold uppercase tracking-wider block ${isDark ? "text-slate-400" : "text-slate-500"}`}>
+            Sugerencias
           </span>
           <div className="flex flex-wrap gap-1.5">
             {sugerencias.map((sug) => {
-              const activo = username.toLowerCase() === sug;
+              const activo = username.toUpperCase() === sug;
               return (
                 <button
                   key={sug}
@@ -412,7 +420,7 @@ export function FormularioRegistro({
                         : "bg-white/75 border-white/80 text-slate-700 hover:bg-white"
                   }`}
                 >
-                  @{sug}
+                  {sug}
                 </button>
               );
             })}
@@ -423,7 +431,7 @@ export function FormularioRegistro({
                 setUsarCodigoComoUsuario(true);
                 setUsername("");
               }}
-              className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold inline-flex items-center gap-1 transition-all cursor-pointer ${
+              className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
                 usarCodigoComoUsuario
                   ? "bg-emerald-600 border-emerald-500 text-white"
                   : isDark
@@ -431,8 +439,8 @@ export function FormularioRegistro({
                     : "bg-white/75 border-white/80 text-emerald-700 hover:bg-white"
               }`}
             >
-              <Hash className="w-3 h-3" />
-              <span>Usar código UNP</span>
+              <IdCard className="w-3.5 h-3.5" />
+              <span>Usar código universitario</span>
             </button>
           </div>
         </div>
@@ -442,7 +450,7 @@ export function FormularioRegistro({
           <label className={labelClass}>
             {usarCodigoComoUsuario ? (
               <>
-                <Hash className="w-3.5 h-3.5 text-emerald-500" />
+                <IdCard className="w-3.5 h-3.5 text-emerald-500" />
                 <span>Tu código universitario</span>
               </>
             ) : (
@@ -455,13 +463,13 @@ export function FormularioRegistro({
           <div className="relative">
             <input
               type="text"
-              autoCapitalize="none"
+              autoCapitalize="characters"
               autoCorrect="off"
               spellCheck={false}
               value={username}
-              onChange={(e) => setUsername(e.target.value.replace(/\s+/g, "").toLowerCase().slice(0, 24))}
-              placeholder={usarCodigoComoUsuario ? "Ej. 0512023045" : "Ej. jgarciah"}
-              className={`${inputClass} font-mono pr-9`}
+              onChange={(e) => setUsername(aMayusculasSinTildes(e.target.value, false).slice(0, 24))}
+              placeholder={usarCodigoComoUsuario ? "EJ. 0512023045" : "EJ. JGARCIAH"}
+              className={`${inputClass} font-mono uppercase pr-9`}
               required
             />
             <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -474,7 +482,7 @@ export function FormularioRegistro({
           <div className="mt-1 min-h-[16px]">
             {estadoDisp === "available" && (
               <p className="text-[11px] font-semibold text-emerald-500">
-                ✓ Usuario disponible (se guardará en minúsculas)
+                ✓ Usuario disponible
               </p>
             )}
             {estadoDisp === "taken" && (

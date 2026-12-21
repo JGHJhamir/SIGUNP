@@ -84,7 +84,7 @@ export default function IniciarSesion() {
     localStorage.setItem("estaAutenticado", "true");
     localStorage.setItem("userRole", est.rol || "Estudiante");
     localStorage.setItem("nombreEstudiante", nombreCompleto);
-    localStorage.setItem("usernameEstudiante", (est.username || "").toLowerCase());
+    localStorage.setItem("usernameEstudiante", (est.username || "").toUpperCase());
     if (est.codigo_universitario) {
       localStorage.setItem("codigoUniversitario", est.codigo_universitario);
     }
@@ -159,11 +159,11 @@ export default function IniciarSesion() {
     try {
       const facObj = ESTRUCTURA_FACULTADES_DISPONIBLES.find((f) => f.facultad === facultad);
       const escObj = facObj?.escuelas.find((e) => e.nombre === escuela);
-      const userLimpio = username.trim().toLowerCase();
+      const userLimpio = username.trim().toUpperCase();
 
       const { data, error } = await supabase.rpc("registrar_estudiante_seguro", {
-        p_nombres: nombres.trim(),
-        p_apellidos: apellidos.trim(),
+        p_nombres: nombres.trim().toUpperCase(),
+        p_apellidos: apellidos.trim().toUpperCase(),
         p_username: userLimpio,
         p_pin: pinConfirmado,
         p_facultad: facultad,
@@ -398,16 +398,24 @@ export default function IniciarSesion() {
               </label>
               <input
                 type="text"
-                autoCapitalize="none"
+                autoCapitalize="characters"
                 autoCorrect="off"
                 spellCheck={false}
                 value={usuarioLogin}
                 onChange={(e) => {
                   setMensaje(null);
-                  setUsuarioLogin(e.target.value.replace(/\s+/g, ""));
+                  setUsuarioLogin(
+                    e.target.value
+                      .replace(/[ñÑ]/g, "__ENIE__")
+                      .normalize("NFD")
+                      .replace(/[\u0300-\u036f]/g, "")
+                      .replace(/__ENIE__/g, "Ñ")
+                      .replace(/\s+/g, "")
+                      .toUpperCase()
+                  );
                 }}
-                placeholder="Ej. jgarciah"
-                className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-mono font-semibold outline-none transition-all ${
+                placeholder="EJ. JGARCIAH"
+                className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-mono uppercase font-semibold outline-none transition-all ${
                   isDark
                     ? "bg-white/[0.06] border-white/[0.12] text-white placeholder-slate-400 focus:border-blue-400 focus:bg-white/[0.10]"
                     : "bg-white/75 border-white/80 text-slate-900 placeholder-slate-400 focus:border-blue-500 focus:bg-white"

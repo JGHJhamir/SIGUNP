@@ -126,12 +126,22 @@ export function FormularioRecuperacion({
           </label>
           <input
             type="text"
-            autoCapitalize="none"
+            autoCapitalize="characters"
             autoCorrect="off"
             value={usuarioRec}
-            onChange={(e) => setUsuarioRec(e.target.value.replace(/\s+/g, ""))}
-            placeholder="Ej. jgarciah"
-            className={inputClass}
+            onChange={(e) =>
+              setUsuarioRec(
+                e.target.value
+                  .replace(/[ñÑ]/g, "__ENIE__")
+                  .normalize("NFD")
+                  .replace(/[\u0300-\u036f]/g, "")
+                  .replace(/__ENIE__/g, "Ñ")
+                  .replace(/\s+/g, "")
+                  .toUpperCase()
+              )
+            }
+            placeholder="EJ. JGARCIAH"
+            className={`${inputClass} uppercase`}
             required
           />
         </div>
