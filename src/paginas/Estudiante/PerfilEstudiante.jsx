@@ -8,7 +8,7 @@ import {
   Save,
   CheckCircle2,
   AlertCircle,
-  GraduationCap,
+  ShieldCheck,
   Loader2
 } from "lucide-react";
 import { useTema } from "../../contexto/ContextoTema";
@@ -159,65 +159,137 @@ export default function PerfilEstudiante() {
   }`;
 
   return (
-    <div className="max-w-2xl mx-auto space-y-3 sm:space-y-4">
-      {/* Tarjeta de Identidad del Estudiante */}
-      <div className="rounded-2xl liquid-glass p-4 sm:p-5 flex items-center gap-3.5">
-        <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-800 text-white font-black text-lg flex items-center justify-center shrink-0 shadow-lg shadow-blue-600/25">
-          {iniciales}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {username && (
-              <span className="px-2 py-0.5 rounded-md font-mono text-[10px] font-bold bg-blue-500/15 text-blue-500 dark:text-blue-400 inline-flex items-center gap-1">
+    <div className="max-w-2xl mx-auto space-y-4">
+      {/* Carné / Tarjeta de Identificación Digital Universitaria (estilo Apple Wallet + Liquid Glass) */}
+      <div
+        className={`relative rounded-3xl overflow-hidden border transition-all duration-300 ${
+          isDark
+            ? "border-white/20 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.65)]"
+            : "border-white/80 shadow-[0_18px_45px_-14px_rgba(15,23,42,0.22)]"
+        }`}
+      >
+        {/* Fondo institucional degradado del carné */}
+        <div
+          className={`absolute inset-0 ${
+            isDark
+              ? "bg-gradient-to-br from-[#0b1f4b]/90 via-[#0f2c6b]/85 to-[#07122b]/95"
+              : "bg-gradient-to-br from-[#1d4ed8]/92 via-[#1e40af]/88 to-[#0f172a]/94"
+          }`}
+          style={{ backdropFilter: "blur(20px) saturate(180%)", WebkitBackdropFilter: "blur(20px) saturate(180%)" }}
+        />
+
+        {/* Brillo especular diagonal tipo vidrio líquido */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              "linear-gradient(125deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.04) 38%, transparent 55%, rgba(56,189,248,0.14) 100%)"
+          }}
+        />
+
+        {/* Marca de agua sutil del logo SIGUNP */}
+        <img
+          src="/sigunp-logo.png"
+          alt=""
+          aria-hidden="true"
+          style={{ clipPath: "circle(49% at 50% 50%)" }}
+          className="absolute -right-10 -bottom-10 w-44 h-44 sm:w-52 sm:h-52 object-cover rounded-full opacity-[0.14] pointer-events-none select-none"
+        />
+
+        {/* Contenido del Carné */}
+        <div className="relative z-10 p-4 sm:p-6 text-white space-y-4 sm:space-y-5">
+          {/* Franja Superior Institucional */}
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/15">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/25 p-0.5 shrink-0 overflow-hidden backdrop-blur-md">
+                <img
+                  src="/sigunp-logo.png"
+                  alt="SIGUNP"
+                  style={{ clipPath: "circle(49% at 50% 50%)" }}
+                  className="w-full h-full object-cover rounded-full"
+                />
+              </div>
+              <div className="min-w-0 leading-tight">
+                <div className="text-[10px] sm:text-[11px] font-black tracking-wider uppercase text-white/95 truncate">
+                  Universidad Nacional de Piura
+                </div>
+                <div className="text-[9px] sm:text-[10px] font-semibold tracking-widest uppercase text-blue-200/85 truncate">
+                  Carné Digital Estudiantil · SIGUNP
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {infoCarrera?.siglaFacultad && (
+                <span className="px-2 py-0.5 rounded-lg bg-white/15 border border-white/20 font-mono text-[10px] font-extrabold tracking-wider text-white">
+                  {infoCarrera.siglaFacultad}
+                </span>
+              )}
+              <span className="px-2 py-0.5 rounded-lg bg-emerald-400/20 border border-emerald-300/35 text-[9px] font-extrabold uppercase tracking-wider text-emerald-200 inline-flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                Activo
+              </span>
+            </div>
+          </div>
+
+          {/* Cuerpo Central: Avatar + Nombre Real + Carrera */}
+          <div className="flex items-center gap-3.5 sm:gap-4">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/15 border border-white/30 backdrop-blur-md flex items-center justify-center font-black text-xl sm:text-2xl tracking-tight text-white shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]">
+              {iniciales}
+            </div>
+
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="text-[10px] font-bold uppercase tracking-widest text-blue-200/80">
+                Estudiante
+              </div>
+              <h1 className="text-base sm:text-xl font-black tracking-tight leading-tight text-white break-words">
+                {`${nombres} ${apellidos}`.trim() || "ESTUDIANTE UNP"}
+              </h1>
+              <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-blue-100/95">
+                <BookOpenCheck className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+                <span className="truncate">{escuela || infoCarrera?.nombre || "—"}</span>
+              </div>
+              <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-medium text-blue-200/80">
+                <Building2 className="w-3 h-3 text-blue-300 shrink-0" />
+                <span className="truncate">{facultad || infoCarrera?.facultad || "—"}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Tira Inferior de Credenciales (Usuario, Código UNP, Plan) */}
+          <div className="grid grid-cols-3 gap-2 pt-3 border-t border-white/15">
+            <div className="px-2.5 py-2 rounded-xl bg-black/20 border border-white/10 min-w-0">
+              <span className="text-[9px] font-bold uppercase tracking-wider text-blue-200/75 flex items-center gap-1">
                 <AtSign className="w-2.5 h-2.5" />
-                {username}
+                Usuario
               </span>
-            )}
-            {infoCarrera?.siglaFacultad && (
-              <span className={`px-2 py-0.5 rounded-md font-mono text-[10px] font-bold ${
-                isDark ? "bg-white/[0.08] text-slate-300" : "bg-white/80 text-slate-600"
+              <div className="font-mono text-[11px] sm:text-xs font-extrabold text-white truncate mt-0.5">
+                {username || "—"}
+              </div>
+            </div>
+
+            <div className="px-2.5 py-2 rounded-xl bg-black/20 border border-white/10 min-w-0">
+              <span className="text-[9px] font-bold uppercase tracking-wider text-blue-200/75 flex items-center gap-1">
+                <IdCard className="w-2.5 h-2.5" />
+                Código UNP
+              </span>
+              <div className={`font-mono text-[11px] sm:text-xs font-extrabold truncate mt-0.5 ${
+                codigoUni ? "text-white" : "text-blue-200/60"
               }`}>
-                {infoCarrera.siglaFacultad} · Plan {infoCarrera.planCodigo}
+                {codigoUni || "OPCIONAL"}
+              </div>
+            </div>
+
+            <div className="px-2.5 py-2 rounded-xl bg-black/20 border border-white/10 min-w-0">
+              <span className="text-[9px] font-bold uppercase tracking-wider text-blue-200/75 flex items-center gap-1">
+                <ShieldCheck className="w-2.5 h-2.5 text-emerald-300" />
+                Plan Oficial
               </span>
-            )}
-          </div>
-          <h1 className={`text-base sm:text-xl font-extrabold tracking-tight truncate mt-1 ${
-            isDark ? "text-white" : "text-slate-900"
-          }`}>
-            {`${nombres} ${apellidos}`.trim() || "MI PERFIL"}
-          </h1>
-          <p className={`text-xs truncate ${isDark ? "text-slate-300/80" : "text-slate-600"}`}>
-            {escuela || infoCarrera?.nombre}
-          </p>
-        </div>
-      </div>
-
-      {/* Ficha Académica (Solo lectura) */}
-      <div className="rounded-2xl liquid-glass p-4 sm:p-5 space-y-3">
-        <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-          <GraduationCap className="w-4 h-4" />
-          <span>Datos Académicos</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div className="p-3 rounded-xl liquid-glass-subtle space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
-              <Building2 className="w-3 h-3 text-blue-500" />
-              Facultad
-            </span>
-            <p className={`text-xs font-bold leading-snug ${isDark ? "text-slate-100" : "text-slate-900"}`}>
-              {facultad || infoCarrera?.facultad || "—"}
-            </p>
-          </div>
-
-          <div className="p-3 rounded-xl liquid-glass-subtle space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
-              <BookOpenCheck className="w-3 h-3 text-emerald-500" />
-              Escuela Profesional
-            </span>
-            <p className={`text-xs font-bold leading-snug ${isDark ? "text-slate-100" : "text-slate-900"}`}>
-              {escuela || infoCarrera?.nombre || "—"}
-            </p>
+              <div className="font-mono text-[11px] sm:text-xs font-extrabold text-white truncate mt-0.5">
+                {infoCarrera?.planCodigo || "UNP"} · {infoCarrera?.duracionCiclos || 10}C
+              </div>
+            </div>
           </div>
         </div>
       </div>
