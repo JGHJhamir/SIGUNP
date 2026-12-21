@@ -1,0 +1,543 @@
+/* ==========================================================================
+   SIGUNP Glass · Rediseño Visual para Campus Virtual UNP (Akdemic / Metronic 5)
+   Solo activo cuando <html class="sigunp-glass-enabled"> está presente.
+   ========================================================================== */
+
+:root {
+  --sg-font: "Inter", "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --sg-radius-lg: 22px;
+  --sg-radius-md: 14px;
+  --sg-radius-sm: 10px;
+}
+
+/* ── PALETA MODO OSCURO ── */
+html.sigunp-glass-enabled.sigunp-dark {
+  --sg-bg: #050a16;
+  --sg-bg-elevated: rgba(15, 23, 42, 0.72);
+  --sg-glass: linear-gradient(145deg, rgba(22, 32, 54, 0.72), rgba(11, 17, 32, 0.58));
+  --sg-glass-strong: linear-gradient(145deg, rgba(16, 24, 42, 0.90), rgba(9, 14, 26, 0.84));
+  --sg-glass-subtle: rgba(255, 255, 255, 0.06);
+  --sg-border: rgba(255, 255, 255, 0.13);
+  --sg-border-strong: rgba(96, 165, 250, 0.35);
+  --sg-text: #f1f5f9;
+  --sg-text-muted: #94a3b8;
+  --sg-accent: #3b82f6;
+  --sg-accent-soft: rgba(59, 130, 246, 0.18);
+  --sg-input-bg: rgba(255, 255, 255, 0.06);
+  --sg-shadow: 0 20px 50px -18px rgba(0, 0, 0, 0.7);
+}
+
+/* ── PALETA MODO CLARO ── */
+html.sigunp-glass-enabled.sigunp-light {
+  --sg-bg: #eaf1fb;
+  --sg-bg-elevated: rgba(255, 255, 255, 0.78);
+  --sg-glass: linear-gradient(145deg, rgba(255, 255, 255, 0.82), rgba(241, 246, 255, 0.66));
+  --sg-glass-strong: linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(244, 248, 255, 0.86));
+  --sg-glass-subtle: rgba(255, 255, 255, 0.65);
+  --sg-border: rgba(255, 255, 255, 0.85);
+  --sg-border-strong: rgba(37, 99, 235, 0.32);
+  --sg-text: #0f172a;
+  --sg-text-muted: #475569;
+  --sg-accent: #1d4ed8;
+  --sg-accent-soft: rgba(37, 99, 235, 0.12);
+  --sg-input-bg: rgba(255, 255, 255, 0.88);
+  --sg-shadow: 0 20px 45px -18px rgba(15, 23, 42, 0.18);
+}
+
+/* ── BASE GLOBAL ── */
+html.sigunp-glass-enabled body {
+  font-family: var(--sg-font) !important;
+  background-color: var(--sg-bg) !important;
+  color: var(--sg-text) !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scrollbar moderna */
+html.sigunp-glass-enabled ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+html.sigunp-glass-enabled ::-webkit-scrollbar-track {
+  background: transparent;
+}
+html.sigunp-glass-enabled ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 999px;
+}
+
+/* ==========================================================================
+   1. PÁGINA DE LOGIN (campusvirtual.unp.edu.pe/ y /login)
+   ========================================================================== */
+
+html.sigunp-glass-enabled .campus-login {
+  background: var(--sg-glass-strong) !important;
+  backdrop-filter: blur(26px) saturate(185%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(185%) !important;
+  border-right: 1px solid var(--sg-border) !important;
+  box-shadow: var(--sg-shadow) !important;
+  z-index: 5 !important;
+}
+
+html.sigunp-glass-enabled .campus-login .logo {
+  width: 108px !important;
+  height: auto !important;
+  padding: 10px !important;
+  margin-bottom: 1.25rem !important;
+  border-radius: 22px !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  box-shadow: 0 12px 30px -10px rgba(37, 99, 235, 0.35) !important;
+}
+
+html.sigunp-glass-enabled .campus-login .university-name {
+  color: var(--sg-text) !important;
+  font-size: 1.35rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+  padding: 0 0.5rem 0.5rem !important;
+  display: block !important;
+}
+
+html.sigunp-glass-enabled .campus-login .welcome {
+  color: var(--sg-text-muted) !important;
+  font-size: 0.95rem !important;
+  font-weight: 500 !important;
+  padding-bottom: 1.4rem !important;
+}
+
+/* Inputs flotantes modernos */
+html.sigunp-glass-enabled .form-group.floating-label {
+  margin-bottom: 1.15rem !important;
+}
+
+html.sigunp-glass-enabled .form-group.floating-label .form-control {
+  height: 3.35rem !important;
+  background: var(--sg-input-bg) !important;
+  border: 1.5px solid var(--sg-border) !important;
+  border-radius: var(--sg-radius-md) !important;
+  color: var(--sg-text) !important;
+  font-size: 0.98rem !important;
+  font-weight: 600 !important;
+  padding: 0.9rem 2.75rem 0.9rem 1rem !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease !important;
+}
+
+html.sigunp-glass-enabled .form-group.floating-label .form-control:focus {
+  border-color: var(--sg-accent) !important;
+  box-shadow: 0 0 0 4px var(--sg-accent-soft) !important;
+  outline: none !important;
+}
+
+html.sigunp-glass-enabled .form-group.floating-label label,
+html.sigunp-glass-enabled .form-group.floating-label .login-input-label {
+  background: transparent !important;
+  color: var(--sg-text-muted) !important;
+  font-size: 0.92rem !important;
+  font-weight: 600 !important;
+}
+
+html.sigunp-glass-enabled .form-group.floating-label input:focus ~ label,
+html.sigunp-glass-enabled .form-group.floating-label input:not(:placeholder-shown) ~ label,
+html.sigunp-glass-enabled .form-group.floating-label input:valid ~ label,
+html.sigunp-glass-enabled .form-group.floating-label input:-webkit-autofill ~ .login-input-label {
+  top: -0.65rem !important;
+  font-size: 0.76rem !important;
+  color: var(--sg-accent) !important;
+  background: var(--sg-bg) !important;
+  padding: 0 0.45rem !important;
+  border-radius: 6px !important;
+}
+
+/* Botón Ingresar */
+html.sigunp-glass-enabled #m_login_signin_submit.btn-login,
+html.sigunp-glass-enabled .btn-login {
+  height: 3.35rem !important;
+  border-radius: var(--sg-radius-md) !important;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  font-size: 0.98rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em !important;
+  box-shadow: 0 12px 28px -10px rgba(37, 99, 235, 0.65) !important;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease !important;
+}
+
+html.sigunp-glass-enabled .btn-login:hover {
+  filter: brightness(1.08) !important;
+  transform: translateY(-1px) !important;
+}
+
+html.sigunp-glass-enabled .btn-login:active {
+  transform: scale(0.98) !important;
+}
+
+/* Botón Google */
+html.sigunp-glass-enabled #google.btn-google,
+html.sigunp-glass-enabled .btn-google {
+  height: 3.25rem !important;
+  border-radius: var(--sg-radius-md) !important;
+  background: var(--sg-glass-subtle) !important;
+  border: 1.5px solid var(--sg-border) !important;
+  color: var(--sg-text) !important;
+  font-size: 0.92rem !important;
+  font-weight: 600 !important;
+  gap: 8px !important;
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease !important;
+}
+
+html.sigunp-glass-enabled .btn-google:hover {
+  border-color: var(--sg-accent) !important;
+  background: var(--sg-accent-soft) !important;
+  transform: translateY(-1px) !important;
+}
+
+html.sigunp-glass-enabled .forget-password-label a {
+  color: var(--sg-text-muted) !important;
+  font-size: 0.85rem !important;
+  transition: color 0.18s ease !important;
+}
+
+html.sigunp-glass-enabled .forget-password-label a:hover {
+  color: var(--sg-accent) !important;
+}
+
+/* Panel derecho del Login (Fondo Campus + Módulos Liquid Glass) */
+html.sigunp-glass-enabled.sigunp-dark .campus-menu::before {
+  background: linear-gradient(135deg, rgba(4, 10, 26, 0.82) 0%, rgba(12, 32, 74, 0.72) 55%, rgba(6, 16, 40, 0.88) 100%) !important;
+  opacity: 1 !important;
+}
+
+html.sigunp-glass-enabled.sigunp-light .campus-menu::before {
+  background: linear-gradient(135deg, rgba(15, 43, 102, 0.68) 0%, rgba(29, 78, 216, 0.52) 55%, rgba(14, 116, 144, 0.62) 100%) !important;
+  opacity: 1 !important;
+}
+
+html.sigunp-glass-enabled .campus-menu .options {
+  padding: 2rem 2.25rem !important;
+}
+
+/* Pestañas superiores estilo píldora Liquid Glass */
+html.sigunp-glass-enabled .campus-menu ul.nav {
+  display: inline-flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  padding: 6px !important;
+  border-radius: 16px !important;
+  background: rgba(10, 18, 36, 0.42) !important;
+  backdrop-filter: blur(18px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(170%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+}
+
+html.sigunp-glass-enabled .campus-menu .nav .nav-item a.nav-link {
+  color: rgba(226, 232, 240, 0.82) !important;
+  font-size: 0.92rem !important;
+  font-weight: 600 !important;
+  padding: 0.55rem 1.05rem !important;
+  border-radius: 11px !important;
+  border: none !important;
+  transition: all 0.2s ease !important;
+}
+
+html.sigunp-glass-enabled .campus-menu .nav .nav-item a.nav-link:hover {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.10) !important;
+}
+
+html.sigunp-glass-enabled .campus-menu .nav .nav-item a.nav-link.active {
+  color: #ffffff !important;
+  font-size: 0.92rem !important;
+  font-weight: 700 !important;
+  background: linear-gradient(135deg, #2563eb, #0284c7) !important;
+  box-shadow: 0 6px 18px -6px rgba(37, 99, 235, 0.75) !important;
+  border-bottom: none !important;
+}
+
+/* Tarjetas de módulos del campus (.campus-item) en Liquid Glass */
+html.sigunp-glass-enabled .campus-item {
+  border-radius: 20px !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+  min-height: 132px !important;
+  padding: 18px 10px !important;
+  margin: 7px !important;
+  box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+  transition: transform 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease !important;
+}
+
+html.sigunp-glass-enabled .campus-item svg {
+  width: 38px !important;
+  height: 38px !important;
+  color: #93c5fd !important;
+  margin-bottom: 10px !important;
+  transition: transform 0.22s ease, color 0.22s ease !important;
+}
+
+html.sigunp-glass-enabled .campus-item span {
+  font-size: 0.84rem !important;
+  font-weight: 700 !important;
+  color: #f8fafc !important;
+  line-height: 1.25 !important;
+}
+
+html.sigunp-glass-enabled .campus-item:not(.disabled):hover {
+  background: rgba(255, 255, 255, 0.22) !important;
+  border-color: rgba(147, 197, 253, 0.65) !important;
+  transform: translateY(-4px) scale(1.01) !important;
+  box-shadow: 0 18px 36px -12px rgba(37, 99, 235, 0.55) !important;
+}
+
+html.sigunp-glass-enabled .campus-item:not(.disabled):hover svg {
+  transform: scale(1.08) !important;
+  color: #ffffff !important;
+}
+
+html.sigunp-glass-enabled .campus-item.disabled {
+  background: rgba(15, 23, 42, 0.28) !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
+  opacity: 0.62 !important;
+}
+
+html.sigunp-glass-enabled .campus-item.disabled svg {
+  color: rgba(203, 213, 225, 0.65) !important;
+}
+
+/* Botón ver/ocultar contraseña inyectado */
+.sigunp-eye-btn {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sg-text-muted, #64748b);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 4;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.sigunp-eye-btn:hover {
+  color: var(--sg-accent, #2563eb);
+  background: rgba(148, 163, 184, 0.14);
+}
+
+/* ==========================================================================
+   2. PORTAL INTERIOR AUTENTICADO (AKDEMIC / METRONIC 5)
+   ========================================================================== */
+
+html.sigunp-glass-enabled.sigunp-dark .m-grid.m-grid--hor.m-grid--root.m-page,
+html.sigunp-glass-enabled.sigunp-dark .m-body,
+html.sigunp-glass-enabled.sigunp-dark .m-wrapper {
+  background: radial-gradient(ellipse 80% 55% at 15% 0%, rgba(37, 99, 235, 0.22), transparent 60%),
+              radial-gradient(ellipse 70% 50% at 88% 95%, rgba(14, 165, 233, 0.14), transparent 60%),
+              #050a16 !important;
+}
+
+html.sigunp-glass-enabled.sigunp-light .m-grid.m-grid--hor.m-grid--root.m-page,
+html.sigunp-glass-enabled.sigunp-light .m-body,
+html.sigunp-glass-enabled.sigunp-light .m-wrapper {
+  background: radial-gradient(ellipse 80% 55% at 15% 0%, rgba(59, 130, 246, 0.14), transparent 60%),
+              radial-gradient(ellipse 70% 50% at 88% 95%, rgba(14, 165, 233, 0.12), transparent 60%),
+              #eaf1fb !important;
+}
+
+/* Header superior */
+html.sigunp-glass-enabled .m-header,
+html.sigunp-glass-enabled .m-header .m-header__top,
+html.sigunp-glass-enabled .m-header .m-header__bottom,
+html.sigunp-glass-enabled .m-brand {
+  background: var(--sg-glass-strong) !important;
+  backdrop-filter: blur(22px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+  border-bottom: 1px solid var(--sg-border) !important;
+  box-shadow: 0 8px 24px -14px rgba(0, 0, 0, 0.3) !important;
+}
+
+/* Sidebar lateral */
+html.sigunp-glass-enabled .m-aside-left,
+html.sigunp-glass-enabled .m-aside-menu {
+  background: var(--sg-glass-strong) !important;
+  backdrop-filter: blur(24px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+  border-right: 1px solid var(--sg-border) !important;
+}
+
+html.sigunp-glass-enabled .m-aside-menu .m-menu__nav > .m-menu__item > .m-menu__link {
+  border-radius: 12px !important;
+  margin: 3px 10px !important;
+  transition: background-color 0.18s ease, color 0.18s ease !important;
+}
+
+html.sigunp-glass-enabled .m-aside-menu .m-menu__nav > .m-menu__item > .m-menu__link .m-menu__link-text,
+html.sigunp-glass-enabled .m-aside-menu .m-menu__nav > .m-menu__item > .m-menu__link .m-menu__link-icon {
+  color: var(--sg-text-muted) !important;
+  font-weight: 600 !important;
+}
+
+html.sigunp-glass-enabled .m-aside-menu .m-menu__nav > .m-menu__item:hover > .m-menu__link,
+html.sigunp-glass-enabled .m-aside-menu .m-menu__nav > .m-menu__item.m-menu__item--active > .m-menu__link,
+html.sigunp-glass-enabled .m-aside-menu .m-menu__nav > .m-menu__item.m-menu__item--open > .m-menu__link {
+  background: var(--sg-accent-soft) !important;
+}
+
+html.sigunp-glass-enabled .m-aside-menu .m-menu__nav > .m-menu__item.m-menu__item--active > .m-menu__link .m-menu__link-text,
+html.sigunp-glass-enabled .m-aside-menu .m-menu__nav > .m-menu__item.m-menu__item--active > .m-menu__link .m-menu__link-icon {
+  color: var(--sg-accent) !important;
+  font-weight: 700 !important;
+}
+
+/* Tarjetas / Portlets Liquid Glass */
+html.sigunp-glass-enabled .m-portlet,
+html.sigunp-glass-enabled .card {
+  background: var(--sg-glass) !important;
+  backdrop-filter: blur(22px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+  border: 1px solid var(--sg-border) !important;
+  border-radius: var(--sg-radius-lg) !important;
+  box-shadow: var(--sg-shadow) !important;
+  color: var(--sg-text) !important;
+  overflow: hidden !important;
+}
+
+html.sigunp-glass-enabled .m-portlet .m-portlet__head,
+html.sigunp-glass-enabled .card-header {
+  background: transparent !important;
+  border-bottom: 1px solid var(--sg-border) !important;
+}
+
+html.sigunp-glass-enabled .m-portlet .m-portlet__head .m-portlet__head-text,
+html.sigunp-glass-enabled .m-subheader .m-subheader__title,
+html.sigunp-glass-enabled h1,
+html.sigunp-glass-enabled h2,
+html.sigunp-glass-enabled h3,
+html.sigunp-glass-enabled h4 {
+  color: var(--sg-text) !important;
+  font-weight: 700 !important;
+}
+
+/* Tablas y DataTables */
+html.sigunp-glass-enabled .table {
+  color: var(--sg-text) !important;
+  background: transparent !important;
+}
+
+html.sigunp-glass-enabled .table thead th {
+  background: var(--sg-glass-subtle) !important;
+  color: var(--sg-text-muted) !important;
+  border-bottom: 1px solid var(--sg-border) !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  font-size: 0.75rem !important;
+  letter-spacing: 0.04em !important;
+}
+
+html.sigunp-glass-enabled .table td,
+html.sigunp-glass-enabled .table th {
+  border-color: var(--sg-border) !important;
+  vertical-align: middle !important;
+}
+
+html.sigunp-glass-enabled .table-striped tbody tr:nth-of-type(odd) {
+  background: rgba(148, 163, 184, 0.05) !important;
+}
+
+html.sigunp-glass-enabled .table-hover tbody tr:hover {
+  background: var(--sg-accent-soft) !important;
+}
+
+/* Modales, Dropdowns y Footer */
+html.sigunp-glass-enabled .modal-content,
+html.sigunp-glass-enabled .dropdown-menu {
+  background: var(--sg-glass-strong) !important;
+  backdrop-filter: blur(24px) saturate(185%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(185%) !important;
+  border: 1px solid var(--sg-border) !important;
+  border-radius: 18px !important;
+  color: var(--sg-text) !important;
+  box-shadow: var(--sg-shadow) !important;
+}
+
+html.sigunp-glass-enabled .m-footer {
+  background: transparent !important;
+  color: var(--sg-text-muted) !important;
+  border-top: 1px solid var(--sg-border) !important;
+}
+
+/* Botones primarios del interior */
+html.sigunp-glass-enabled .btn-primary,
+html.sigunp-glass-enabled .btn-brand {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+  border-color: transparent !important;
+  border-radius: var(--sg-radius-sm) !important;
+  font-weight: 600 !important;
+}
+
+/* ==========================================================================
+   3. BARRA FLOTANTE DISCRETA DE SIGUNP GLASS (esquina inferior derecha)
+   ========================================================================== */
+#sigunp-floating-dock {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2147483640;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.55);
+  font-family: var(--sg-font);
+}
+
+html.sigunp-light #sigunp-floating-dock {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(148, 163, 184, 0.35);
+  box-shadow: 0 12px 30px -10px rgba(15, 23, 42, 0.2);
+}
+
+#sigunp-floating-dock button,
+#sigunp-floating-dock a {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f1f5f9;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+html.sigunp-light #sigunp-floating-dock button,
+html.sigunp-light #sigunp-floating-dock a {
+  background: rgba(15, 23, 42, 0.06);
+  color: #0f172a;
+}
+
+#sigunp-floating-dock button:hover,
+#sigunp-floating-dock a:hover {
+  background: rgba(37, 99, 235, 0.88);
+  color: #ffffff;
+}
+
+#sigunp-floating-dock .sg-pill-brand {
+  background: linear-gradient(135deg, #2563eb, #0284c7);
+  color: #ffffff !important;
+}

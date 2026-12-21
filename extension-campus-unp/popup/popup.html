@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SIGUNP Glass · Campus UNP</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="card">
+      <header class="header">
+        <img src="../icons/icon-48.png" alt="SIGUNP" class="logo" />
+        <div class="titles">
+          <h1>SIGUNP Glass</h1>
+          <p>Rediseño para Campus Virtual UNP</p>
+        </div>
+        <span id="status-badge" class="badge active">Activo</span>
+      </header>
+
+      <section class="control-row">
+        <div>
+          <div class="label">Diseño Liquid Glass</div>
+          <div class="hint">Aplicar sobre campusvirtual.unp.edu.pe</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggle-enabled" checked />
+          <span class="slider"></span>
+        </label>
+      </section>
+
+      <section class="theme-section">
+        <div class="label">Apariencia</div>
+        <div class="theme-grid">
+          <button type="button" id="btn-dark" class="theme-btn active">🌙 Modo Oscuro</button>
+          <button type="button" id="btn-light" class="theme-btn">☀️ Modo Claro</button>
+        </div>
+      </section>
+
+      <section class="actions">
+        <a href="https://campusvirtual.unp.edu.pe/" target="_blank" rel="noopener noreferrer" class="btn primary">
+          Abrir Campus Virtual UNP
+        </a>
+        <a href="https://sigunp.vercel.app" target="_blank" rel="noopener noreferrer" class="btn secondary">
+          Abrir SIGUNP (Malla y Horario)
+        </a>
+      </section>
+
+      <footer class="footer">
+        100% local · No guarda ni lee contraseñas
+      </footer>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>
