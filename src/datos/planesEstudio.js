@@ -15,7 +15,7 @@ const SIGLAS_UPPER = new Set([
   "UNP", "TI", "TIC", "BD", "IA", "SIG", "GIS", "CAD", "CAM", "BIM", "SCADA", "S/C", "NIIF", "NIC", "ISO", "BPM"
 ]);
 
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3";
 
 function normalizarTextoBusqueda(str = "") {
   return String(str || "")
