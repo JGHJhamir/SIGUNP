@@ -32,7 +32,7 @@ export default function ModalDetalleCurso({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/75 backdrop-blur-xs sm:p-4 animate-fadeIn"
+      className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-slate-950/75 backdrop-blur-xs sm:p-4 animate-fadeIn"
       onClick={(e) => {
         if (e.target === e.currentTarget) onCerrar();
       }}

@@ -310,8 +310,8 @@ export default function LayoutEstudiante() {
         </header>
       </div>
 
-      {/* Contenido Principal */}
-      <main className="flex-1 flex flex-col min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:pb-0 relative z-10 transition-colors">
+      {/* Contenido Principal (sin z-index propio para que los modales z-[70] cubran header y dock en iPhone) */}
+      <main className="flex-1 flex flex-col min-w-0 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:pb-0 relative transition-colors">
         {/* Top App Bar Header Desktop (Liquid Glass) */}
         <header className="hidden md:flex items-center justify-between px-6 py-3 border-b sticky top-0 z-20 transition-colors liquid-glass-nav">
           <div className="flex items-center space-x-2 text-xs">

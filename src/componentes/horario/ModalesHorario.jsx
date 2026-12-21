@@ -42,12 +42,12 @@ export function ModalOrganizarSemestre({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4 animate-fadeIn"
+      className="fixed inset-0 z-[70] bg-slate-950/75 backdrop-blur-xs flex items-end sm:items-center justify-center pt-14 sm:p-4 animate-fadeIn"
       onClick={(e) => {
         if (e.target === e.currentTarget) onCerrar();
       }}
     >
-      <div className={`border rounded-t-3xl sm:rounded-2xl max-w-xl w-full max-h-[88dvh] overflow-hidden flex flex-col shadow-2xl ${surface}`}>
+      <div className={`border rounded-t-3xl sm:rounded-2xl max-w-xl w-full max-h-[82dvh] overflow-hidden flex flex-col shadow-2xl ${surface}`}>
         <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0">
           <div className={`w-10 h-1 rounded-full ${isDark ? "bg-white/15" : "bg-slate-300"}`} />
         </div>
@@ -233,7 +233,7 @@ export function ModalCrearSemestre({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4 animate-fadeIn"
+      className="fixed inset-0 z-[70] bg-slate-950/75 backdrop-blur-xs flex items-end sm:items-center justify-center pt-14 sm:p-4 animate-fadeIn"
       onClick={(e) => {
         if (e.target === e.currentTarget) onCerrar();
       }}
@@ -319,7 +319,7 @@ export function FormularioEdicionCursoModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4 animate-fadeIn"
+      className="fixed inset-0 z-[70] bg-slate-950/75 backdrop-blur-xs flex items-end sm:items-center justify-center pt-14 sm:p-4 animate-fadeIn"
       onClick={(e) => {
         if (e.target === e.currentTarget) onCerrar();
       }}

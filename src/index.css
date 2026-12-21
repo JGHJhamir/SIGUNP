@@ -301,19 +301,17 @@ html.light ::-webkit-scrollbar-thumb {
   }
 }
 
-/* Transiciones sutiles */
+/* Transiciones sutiles (sin transform para no romper position:fixed en modales) */
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
 .animate-fadeIn,
 .animate-scale-in {
-  animation: fadeIn 0.2s ease-out forwards;
+  animation: fadeIn 0.18s ease-out;
 }
