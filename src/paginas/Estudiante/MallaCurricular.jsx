@@ -77,6 +77,8 @@ export default function MallaCurricular() {
   const [mostrarBuscador, setMostrarBuscador] = useState(false);
   const [busqueda, setBusqueda] = useState("");
   const [cursoDetalleModal, setCursoDetalleModal] = useState(null);
+  const [cursoRutaCritica, setCursoRutaCritica] = useState(null);
+  const [soloRutaCritica, setSoloRutaCritica] = useState(false);
   const autoFocoAplicado = useRef(false);
 
   const todosLosCursos = useMemo(() => {
@@ -123,7 +125,60 @@ export default function MallaCurricular() {
     return todosLosCursosConElectivos.filter((c) => (c.requisitos || []).includes(cursoDetalleModal.id));
   }, [cursoDetalleModal, todosLosCursosConElectivos]);
 
-  const totalCreditosPlan = useMemo(
+  // Cadena completa recursiva (Ruta Crítica): prerrequisitos hacia atrás y cursos desbloqueados hacia adelante
+  const cadenaRutaCritica = useMemo(() => {
+    if (!cursoRutaCritica) return null;
+    const objetivoId = cursoRutaCritica.id;
+    const ancestros = new Set();
+    const descendientes = new Set();
+
+    // BFS hacia atrás (prerrequisitos)
+    const colaAtras = [...(cursoRutaCritica.requisitos || [])];
+    while (colaAtras.length > 0) {
+      const actualId = colaAtras.shift();
+      if (!actualId || actualId === objetivoId || ancestros.has(actualId)) continue;
+      ancestros.add(actualId);
+      const nodo = mapaCursos[actualId];
+      if (nodo && Array.isArray(nodo.requisitos)) {
+        nodo.requisitos.forEach((reqId) => {
+          if (!ancestros.has(reqId)) colaAtras.push(reqId);
+        });
+      }
+    }
+
+    // BFS hacia adelante (cursos que desbloquea en cascada)
+    const colaAdelante = [objetivoId];
+    while (colaAdelante.length > 0) {
+      const actualId = colaAdelante.shift();
+      todosLosCursosConElectivos.forEach((c) => {
+        if ((c.requisitos || []).includes(actualId) && c.id !== objetivoId && !descendientes.has(c.id)) {
+          descendientes.add(c.id);
+          colaAdelante.push(c.id);
+        }
+      });
+    }
+
+    return { objetivoId, ancestros, descendientes };
+  }, [cursoRutaCritica, mapaCursos, todosLosCursosConElectivos]);
+
+  const activarRutaCritica = (curso) => {
+    if (!curso) {
+      setCursoRutaCritica(null);
+      setSoloRutaCritica(false);
+      return;
+    }
+    if (cursoRutaCritica?.id === curso.id) {
+      setCursoRutaCritica(null);
+      setSoloRutaCritica(false);
+      return;
+    }
+    setCursoDetalleModal(null);
+    setCursoRutaCritica(curso);
+    setFiltroEstado("todos");
+    setCicloActivo("todos");
+  };
+
+  const creditosObligatoriosTotal = useMemo(
     () =>
       planEstudios.reduce(
         (acc, sem) => acc + sem.cursos.reduce((sAcc, c) => sAcc + c.creditos, 0),
@@ -131,6 +186,23 @@ export default function MallaCurricular() {
       ),
     [planEstudios]
   );
+  const creditosObligatoriosAprobados = useMemo(
+    () =>
+      todosLosCursos.reduce(
+        (acc, c) => acc + (aprobados.includes(c.id) ? c.creditos : 0),
+        0
+      ),
+    [todosLosCursos, aprobados]
+  );
+  const creditosElectivosAprobados = useMemo(
+    () =>
+      electivosActuales.reduce(
+        (acc, c) => acc + (aprobados.includes(c.id) ? (c.creditos || 0) : 0),
+        0
+      ),
+    [electivosActuales, aprobados]
+  );
+  const totalCreditosPlan = creditosObligatoriosTotal;
   const totalObligatoriosPlan = todosLosCursos.length;
   const totalCreditosAprobados = useMemo(
     () =>
@@ -519,6 +591,45 @@ export default function MallaCurricular() {
           />
         </div>
 
+        {/* Desglose Obligatorios vs. Electivos */}
+        <div className={`grid ${electivosActuales.length > 0 ? "grid-cols-2" : "grid-cols-1"} gap-2`}>
+          <div className={`px-2.5 py-1.5 rounded-xl border flex items-center justify-between gap-2 ${subBg}`}>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
+              <span className={`text-[10px] font-bold truncate ${isDark ? "text-slate-300" : "text-slate-700"}`}>
+                Obligatorios
+              </span>
+            </div>
+            <span className={`text-[10px] font-mono font-extrabold shrink-0 ${isDark ? "text-blue-300" : "text-blue-700"}`}>
+              {creditosObligatoriosAprobados}/{creditosObligatoriosTotal} CR
+            </span>
+          </div>
+
+          {electivosActuales.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setFiltroEstado("todos");
+                setCicloActivo("electivos");
+              }}
+              className={`px-2.5 py-1.5 rounded-xl border flex items-center justify-between gap-2 cursor-pointer transition-colors ${subBg} ${
+                cicloActivo === "electivos" ? "border-violet-500/60" : ""
+              }`}
+              title="Ver cursos electivos de la carrera"
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="w-2 h-2 rounded-full bg-violet-500 shrink-0" />
+                <span className={`text-[10px] font-bold truncate ${isDark ? "text-slate-300" : "text-slate-700"}`}>
+                  Electivos
+                </span>
+              </div>
+              <span className={`text-[10px] font-mono font-extrabold shrink-0 ${isDark ? "text-violet-300" : "text-violet-700"}`}>
+                {creditosElectivosAprobados} CR · {totalElectivosAprobados}/{electivosActuales.length}
+              </span>
+            </button>
+          )}
+        </div>
+
         {/* Buscador Desplegable (solo ocupa altura cuando se activa) */}
         {mostrarBuscador && (
           <div className="relative animate-fadeIn">
@@ -605,6 +716,60 @@ export default function MallaCurricular() {
         </div>
       )}
 
+      {/* Banner Activo de Ruta Crítica (Cadena de Prerrequisitos) */}
+      {cadenaRutaCritica && cursoRutaCritica && (
+        <div className={`p-3 sm:p-3.5 rounded-2xl border space-y-2 animate-fadeIn ${cardBg} ${
+          isDark ? "border-cyan-400/40" : "border-blue-400/60"
+        }`}>
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">
+                <GitBranch className="w-3.5 h-3.5 shrink-0" />
+                <span>Ruta Crítica Activa</span>
+              </div>
+              <div className={`text-xs sm:text-sm font-extrabold truncate mt-0.5 ${isDark ? "text-white" : "text-slate-900"}`}>
+                {cursoRutaCritica.id} · {cursoRutaCritica.nombre}
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setSoloRutaCritica((prev) => !prev)}
+                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border cursor-pointer transition-colors ${
+                  soloRutaCritica
+                    ? "bg-blue-700 border-blue-700 text-white"
+                    : `${subBg} ${isDark ? "text-slate-200 hover:text-white" : "text-slate-700 hover:text-slate-900"}`
+                }`}
+              >
+                {soloRutaCritica ? "Mostrar todos" : "Solo esta ruta"}
+              </button>
+              <button
+                type="button"
+                onClick={() => activarRutaCritica(null)}
+                aria-label="Salir de ruta crítica"
+                className={`p-1.5 rounded-lg border cursor-pointer transition-colors ${subBg} ${
+                  isDark ? "text-slate-300 hover:text-white" : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-600 dark:text-blue-300">
+              <span className="w-2 h-2 rounded-full bg-blue-500" /> Objetivo
+            </span>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300">
+              <span className="w-2 h-2 rounded-full bg-amber-500" /> Prerrequisitos atrás ({cadenaRutaCritica.ancestros.size})
+            </span>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-700 dark:text-cyan-300">
+              <span className="w-2 h-2 rounded-full bg-cyan-500" /> Desbloquea adelante ({cadenaRutaCritica.descendientes.size})
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Lista de Cursos del Ciclo / Filtro Activo */}
       {cargandoMalla && planEstudios.length === 0 ? (
         <div className={`p-8 rounded-2xl border flex flex-col items-center justify-center gap-2 text-center ${cardBg}`}>
@@ -617,6 +782,13 @@ export default function MallaCurricular() {
       <div className="space-y-3">
         {ciclosAMostrar.map((semestre) => {
           const cursosFiltrados = semestre.cursos.filter((c) => {
+            if (cadenaRutaCritica && soloRutaCritica) {
+              const enRuta =
+                c.id === cadenaRutaCritica.objetivoId ||
+                cadenaRutaCritica.ancestros.has(c.id) ||
+                cadenaRutaCritica.descendientes.has(c.id);
+              if (!enRuta) return false;
+            }
             const estado = obtenerEstadoCurso(c);
             const coincideEstado = filtroEstado === "todos" || estado === filtroEstado;
             if (!coincideEstado) return false;
@@ -692,23 +864,41 @@ export default function MallaCurricular() {
                   const estaAprobado = estado === "aprobado";
                   const estaDisponible = estado === "disponible";
                   const abreCount = mapaDesbloqueo[curso.id] || 0;
+                  const esObjetivoRuta = cadenaRutaCritica?.objetivoId === curso.id;
+                  const esAncestroRuta = cadenaRutaCritica?.ancestros.has(curso.id);
+                  const esDescendienteRuta = cadenaRutaCritica?.descendientes.has(curso.id);
+                  const atenuadoPorRuta = Boolean(
+                    cadenaRutaCritica && !esObjetivoRuta && !esAncestroRuta && !esDescendienteRuta
+                  );
 
                   return (
                     <div
                       key={curso.id}
                       className={`p-2.5 rounded-xl border flex items-center gap-2.5 transition-all ${
-                        estaAprobado
+                        esObjetivoRuta
                           ? isDark
-                            ? "bg-emerald-500/[0.12] border-emerald-400/30"
-                            : "bg-emerald-50/75 border-emerald-200/90"
-                          : estaDisponible
+                            ? "bg-blue-500/20 border-blue-400 ring-2 ring-blue-500/70 shadow-lg shadow-blue-950/50"
+                            : "bg-blue-50 border-blue-500 ring-2 ring-blue-500/60 shadow-md"
+                          : esAncestroRuta
                             ? isDark
-                              ? "bg-white/[0.06] border-blue-400/35 hover:border-blue-400/65"
-                              : "bg-white/72 border-blue-200/90 hover:border-blue-400"
-                            : isDark
-                              ? "bg-black/20 border-white/[0.07] opacity-70"
-                              : "bg-white/40 border-white/60 opacity-75"
-                      }`}
+                              ? "bg-amber-500/15 border-amber-400/80 ring-1 ring-amber-400/60"
+                              : "bg-amber-50/95 border-amber-400 ring-1 ring-amber-400/60"
+                            : esDescendienteRuta
+                              ? isDark
+                                ? "bg-cyan-500/15 border-cyan-400/80 ring-1 ring-cyan-400/60"
+                                : "bg-cyan-50/95 border-cyan-400 ring-1 ring-cyan-400/60"
+                              : estaAprobado
+                                ? isDark
+                                  ? "bg-emerald-500/[0.12] border-emerald-400/30"
+                                  : "bg-emerald-50/75 border-emerald-200/90"
+                                : estaDisponible
+                                  ? isDark
+                                    ? "bg-white/[0.06] border-blue-400/35 hover:border-blue-400/65"
+                                    : "bg-white/72 border-blue-200/90 hover:border-blue-400"
+                                  : isDark
+                                    ? "bg-black/20 border-white/[0.07] opacity-70"
+                                    : "bg-white/40 border-white/60 opacity-75"
+                      } ${atenuadoPorRuta ? "opacity-30 scale-[0.99]" : ""}`}
                     >
                       {/* Botón Táctil Directo de Aprobación en 1 Toque */}
                       <button
@@ -778,21 +968,40 @@ export default function MallaCurricular() {
                               <Award className="w-2.5 h-2.5" /> ≥{curso.reqCreditos} CR
                             </span>
                           )}
-                          {estaDisponible && abreCount > 0 && (
+                          {estaDisponible && abreCount > 0 && !cadenaRutaCritica && (
                             <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 font-sans font-bold text-[9px]">
                               <TrendingUp className="w-2.5 h-2.5" /> Abre {abreCount}
+                            </span>
+                          )}
+                          {esObjetivoRuta && (
+                            <span className="px-1.5 py-0.2 rounded bg-blue-600 text-white font-sans font-bold text-[9px]">
+                              Objetivo
+                            </span>
+                          )}
+                          {esAncestroRuta && (
+                            <span className="px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300 font-sans font-bold text-[9px]">
+                              Prerrequisito
+                            </span>
+                          )}
+                          {esDescendienteRuta && (
+                            <span className="px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 font-sans font-bold text-[9px]">
+                              Desbloquea
                             </span>
                           )}
                         </div>
                       </button>
 
-                      {/* Botón Árbol de Dependencias */}
+                      {/* Botón Ruta Crítica Directa (ilumina toda la cadena en la malla) */}
                       <button
                         type="button"
-                        onClick={() => setCursoDetalleModal(curso)}
-                        title="Ver prerrequisitos y cursos que abre"
+                        onClick={() => activarRutaCritica(curso)}
+                        title={esObjetivoRuta ? "Quitar resaltado de ruta crítica" : "Iluminar ruta crítica de prerrequisitos en la malla"}
                         className={`p-1.5 rounded-lg shrink-0 cursor-pointer transition-colors ${
-                          isDark ? "text-slate-500 hover:text-blue-400 hover:bg-white/[0.05]" : "text-slate-400 hover:text-blue-600 hover:bg-slate-100"
+                          esObjetivoRuta
+                            ? "bg-blue-600 text-white"
+                            : isDark
+                              ? "text-slate-400 hover:text-cyan-300 hover:bg-white/[0.08]"
+                              : "text-slate-400 hover:text-blue-600 hover:bg-slate-100"
                         }`}
                       >
                         <GitBranch className="w-3.5 h-3.5" />
@@ -817,6 +1026,7 @@ export default function MallaCurricular() {
         obtenerEstadoCurso={obtenerEstadoCurso}
         onSeleccionarCurso={setCursoDetalleModal}
         onToggleAprobar={manejarClickCurso}
+        onResaltarRuta={activarRutaCritica}
         onCerrar={() => setCursoDetalleModal(null)}
       />
     </div>

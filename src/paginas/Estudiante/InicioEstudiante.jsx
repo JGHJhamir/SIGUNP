@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import {
   obtenerPlanPorKey,
+  obtenerElectivosPorKey,
   obtenerMetaCarreraPorKey,
   cargarMallaCompletaDesdeNube
 } from "../../datos/planesEstudio";
@@ -32,6 +33,7 @@ export default function InicioEstudiante() {
 
   const carreraKey = obtenerCarreraActiva();
   const [planActual, setPlanActual] = useState(() => obtenerPlanPorKey(carreraKey));
+  const [electivosActuales, setElectivosActuales] = useState(() => obtenerElectivosPorKey(carreraKey));
   const [metaCarrera, setMetaCarrera] = useState(() => obtenerMetaCarreraPorKey(carreraKey));
 
   useEffect(() => {
@@ -39,6 +41,7 @@ export default function InicioEstudiante() {
     cargarMallaCompletaDesdeNube(carreraKey).then((res) => {
       if (!activo) return;
       if (Array.isArray(res.plan) && res.plan.length > 0) setPlanActual(res.plan);
+      if (Array.isArray(res.electivos)) setElectivosActuales(res.electivos);
       if (res.meta) setMetaCarrera(res.meta);
     });
     return () => {
@@ -74,8 +77,9 @@ export default function InicioEstudiante() {
   const mapaNombresCursos = useMemo(() => {
     const mapa = {};
     planEstudiosCompleto.forEach((c) => { mapa[c.id] = c.nombre; });
+    electivosActuales.forEach((e) => { mapa[e.id] = e.nombre; });
     return mapa;
-  }, [planEstudiosCompleto]);
+  }, [planEstudiosCompleto, electivosActuales]);
 
   const totalCreditosPlan = useMemo(() => {
     return planEstudiosCompleto.reduce((acc, c) => acc + c.creditos, 0);
@@ -164,14 +168,25 @@ export default function InicioEstudiante() {
     cargarDatosInicio();
   }, [carreraKey]);
 
-  const creditosAprobados = planEstudiosCompleto
+  const creditosObligatoriosAprobados = planEstudiosCompleto
     .filter((c) => cursosAprobados.includes(c.id))
     .reduce((acc, c) => acc + c.creditos, 0);
+
+  const creditosElectivosAprobados = electivosActuales
+    .filter((e) => cursosAprobados.includes(e.id))
+    .reduce((acc, e) => acc + (e.creditos || 0), 0);
+
+  const totalElectivosAprobados = electivosActuales.filter((e) =>
+    cursosAprobados.includes(e.id)
+  ).length;
+
+  const creditosAprobados = creditosObligatoriosAprobados + creditosElectivosAprobados;
 
   const totalObligatoriosAprobados = planEstudiosCompleto.filter((c) =>
     cursosAprobados.includes(c.id)
   ).length;
   const porcentajeObligatorios = Math.round((totalObligatoriosAprobados / (totalCursosPlan || 1)) * 100);
+  const porcentajeObligatoriosCR = Math.min(100, Math.round((creditosObligatoriosAprobados / (totalCreditosPlan || 1)) * 100));
 
   const calcularCicloEstimado = () => {
     if (totalObligatoriosAprobados === 0) return "Ciclo I";
@@ -312,6 +327,58 @@ export default function InicioEstudiante() {
           </div>
         </div>
 
+      </div>
+
+      {/* Desglose de Créditos Obligatorios vs. Electivos */}
+      <div className={`grid ${electivosActuales.length > 0 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"} gap-2 sm:gap-3`}>
+        <div className="px-3.5 py-2.5 rounded-xl liquid-glass flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
+              <span className={`text-[11px] font-bold ${tema === 'dark' ? 'text-slate-200' : 'text-slate-800'}`}>
+                Créditos Obligatorios
+              </span>
+            </div>
+            <div className={`text-[10px] font-mono mt-0.5 ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
+              {totalObligatoriosAprobados}/{totalCursosPlan} cursos aprobados
+            </div>
+          </div>
+          <div className="text-right shrink-0">
+            <div className={`text-xs sm:text-sm font-extrabold font-mono ${tema === 'dark' ? 'text-blue-300' : 'text-blue-700'}`}>
+              {creditosObligatoriosAprobados}/{totalCreditosPlan} CR
+            </div>
+            <div className="text-[10px] font-mono font-bold text-blue-500">
+              {porcentajeObligatoriosCR}%
+            </div>
+          </div>
+        </div>
+
+        {electivosActuales.length > 0 && (
+          <Link
+            to="/estudiante/malla"
+            className="px-3.5 py-2.5 rounded-xl liquid-glass flex items-center justify-between gap-3 hover:border-violet-400/50 transition-colors"
+          >
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-violet-500 shrink-0" />
+                <span className={`text-[11px] font-bold ${tema === 'dark' ? 'text-slate-200' : 'text-slate-800'}`}>
+                  Créditos Electivos
+                </span>
+              </div>
+              <div className={`text-[10px] font-mono mt-0.5 ${tema === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
+                {totalElectivosAprobados} de {electivosActuales.length} electivos aprobados
+              </div>
+            </div>
+            <div className="text-right shrink-0">
+              <div className={`text-xs sm:text-sm font-extrabold font-mono ${tema === 'dark' ? 'text-violet-300' : 'text-violet-700'}`}>
+                {creditosElectivosAprobados} CR
+              </div>
+              <div className="text-[10px] font-mono font-semibold text-violet-500">
+                Ver malla →
+              </div>
+            </div>
+          </Link>
+        )}
       </div>
 
       {/* Cursos Matriculados en el Semestre */}

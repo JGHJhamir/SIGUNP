@@ -21,6 +21,7 @@ export default function ModalDetalleCurso({
   obtenerEstadoCurso,
   onSeleccionarCurso,
   onToggleAprobar,
+  onResaltarRuta,
   onCerrar
 }) {
   if (!curso) return null;
@@ -229,9 +230,23 @@ export default function ModalDetalleCurso({
         </div>
 
         {/* Footer de Acción */}
-        <div className={`px-4 sm:px-5 py-3 border-t shrink-0 safe-bottom ${
+        <div className={`px-4 sm:px-5 py-3 border-t shrink-0 safe-bottom space-y-2 ${
           isDark ? "border-white/[0.08] bg-[#0e131d]" : "border-slate-200 bg-slate-50"
         }`}>
+          {onResaltarRuta && (requisitosPrevios.length > 0 || cursosQueAbre.length > 0) && (
+            <button
+              type="button"
+              onClick={() => onResaltarRuta(curso)}
+              className={`w-full py-2 rounded-xl border font-bold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                isDark
+                  ? "bg-cyan-500/12 hover:bg-cyan-500/20 border-cyan-400/30 text-cyan-300"
+                  : "bg-cyan-50 hover:bg-cyan-100 border-cyan-200 text-cyan-800"
+              }`}
+            >
+              <GitBranch className="w-3.5 h-3.5" />
+              <span>Iluminar ruta crítica completa en la malla</span>
+            </button>
+          )}
           {estadoCurso === "aprobado" ? (
             <button
               type="button"

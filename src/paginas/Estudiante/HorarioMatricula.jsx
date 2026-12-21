@@ -18,13 +18,20 @@ import {
   Plus,
   CloudCheck,
   Cloud,
-  AlertCircle
+  AlertCircle,
+  ImageDown,
+  CalendarPlus
 } from "lucide-react";
 import {
   obtenerPlanPorKey,
   obtenerElectivosPorKey,
+  obtenerMetaCarreraPorKey,
   cargarMallaCompletaDesdeNube
 } from "../../datos/planesEstudio";
+import {
+  exportarHorarioICS,
+  exportarHorarioPNG
+} from "../../componentes/horario/exportarHorario";
 import {
   DIAS_SEMANA,
   informacionGrupos,
@@ -507,6 +514,35 @@ export default function HorarioMatricula() {
     setTimeout(() => setMensajeCopiado(false), 2600);
   };
 
+  const manejarExportarPNG = () => {
+    const meta = obtenerMetaCarreraPorKey(carreraKey);
+    const nombreCarrera = meta?.nombre || localStorage.getItem("escuelaEstudiante") || "Universidad Nacional de Piura";
+    const nombreEstudiante = localStorage.getItem("nombreEstudiante") || "";
+    const ok = exportarHorarioPNG({
+      semestre: semestreVista,
+      nombreCarrera,
+      nombreEstudiante,
+      isDark,
+      estructuraHorarioFiltrada,
+      mapaGrupoActual,
+      cursosEnHorario,
+      totalCreditosHorario
+    });
+    if (ok) mostrarToast("Horario descargado como imagen PNG HD.");
+  };
+
+  const manejarExportarICS = () => {
+    const meta = obtenerMetaCarreraPorKey(carreraKey);
+    const nombreCarrera = meta?.nombre || localStorage.getItem("escuelaEstudiante") || "Universidad Nacional de Piura";
+    const ok = exportarHorarioICS({
+      semestre: semestreVista,
+      nombreCarrera,
+      mapaGrupoActual,
+      estructuraHorarioClases
+    });
+    if (ok) mostrarToast("Archivo .ics descargado (listo para Apple/Google Calendar).");
+  };
+
   const cardBg = "liquid-glass";
   const subBg = "liquid-glass-subtle";
 
@@ -577,6 +613,28 @@ export default function HorarioMatricula() {
 
             {tieneDatos && (
               <>
+                <button
+                  type="button"
+                  onClick={manejarExportarPNG}
+                  title="Descargar horario como imagen PNG HD"
+                  className={`h-8 px-2 sm:px-2.5 rounded-xl border flex items-center justify-center gap-1 cursor-pointer transition-colors text-[11px] font-bold ${subBg} ${
+                    isDark ? "text-sky-300 hover:text-white hover:border-sky-400/50" : "text-blue-700 hover:text-blue-900 hover:border-blue-400"
+                  }`}
+                >
+                  <ImageDown className="w-3.5 h-3.5" />
+                  <span className="hidden md:inline">PNG</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={manejarExportarICS}
+                  title="Exportar a Apple / Google Calendar (.ics)"
+                  className={`h-8 px-2 sm:px-2.5 rounded-xl border flex items-center justify-center gap-1 cursor-pointer transition-colors text-[11px] font-bold ${subBg} ${
+                    isDark ? "text-emerald-300 hover:text-white hover:border-emerald-400/50" : "text-emerald-700 hover:text-emerald-900 hover:border-emerald-400"
+                  }`}
+                >
+                  <CalendarPlus className="w-3.5 h-3.5" />
+                  <span className="hidden md:inline">.ICS</span>
+                </button>
                 <button
                   type="button"
                   onClick={manejarCopiarResumen}
