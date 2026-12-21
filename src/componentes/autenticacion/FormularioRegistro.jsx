@@ -298,7 +298,7 @@ export function FormularioRegistro({
             ¿Cómo te llamas?
           </h2>
           <p className={`text-xs mt-0.5 ${isDark ? "text-slate-300/80" : "text-slate-600"}`}>
-            No pedimos DNI ni correo personal. Solo tu nombre para tu perfil y sugerir tu alias.
+            Personalizaremos tu bienvenida y te sugeriremos un alias único.
           </p>
         </div>
 
