@@ -81,7 +81,7 @@ export default function LayoutEstudiante() {
       ruta: "/estudiante/perfil",
       etiqueta: "Mi Perfil",
       etiquetaCorta: "Perfil",
-      descripcion: "Editar datos y contraseña",
+      descripcion: "Mis datos y código universitario",
       icono: <User className="w-4 h-4" />
     }
   ];
@@ -151,7 +151,7 @@ export default function LayoutEstudiante() {
           {/* User Profile Card */}
           <Link
             to="/estudiante/perfil"
-            title="Editar Mi Perfil y Cambiar Contraseña"
+            title="Mi Perfil"
             className={`p-2.5 rounded-xl ${
               tema === 'dark' ? 'bg-[#161c29] border-white/[0.08] hover:border-white/20' : 'bg-slate-50 border-slate-200 hover:border-slate-300'
             } border flex items-center justify-between transition-colors group cursor-pointer`}
