@@ -302,8 +302,8 @@ export default function IniciarSesion() {
                   : "radial-gradient(circle at 50% 42%, rgba(37, 99, 235, 0.24), rgba(255, 255, 255, 0.55) 45%, transparent 72%)"
               }}
             />
-            {/* Logo SIGUNP integrado con máscara radial suave (se funde sin bordes duros ni chocar con el PIN) */}
-            <div className="absolute inset-0 flex items-start md:items-center justify-center pt-6 md:pt-0">
+            {/* Logo SIGUNP integrado con máscara radial suave (visible en PC y móvil sin bordes duros) */}
+            <div className="absolute inset-0 flex items-center justify-center">
               <img
                 src="/sigunp-logo.png"
                 alt=""
@@ -311,22 +311,22 @@ export default function IniciarSesion() {
                 decoding="async"
                 style={{
                   clipPath: "circle(49% at 50% 50%)",
-                  WebkitMaskImage: "radial-gradient(circle, rgba(0,0,0,0.95) 35%, rgba(0,0,0,0.45) 62%, transparent 78%)",
-                  maskImage: "radial-gradient(circle, rgba(0,0,0,0.95) 35%, rgba(0,0,0,0.45) 62%, transparent 78%)"
+                  WebkitMaskImage: "radial-gradient(circle, rgba(0,0,0,1) 48%, rgba(0,0,0,0.68) 70%, transparent 90%)",
+                  maskImage: "radial-gradient(circle, rgba(0,0,0,1) 48%, rgba(0,0,0,0.68) 70%, transparent 90%)"
                 }}
-                className={`w-[92vw] max-w-[460px] md:w-[72vmin] md:max-w-[660px] aspect-square object-cover rounded-full blur-[5px] md:blur-[8px] transition-all duration-500 ${
+                className={`w-[108vw] max-w-[540px] md:w-[82vmin] md:max-w-[780px] aspect-square object-cover rounded-full blur-[2px] md:blur-[3px] transition-all duration-500 ${
                   isDark
-                    ? "opacity-35 brightness-110"
-                    : "opacity-30 saturate-125"
+                    ? "opacity-60 brightness-110"
+                    : "opacity-55 saturate-125"
                 }`}
               />
             </div>
-            {/* Viñeta suave para enmarcar la tarjeta central */}
+            {/* Viñeta suave para enmarcar la tarjeta central sin apagar el emblema */}
             <div
               className={`absolute inset-0 ${
                 isDark
-                  ? "bg-gradient-to-b from-[#040816]/45 via-[#060d20]/30 to-[#040816]/75"
-                  : "bg-gradient-to-b from-[#dbeafe]/35 via-white/25 to-[#bfdbfe]/65"
+                  ? "bg-gradient-to-b from-[#040816]/25 via-transparent to-[#040816]/55"
+                  : "bg-gradient-to-b from-[#dbeafe]/20 via-transparent to-[#bfdbfe]/45"
               }`}
             />
           </>
@@ -354,8 +354,8 @@ export default function IniciarSesion() {
         </button>
       </div>
 
-      {/* Tarjeta Central Liquid Glass (contraste limpio en PC y móvil) */}
-      <div className="relative z-10 w-full max-w-md liquid-glass-modal rounded-3xl p-5 sm:p-7 space-y-5">
+      {/* Tarjeta Central Liquid Glass (vidrio translúcido que deja lucir el emblema SIGUNP) */}
+      <div className="relative z-10 w-full max-w-md liquid-glass rounded-3xl p-5 sm:p-7 space-y-5">
         {/* Identidad SIGUNP */}
         <div className="flex flex-col items-center text-center space-y-2">
           <div
