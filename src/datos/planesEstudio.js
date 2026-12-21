@@ -516,3 +516,8 @@ export function obtenerNombreCarreraActual() {
   if (carrera) return `${carrera.nombre.toUpperCase()} · UNP`;
   return "INGENIERÍA INFORMÁTICA · UNP";
 }
+
+export function obtenerFondoCarrera(carreraKey = "") {
+  const key = carreraKey ? resolverCarreraKeyOficial(carreraKey) : obtenerKeyCarreraEnSesion();
+  return `/fondos-carreras/${key}.webp`;
+}
