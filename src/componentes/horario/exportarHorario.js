@@ -44,7 +44,13 @@ function pad2(n) {
 }
 
 function formatearFechaHoraICS(fecha, horaStr) {
-  const [hh, mm] = horaStr.trim().split(":").map(Number);
+  const limpio = String(horaStr || "").trim().toUpperCase();
+  const esPM = limpio.includes("PM");
+  const esAM = limpio.includes("AM");
+  const soloHora = limpio.replace(/\s*(AM|PM)/g, "").trim();
+  let [hh, mm] = soloHora.split(":").map((n) => parseInt(n, 10) || 0);
+  if (esPM && hh < 12) hh += 12;
+  if (esAM && hh === 12) hh = 0;
   return `${fecha.getFullYear()}${pad2(fecha.getMonth() + 1)}${pad2(fecha.getDate())}T${pad2(hh)}${pad2(mm)}00`;
 }
 
@@ -278,7 +284,7 @@ export function exportarHorarioPNG({
   const tableX = padX;
   const tableY = headerH;
   const tableW = W - padX * 2;
-  const timeColW = 156;
+  const timeColW = 192;
   const dayColW = (tableW - timeColW) / 5;
 
   drawRoundedRect(ctx, tableX, tableY, tableW, tablaH, 20);

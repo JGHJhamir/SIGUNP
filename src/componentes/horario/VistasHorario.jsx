@@ -2,6 +2,24 @@ import React from "react";
 import { Clock, MapPin, User, Calendar } from "lucide-react";
 import { DIAS_SEMANA, DIAS_CORTOS } from "./datosHorario";
 
+function estaEnRangoAhora(rangoHorario = "") {
+  const partes = String(rangoHorario).split("-");
+  if (partes.length < 2) return false;
+  const aMin = (s) => {
+    const limpio = s.trim().toUpperCase();
+    const esPM = limpio.includes("PM");
+    const esAM = limpio.includes("AM");
+    const soloHora = limpio.replace(/\s*(AM|PM)/g, "").trim();
+    let [h, m] = soloHora.split(":").map((n) => parseInt(n, 10) || 0);
+    if (esPM && h < 12) h += 12;
+    if (esAM && h === 12) h = 0;
+    return h * 60 + m;
+  };
+  const ahora = new Date();
+  const minActual = ahora.getHours() * 60 + ahora.getMinutes();
+  return minActual >= aMin(partes[0]) && minActual < aMin(partes[1]);
+}
+
 export function VistaGrillaSemanal({
   tema,
   diaHoyNombre,
@@ -133,15 +151,22 @@ export function VistaGrillaSemanal({
                 );
               }
 
+              const filaEnCurso = Boolean(diaHoyNombre && estaEnRangoAhora(fila.rangoHorario));
+
               return (
                 <React.Fragment key={fila.identificadorFila}>
-                  <tr className={`border-b ${isDark ? "border-white/[0.04]" : "border-slate-100"}`}>
+                  <tr className={`border-b ${isDark ? "border-white/[0.04]" : "border-slate-100"} ${filaEnCurso ? (isDark ? "bg-emerald-500/[0.05]" : "bg-emerald-50/40") : ""}`}>
                     <td className={`sticky left-0 z-10 py-1.5 px-1 text-center border-r align-middle font-mono ${
                       isDark ? "border-white/[0.08] bg-[#121722]" : "border-slate-200 bg-white"
                     }`}>
-                      <div className={`text-[10px] font-bold ${isDark ? "text-slate-200" : "text-slate-800"}`}>
+                      <div className={`text-[10px] font-bold ${filaEnCurso ? "text-emerald-500" : isDark ? "text-slate-200" : "text-slate-800"}`}>
                         {fila.horaCorta1}
                       </div>
+                      {filaEnCurso && (
+                        <span className="inline-block text-[7.5px] font-sans font-extrabold uppercase tracking-wider text-emerald-500 leading-none">
+                          Ahora
+                        </span>
+                      )}
                     </td>
                     <td rowSpan={2} className="p-1 align-top">{renderizarCeldaGrilla(fila.diaLunes, fila.rangoHorario, false)}</td>
                     <td rowSpan={2} className="p-1 align-top">{renderizarCeldaGrilla(fila.diaMartes, fila.rangoHorario, false)}</td>
@@ -232,12 +257,15 @@ export function VistaAgendaDia({
         <div className="space-y-2">
           {clasesDelDia.map((item, idx) => {
             const c = item.curso;
+            const enCurso = diaFiltroAgenda === diaHoyNombre && estaEnRangoAhora(item.hora);
             return (
               <button
                 key={`${c.cursoId}-${idx}`}
                 type="button"
                 onClick={() => onEditarCurso(c)}
-                className={`w-full text-left p-3 sm:p-3.5 rounded-xl border flex items-center justify-between gap-3 cursor-pointer transition-colors ${c.estilo.card}`}
+                className={`w-full text-left p-3 sm:p-3.5 rounded-xl border flex items-center justify-between gap-3 cursor-pointer transition-all ${c.estilo.card} ${
+                  enCurso ? "ring-2 ring-emerald-500/70 shadow-md" : ""
+                }`}
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -247,6 +275,11 @@ export function VistaAgendaDia({
                     <span className={`text-[10px] font-mono font-bold ${isDark ? "text-slate-300" : "text-slate-600"}`}>
                       {c.infoGrupo.etiqueta}
                     </span>
+                    {enCurso && (
+                      <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-500 text-[9px] font-extrabold inline-flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> En curso
+                      </span>
+                    )}
                     <span className={`text-[11px] font-semibold flex items-center gap-1 ${c.estilo.accentText}`}>
                       <MapPin className="w-3 h-3 shrink-0" />
                       <span className="truncate">{c.aula}</span>

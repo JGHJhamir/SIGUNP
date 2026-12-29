@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useTema } from "../../contexto/ContextoTema";
 import { supabase } from "../../lib/supabase";
 import {
@@ -20,8 +21,13 @@ import {
   Cloud,
   AlertCircle,
   ImageDown,
-  CalendarPlus
+  CalendarPlus,
+  Eye,
+  EyeOff,
+  Trash2,
+  AlertTriangle
 } from "lucide-react";
+import ModalConfirmacion from "../../componentes/comunes/ModalConfirmacion";
 import {
   obtenerPlanPorKey,
   obtenerElectivosPorKey,
@@ -52,8 +58,10 @@ import {
 export default function HorarioMatricula() {
   const { tema } = useTema();
   const isDark = tema === "dark";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const semestreQuery = searchParams.get("semestre");
 
-  const periodoInicial = obtenerPeriodoActivoLocal();
+  const periodoInicial = semestreQuery || obtenerPeriodoActivoLocal();
   const [semestres, setSemestres] = useState(() => {
     const base = ["2026-I", "2026-II", "2027-I", "2027-II"];
     return base.includes(periodoInicial) ? base : [periodoInicial, ...base];
@@ -71,10 +79,11 @@ export default function HorarioMatricula() {
   const [modalEditarCurso, setModalEditarCurso] = useState(null);
   const [modalOrganizarSemestre, setModalOrganizarSemestre] = useState(false);
   const [modalCrearSemestre, setModalCrearSemestre] = useState(false);
+  const [confirmarEliminarSemestre, setConfirmarEliminarSemestre] = useState(false);
   const [nuevoSemestreInput, setNuevoSemestreInput] = useState("");
 
   const [diaFiltroAgenda, setDiaFiltroAgenda] = useState(() => diaHoyNombre || "Lunes");
-  const [ocultarHorasVacias] = useState(true);
+  const [ocultarHorasVacias, setOcultarHorasVacias] = useState(true);
   const [mensajeCopiado, setMensajeCopiado] = useState(false);
   const [guardandoEnCloud, setGuardandoEnCloud] = useState(false);
   const [mensajeNotificacion, setMensajeNotificacion] = useState(null);
@@ -287,7 +296,7 @@ export default function HorarioMatricula() {
           grupo: codigoGrupo,
           aula: detalle.aula || "Por Asignar",
           docente: detalle.docente || "",
-          infoGrupo: informacionGrupos[codigoGrupo] || { etiqueta: codigoGrupo, horario: "07:00 - 08:40", diasTexto: "Lun · Mar" },
+          infoGrupo: informacionGrupos[codigoGrupo] || { etiqueta: codigoGrupo, horario: "7:00 AM - 8:40 AM", diasTexto: "Lun · Mar" },
           estilo
         };
       }
@@ -302,15 +311,33 @@ export default function HorarioMatricula() {
     [cursosEnHorario]
   );
 
+  const totalCreditosAprobados = useMemo(
+    () =>
+      todosLosCursos.reduce(
+        (acc, c) => acc + (aprobados.includes(c.id) ? (c.creditos || 0) : 0),
+        0
+      ),
+    [todosLosCursos, aprobados]
+  );
+
   const cursosParaOrganizar = useMemo(() => {
     return todosLosCursos
       .filter((c) => {
         const noAprobado = !aprobados.includes(c.id);
-        const requisitosCumplidos = c.requisitos.every((reqId) => aprobados.includes(reqId));
-        return noAprobado && requisitosCumplidos;
+        const requisitosCumplidos = (c.requisitos || []).every((reqId) => aprobados.includes(reqId));
+        const creditosCumplidos = !c.reqCreditos || totalCreditosAprobados >= c.reqCreditos;
+        return noAprobado && requisitosCumplidos && creditosCumplidos;
       })
       .map((c) => ({ ...c, estado: "disponible" }));
-  }, [todosLosCursos, aprobados]);
+  }, [todosLosCursos, aprobados, totalCreditosAprobados]);
+
+  // Si llega ?semestre=... desde el Simulador, seleccionarlo y limpiar query param
+  useEffect(() => {
+    if (!semestreQuery) return;
+    setSemestreVista(semestreQuery);
+    setSemestres((prev) => (prev.includes(semestreQuery) ? prev : [...prev, semestreQuery]));
+    setSearchParams({}, { replace: true });
+  }, [semestreQuery, setSearchParams]);
 
   const mostrarToast = (texto) => {
     setMensajeNotificacion(texto);
@@ -543,20 +570,59 @@ export default function HorarioMatricula() {
     if (ok) mostrarToast("Archivo .ics descargado (listo para Apple/Google Calendar).");
   };
 
+  const diasLibresCount = useMemo(() => {
+    if (!tieneDatos) return 0;
+    return DIAS_SEMANA.filter(
+      (d) => (bloquesPorDiaAgenda[d] || []).filter((i) => !i.esPausa).length === 0
+    ).length;
+  }, [bloquesPorDiaAgenda, tieneDatos]);
+
+  const manejarEliminarSemestreActual = async () => {
+    setConfirmarEliminarSemestre(false);
+    if (semestres.length <= 1) return;
+    const semAEliminar = semestreVista;
+    const nuevaLista = semestres.filter((s) => s !== semAEliminar);
+    const nuevosHorarios = { ...horariosPorSemestre };
+    delete nuevosHorarios[semAEliminar];
+
+    setSemestres(nuevaLista);
+    setSemestreVista(nuevaLista[0]);
+    setHorariosPorSemestre(nuevosHorarios);
+
+    const storageKey = `horario_semestres_${carreraKey}`;
+    localStorage.setItem(storageKey, JSON.stringify(nuevosHorarios));
+    localStorage.setItem(`semestres_lista_${carreraKey}`, JSON.stringify(nuevaLista));
+
+    const idEstudiante = obtenerIdentificadorEstudiante();
+    if (idEstudiante) {
+      try {
+        await supabase
+          .from("estudiante_horarios")
+          .delete()
+          .eq("codigo_universitario", idEstudiante)
+          .eq("carrera", carreraKey)
+          .eq("semestre", semAEliminar);
+      } catch (e) {
+        console.warn("No se pudo eliminar semestre en la nube:", e);
+      }
+    }
+    mostrarToast(`Semestre ${semAEliminar} eliminado.`);
+  };
+
   const cardBg = "liquid-glass";
   const subBg = "liquid-glass-subtle";
 
   return (
     <div className="space-y-3">
       {mensajeNotificacion && (
-        <div className="fixed top-16 right-4 z-50 px-3.5 py-2.5 bg-emerald-600 text-white rounded-xl shadow-lg flex items-center gap-2 text-xs font-bold animate-fadeIn">
+        <div className="fixed top-16 right-4 z-50 px-3.5 py-2.5 bg-emerald-600 text-white rounded-xl shadow-lg flex items-center gap-2 text-xs font-bold animate-fadeIn no-print">
           <CloudCheck className="w-4 h-4 text-emerald-100" />
           <span>{mensajeNotificacion}</span>
         </div>
       )}
 
       {!matriculaAbierta && (
-        <div className={`px-3.5 py-2.5 rounded-xl border flex items-center gap-2.5 text-xs font-semibold ${
+        <div className={`px-3.5 py-2.5 rounded-xl border flex items-center gap-2.5 text-xs font-semibold no-print ${
           isDark ? "bg-amber-500/10 border-amber-500/25 text-amber-300" : "bg-amber-50 border-amber-200 text-amber-800"
         }`}>
           <AlertCircle className="w-4 h-4 text-amber-500 shrink-0" />
@@ -565,7 +631,7 @@ export default function HorarioMatricula() {
       )}
 
       {/* Cabecera Compacta en 2 Filas (libera espacio para ver el horario directo en iPhone) */}
-      <div className={`rounded-2xl border p-3 sm:p-4 space-y-2.5 ${cardBg}`}>
+      <div className={`rounded-2xl border p-3 sm:p-4 space-y-2.5 no-print ${cardBg}`}>
         {/* Fila 1: Selector de Semestres + Acciones */}
         <div className="flex items-center justify-between gap-2">
           <div className={`flex items-center gap-1 p-1 rounded-xl border overflow-x-auto no-scrollbar min-w-0 flex-1 sm:flex-initial ${subBg}`}>
@@ -689,10 +755,42 @@ export default function HorarioMatricula() {
               })}
             </div>
 
-            <div className="flex items-center justify-between sm:justify-end gap-2 text-[11px]">
+            <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 text-[11px]">
               <span className="font-mono font-semibold text-slate-400">
-                {cursosEnHorario.length} cursos · {totalCreditosHorario} CR
+                {cursosEnHorario.length} cursos ·{" "}
+                <strong className={totalCreditosHorario > 22 ? "text-amber-500" : isDark ? "text-slate-200" : "text-slate-700"}>
+                  {totalCreditosHorario} CR
+                </strong>
+                {diasLibresCount > 0 && ` · ${diasLibresCount} ${diasLibresCount === 1 ? "día libre" : "días libres"}`}
               </span>
+              {totalCreditosHorario > 22 && (
+                <span className="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-500 font-bold text-[10px] inline-flex items-center gap-1">
+                  <AlertTriangle className="w-3 h-3" /> &gt;22 CR
+                </span>
+              )}
+              {modoVista === "grilla" && (
+                <button
+                  type="button"
+                  onClick={() => setOcultarHorasVacias((prev) => !prev)}
+                  title={ocultarHorasVacias ? "Mostrar todas las franjas horarias (07:00–21:00)" : "Ocultar horas sin clases"}
+                  className={`px-2 py-0.5 rounded-md border text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors ${subBg} ${
+                    isDark ? "text-slate-300 hover:text-white" : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  {ocultarHorasVacias ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                  <span>{ocultarHorasVacias ? "Compacta" : "Completa"}</span>
+                </button>
+              )}
+              {semestres.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmarEliminarSemestre(true)}
+                  title={`Eliminar semestre ${semestreVista}`}
+                  className="p-1 rounded-md text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 cursor-pointer transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
               {diaHoyNombre && (
                 <span className="px-2 py-0.5 rounded-md bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 font-bold text-[10px]">
                   Hoy {diaHoyNombre}
@@ -700,7 +798,7 @@ export default function HorarioMatricula() {
               )}
               {guardandoEnCloud && (
                 <span className="text-[10px] font-semibold text-blue-500 flex items-center gap-1">
-                  <Cloud className="w-3 h-3" /> Guardando...
+                  <Cloud className="w-3 h-3 animate-pulse" /> Guardando...
                 </span>
               )}
             </div>
@@ -801,6 +899,18 @@ export default function HorarioMatricula() {
           onCerrar={() => setModalCrearSemestre(false)}
         />
       )}
+
+      <ModalConfirmacion
+        abierto={confirmarEliminarSemestre}
+        tema={tema}
+        titulo={`¿Eliminar el semestre ${semestreVista}?`}
+        descripcion="Se eliminarán los cursos y horarios guardados para este periodo en este dispositivo y en la nube."
+        textoConfirmar="Eliminar semestre"
+        textoCancelar="Cancelar"
+        variante="danger"
+        onConfirmar={manejarEliminarSemestreActual}
+        onCancelar={() => setConfirmarEliminarSemestre(false)}
+      />
     </div>
   );
 }
