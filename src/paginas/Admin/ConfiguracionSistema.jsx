@@ -17,7 +17,7 @@ export default function ConfiguracionSistema() {
   const { tema } = useTema();
 
   const [periodoActivo, setPeriodoActivo] = useState(() => {
-    return localStorage.getItem("unpPeriodoActivo") || "2026-II";
+    return localStorage.getItem("unpPeriodoActivo") || "2027-0";
   });
 
   const [matriculaAbierta, setMatriculaAbierta] = useState(() => {
@@ -192,7 +192,7 @@ export default function ConfiguracionSistema() {
         <button
           onClick={guardarConfiguracion}
           disabled={guardando}
-          className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white text-xs font-bold shadow-lg shadow-purple-600/30 flex items-center gap-2 transition-all duration-200 cursor-pointer"
+          className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-bold shadow-lg shadow-blue-600/25 flex items-center gap-2 transition-all duration-200 cursor-pointer"
         >
           <Save className="w-4 h-4" /> {guardando ? "Guardando..." : "Guardar Cambios"}
         </button>
@@ -202,11 +202,9 @@ export default function ConfiguracionSistema() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         
         {/* Tarjeta 1: Periodo Lectivo */}
-        <div className={`p-6 rounded-3xl border space-y-6 ${
-          tema === 'dark' ? 'app-surface-card' : 'app-surface-card'
-        }`}>
-          <div className="flex items-center space-x-3 pb-4 border-b border-slate-800/60">
-            <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-500 font-bold">
+        <div className="p-6 rounded-3xl liquid-glass space-y-6">
+          <div className={`flex items-center space-x-3 pb-4 border-b ${tema === 'dark' ? 'border-white/[0.08]' : 'border-slate-200'}`}>
+            <div className="w-10 h-10 rounded-xl bg-blue-500/12 border border-blue-500/25 flex items-center justify-center text-blue-500 font-bold">
               <Calendar className="w-5 h-5" />
             </div>
             <div>
@@ -231,7 +229,11 @@ export default function ConfiguracionSistema() {
                   tema === 'dark' ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
                 }`}
               >
-                <option value="2026-I">Semestre 2026-I</option>
+                <option value="2027-0">Verano 2027-0</option>
+                <option value="2027-I">Semestre 2027-I</option>
+                <option value="2027-II">Semestre 2027-II</option>
+                <option value="2028-0">Verano 2028-0</option>
+                <option value="2028-I">Semestre 2028-I</option>
                 <option value="2026-II">Semestre 2026-II</option>
                 <option value="2027-I">Semestre 2027-I</option>
                 <option value="2027-II">Semestre 2027-II</option>
@@ -272,11 +274,9 @@ export default function ConfiguracionSistema() {
         </div>
 
         {/* Tarjeta 2: Resguardo de Datos y Backup JSON */}
-        <div className={`p-6 rounded-3xl border space-y-6 ${
-          tema === 'dark' ? 'app-surface-card' : 'app-surface-card'
-        }`}>
-          <div className="flex items-center space-x-3 pb-4 border-b border-slate-800/60">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-500 font-bold">
+        <div className="p-6 rounded-3xl liquid-glass space-y-6">
+          <div className={`flex items-center space-x-3 pb-4 border-b ${tema === 'dark' ? 'border-white/[0.08]' : 'border-slate-200'}`}>
+            <div className="w-10 h-10 rounded-xl bg-blue-500/12 border border-blue-500/25 flex items-center justify-center text-blue-500 font-bold">
               <Database className="w-5 h-5" />
             </div>
             <div>
@@ -313,20 +313,18 @@ export default function ConfiguracionSistema() {
       </div>
 
       {/* Bitácora de Auditoría del Sistema */}
-      <div className={`p-6 rounded-3xl border ${
-        tema === 'dark' ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200'
-      } space-y-4`}>
+      <div className="p-6 rounded-3xl liquid-glass space-y-4">
         <div className="flex items-center justify-between">
           <h3 className={`font-extrabold text-base ${tema === 'dark' ? 'text-white' : 'text-slate-900'} flex items-center gap-2`}>
-            <Server className="w-5 h-5 text-purple-500" /> Historial de Cambios y Auditoría Administrativa
+            <Server className="w-5 h-5 text-blue-500" /> Historial de Cambios y Auditoría Administrativa
           </h3>
           <span className="text-xs font-semibold text-slate-400 font-mono">ID Sesión: SYS-2026-OK</span>
         </div>
 
         <div className="space-y-2 text-xs">
           {auditoria.length === 0 ? (
-            <div className={`p-4 rounded-xl border text-center ${
-              tema === 'dark' ? 'bg-slate-950 border-slate-800 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-500'
+            <div className={`p-4 rounded-xl liquid-glass-subtle text-center ${
+              tema === 'dark' ? 'text-slate-400' : 'text-slate-500'
             }`}>
               No hay eventos de auditoría registrados todavía.
             </div>
@@ -334,12 +332,12 @@ export default function ConfiguracionSistema() {
             auditoria.map((item, idx) => (
               <div
                 key={item.id || idx}
-                className={`p-3 rounded-xl border font-mono flex flex-col sm:flex-row sm:items-center justify-between gap-1 ${
-                  tema === 'dark' ? 'bg-slate-950 border-slate-800 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-700'
+                className={`p-3 rounded-xl liquid-glass-subtle font-mono flex flex-col sm:flex-row sm:items-center justify-between gap-1 ${
+                  tema === 'dark' ? 'text-slate-300' : 'text-slate-700'
                 }`}
               >
                 <span>
-                  <strong className="text-purple-400">[{item.evento}]</strong> {item.detalle}
+                  <strong className="text-blue-500 dark:text-blue-400">[{item.evento}]</strong> {item.detalle}
                 </span>
                 <span className="text-slate-400 text-[10px] shrink-0">
                   {item.created_at ? new Date(item.created_at).toLocaleString("es-PE") : ""}

@@ -63,7 +63,7 @@ export default function HorarioMatricula() {
 
   const periodoInicial = semestreQuery || obtenerPeriodoActivoLocal();
   const [semestres, setSemestres] = useState(() => {
-    const base = ["2026-I", "2026-II", "2027-I", "2027-II"];
+    const base = ["2027-0", "2027-I", "2027-II", "2028-0", "2028-I"];
     return base.includes(periodoInicial) ? base : [periodoInicial, ...base];
   });
   const [semestreVista, setSemestreVista] = useState(periodoInicial);
@@ -166,7 +166,7 @@ export default function HorarioMatricula() {
         }
       }
 
-      let listaBaseSemestres = ["2026-I", "2026-II", "2027-I", "2027-II"];
+      let listaBaseSemestres = ["2027-0", "2027-I", "2027-II", "2028-0", "2028-I"];
       if (!listaBaseSemestres.includes(periodoGlobal)) {
         listaBaseSemestres = [periodoGlobal, ...listaBaseSemestres];
       }

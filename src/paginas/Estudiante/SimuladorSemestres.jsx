@@ -59,7 +59,7 @@ const siguienteSemestreSugerido = (semestresActuales) => {
     const periodo = obtenerPeriodoActivoLocal();
     const match = periodo.match(/^(\d{4})-(0|I|II)$/);
     if (match) return { año: match[1], ciclo: match[2] };
-    return { año: String(new Date().getFullYear()), ciclo: "I" };
+    return { año: "2027", ciclo: "0" };
   }
   const ordenados = ordenarSemestres(semestresActuales);
   const ultimo = ordenados[ordenados.length - 1];
@@ -471,7 +471,7 @@ export default function SimuladorSemestres() {
 
     localStorage.setItem(storageKey, JSON.stringify(nuevosHorarios));
 
-    let listaSem = ["2026-I", "2026-II", "2027-I", "2027-II"];
+    let listaSem = ["2027-0", "2027-I", "2027-II", "2028-0", "2028-I"];
     try {
       const guardada = JSON.parse(localStorage.getItem(`semestres_lista_${carreraKey}`) || "[]");
       if (Array.isArray(guardada) && guardada.length > 0) listaSem = guardada;

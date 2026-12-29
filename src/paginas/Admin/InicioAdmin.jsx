@@ -46,7 +46,8 @@ export default function InicioAdmin() {
   const [totalUsuarios, setTotalUsuarios] = useState(0);
   const [totalAprobados, setTotalAprobados] = useState(0);
   const [totalHorarios, setTotalHorarios] = useState(0);
-  const [periodoActivo, setPeriodoActivo] = useState("2026-II");
+  const [totalCursosNube, setTotalCursosNube] = useState(null);
+  const [periodoActivo, setPeriodoActivo] = useState("2027-0");
   const [matriculaAbierta, setMatriculaAbierta] = useState(true);
   const [actividadesRecientes, setActividadesRecientes] = useState([]);
 
@@ -74,12 +75,14 @@ export default function InicioAdmin() {
         resEstudiantes,
         resAprobados,
         resHorarios,
+        resMallaCursos,
         resAuditoria,
         configGlobal
       ] = await Promise.all([
         supabase.from("estudiantes").select("id", { count: "exact", head: true }),
         supabase.from("estudiante_cursos_aprobados").select("id", { count: "exact", head: true }),
         supabase.from("estudiante_horarios").select("id", { count: "exact", head: true }),
+        supabase.from("malla_cursos").select("id", { count: "exact", head: true }),
         supabase
           .from("auditoria_sistema")
           .select("id, evento, detalle, tipo, usuario, created_at")
@@ -93,7 +96,10 @@ export default function InicioAdmin() {
       setTotalUsuarios(resEstudiantes.count ?? 0);
       setTotalAprobados(resAprobados.count ?? 0);
       setTotalHorarios(resHorarios.count ?? 0);
-      setPeriodoActivo(configGlobal?.periodo_activo || "2026-II");
+      if (!resMallaCursos.error && typeof resMallaCursos.count === "number") {
+        setTotalCursosNube(resMallaCursos.count);
+      }
+      setPeriodoActivo(configGlobal?.periodo_activo || "2027-0");
       setMatriculaAbierta(
         typeof configGlobal?.matricula_abierta === "boolean"
           ? configGlobal.matricula_abierta
@@ -131,17 +137,17 @@ export default function InicioAdmin() {
       titulo: "Facultades UNP",
       valor: String(metricasPlan.totalFacultades),
       subtexto: `${metricasPlan.totalEscuelas} escuelas registradas`,
-      icono: <Building2 className="w-5 h-5 text-purple-500" />,
+      icono: <Building2 className="w-5 h-5 text-blue-500" />,
       badge: `${metricasPlan.escuelasHabilitadas} carreras activas`,
-      badgeColor: "bg-purple-500/10 text-purple-500 border-purple-500/20"
+      badgeColor: "bg-blue-500/12 text-blue-500 border-blue-500/25"
     },
     {
       titulo: "Escuelas Activas",
       valor: `${metricasPlan.escuelasHabilitadas}/${metricasPlan.totalEscuelas}`,
-      subtexto: "Informática y Contabilidad",
-      icono: <GraduationCap className="w-5 h-5 text-blue-500" />,
+      subtexto: "Catálogo oficial de escuelas UNP",
+      icono: <GraduationCap className="w-5 h-5 text-sky-500" />,
       badge: `Periodo ${periodoActivo}`,
-      badgeColor: "bg-blue-500/10 text-blue-500 border-blue-500/20"
+      badgeColor: "bg-sky-500/12 text-sky-500 border-sky-500/25"
     },
     {
       titulo: "Usuarios en Nube",
@@ -150,18 +156,18 @@ export default function InicioAdmin() {
       icono: <Users className="w-5 h-5 text-emerald-500" />,
       badge: conexionOk ? "Supabase en vivo" : "Sin conexión",
       badgeColor: conexionOk
-        ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
-        : "bg-rose-500/10 text-rose-500 border-rose-500/20"
+        ? "bg-emerald-500/12 text-emerald-500 border-emerald-500/25"
+        : "bg-rose-500/12 text-rose-500 border-rose-500/25"
     },
     {
       titulo: "Cursos en Mallas",
-      valor: String(metricasPlan.totalCursos),
-      subtexto: `${CARRERAS_DISPONIBLES.length} planes activos (Ciclos I a X)`,
+      valor: totalCursosNube !== null ? totalCursosNube.toLocaleString("es-PE") : String(metricasPlan.totalCursos),
+      subtexto: `${metricasPlan.escuelasHabilitadas} planes oficiales UNP`,
       icono: <BookOpenCheck className="w-5 h-5 text-amber-500" />,
       badge: matriculaAbierta ? "Matrícula abierta" : "Matrícula cerrada",
       badgeColor: matriculaAbierta
-        ? "bg-amber-500/10 text-amber-500 border-amber-500/20"
-        : "bg-rose-500/10 text-rose-500 border-rose-500/20"
+        ? "bg-amber-500/12 text-amber-500 border-amber-500/25"
+        : "bg-rose-500/12 text-rose-500 border-rose-500/25"
     }
   ];
 
@@ -169,16 +175,16 @@ export default function InicioAdmin() {
   const accionesRapidas = [
     {
       titulo: "Registrar Nuevo Usuario",
-      descripcion: "Crear un nuevo estudiante o administrador con código de 10 dígitos.",
+      descripcion: "Crear un nuevo estudiante o administrador con código universitario.",
       ruta: "/admin/usuarios",
-      icono: <UserPlus className="w-5 h-5 text-purple-500" />,
+      icono: <UserPlus className="w-5 h-5 text-blue-500" />,
       btnTexto: "Añadir Usuario"
     },
     {
       titulo: "Gestionar Facultades y Escuelas",
       descripcion: "Habilitar carreras en desarrollo o modificar la estructura académica.",
       ruta: "/admin/facultades",
-      icono: <Building2 className="w-5 h-5 text-blue-500" />,
+      icono: <Building2 className="w-5 h-5 text-sky-500" />,
       btnTexto: "Ver Facultades"
     },
     {
@@ -198,12 +204,10 @@ export default function InicioAdmin() {
   ];
 
   return (
-    <div className="space-y-8 animate-fadeIn">
+    <div className="space-y-6 animate-fadeIn">
       
-      {/* Banner de Bienvenida Ejecutivo */}
-      <div className={`p-4 sm:p-5 rounded-2xl border transition-colors ${
-        tema === 'dark' ? 'bg-[#121722] border-white/[0.08]' : 'bg-white border-slate-200'
-      }`}>
+      {/* Banner de Bienvenida Ejecutivo (Liquid Glass) */}
+      <div className="p-4 sm:p-5 rounded-2xl liquid-glass transition-colors">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
@@ -277,7 +281,7 @@ export default function InicioAdmin() {
         <div className="lg:col-span-2 space-y-6">
           <div className="flex items-center justify-between">
             <h3 className={`text-lg font-extrabold tracking-tight ${tema === 'dark' ? 'text-white' : 'text-slate-900'} flex items-center gap-2`}>
-              <Layers className="w-5 h-5 text-purple-500" /> Módulos de Administración Directa
+              <Layers className="w-5 h-5 text-blue-500" /> Módulos de Administración Directa
             </h3>
           </div>
 
@@ -285,16 +289,14 @@ export default function InicioAdmin() {
             {accionesRapidas.map((acc, index) => (
               <div
                 key={index}
-                className={`p-5 rounded-2xl ${
-                  tema === 'dark' ? 'app-surface-card' : 'app-surface-card app-surface-card-hover'
-                } flex flex-col justify-between space-y-4 group`}
+                className="p-5 rounded-2xl liquid-glass-card flex flex-col justify-between space-y-4 group"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <div className={`p-2.5 rounded-xl ${tema === 'dark' ? 'bg-slate-800' : 'bg-slate-100'} group-hover:scale-110 transition-transform duration-200`}>
+                    <div className="p-2.5 rounded-xl liquid-glass-subtle group-hover:scale-105 transition-transform duration-200">
                       {acc.icono}
                     </div>
-                    <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-purple-500 transition-colors duration-200" />
+                    <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-blue-500 transition-colors duration-200" />
                   </div>
                   <h4 className={`font-bold text-sm ${tema === 'dark' ? 'text-slate-100' : 'text-slate-900'}`}>
                     {acc.titulo}
@@ -305,10 +307,10 @@ export default function InicioAdmin() {
                 </div>
                 <Link
                   to={acc.ruta}
-                  className={`w-full text-center py-2 px-3 rounded-xl border text-xs font-semibold transition-all duration-200 ${
+                  className={`w-full text-center py-2 px-3 rounded-xl border text-xs font-bold transition-all duration-200 ${
                     tema === 'dark'
-                      ? 'bg-slate-800/80 border-slate-700/80 text-purple-300 hover:bg-purple-600 hover:text-white hover:border-purple-600'
-                      : 'bg-slate-50 border-slate-200 text-purple-700 hover:bg-purple-600 hover:text-white hover:border-purple-600'
+                      ? 'bg-blue-500/12 border-blue-500/25 text-blue-300 hover:bg-blue-600 hover:text-white hover:border-blue-600'
+                      : 'bg-blue-50/90 border-blue-200 text-blue-700 hover:bg-blue-600 hover:text-white hover:border-blue-600'
                   }`}
                 >
                   {acc.btnTexto}
@@ -318,9 +320,7 @@ export default function InicioAdmin() {
           </div>
 
           {/* Tarjeta de Estado del Servidor & Supabase */}
-          <div className={`p-6 rounded-2xl ${
-            tema === 'dark' ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200'
-          } border space-y-4`}>
+          <div className="p-5 sm:p-6 rounded-2xl liquid-glass space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center space-x-3">
                 <Database className={`w-5 h-5 ${conexionOk ? 'text-emerald-500' : 'text-rose-500'}`} />
@@ -376,18 +376,16 @@ export default function InicioAdmin() {
         </div>
 
         {/* Columna Derecha: Registro de Actividad y Log de Auditoría */}
-        <div className="space-y-6">
+        <div className="space-y-4">
           <h3 className={`text-lg font-extrabold tracking-tight ${tema === 'dark' ? 'text-white' : 'text-slate-900'} flex items-center gap-2`}>
-            <Activity className="w-5 h-5 text-indigo-500" /> Registro de Actividad
+            <Activity className="w-5 h-5 text-blue-500" /> Registro de Actividad
           </h3>
 
-          <div className={`p-5 rounded-2xl ${
-            tema === 'dark' ? 'app-surface-card' : 'app-surface-card'
-          } space-y-4`}>
-            <div className="space-y-3">
+          <div className="p-5 rounded-2xl liquid-glass space-y-4">
+            <div className="space-y-2.5">
               {actividadesRecientes.length === 0 ? (
-                <div className={`p-4 rounded-xl border text-center text-xs ${
-                  tema === 'dark' ? 'bg-slate-950/50 border-slate-800 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-500'
+                <div className={`p-4 rounded-xl liquid-glass-subtle text-center text-xs ${
+                  tema === 'dark' ? 'text-slate-400' : 'text-slate-500'
                 }`}>
                   {cargando ? "Cargando registros de auditoría..." : "Aún no hay eventos registrados."}
                 </div>
@@ -395,11 +393,7 @@ export default function InicioAdmin() {
                 actividadesRecientes.map((act) => (
                   <div
                     key={act.id}
-                    className={`p-3.5 rounded-xl border transition-all duration-200 ${
-                      tema === 'dark'
-                        ? 'bg-slate-950/50 border-slate-800/80 hover:border-purple-500/40'
-                        : 'bg-slate-50 border-slate-200 hover:border-purple-300'
-                    }`}
+                    className="p-3.5 rounded-xl liquid-glass-subtle hover:border-blue-400/50 transition-all duration-200"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center space-x-2">
@@ -426,10 +420,10 @@ export default function InicioAdmin() {
 
             <Link
               to="/admin/configuracion"
-              className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border text-xs font-semibold transition-all duration-200 ${
+              className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-xl liquid-glass-subtle text-xs font-bold transition-all duration-200 ${
                 tema === 'dark'
-                  ? 'bg-slate-800/60 border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white'
-                  : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
+                  ? 'text-slate-200 hover:bg-white/10 hover:text-white'
+                  : 'text-slate-700 hover:bg-white'
               }`}
             >
               Ver Auditoría Completa

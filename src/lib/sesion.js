@@ -27,6 +27,14 @@ export function obtenerIdentificadorEstudiante() {
   return "";
 }
 
+export const EVENTO_PERFIL_ACTUALIZADO = "sigunp:perfil-actualizado";
+
+export function notificarActualizacionPerfil() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(EVENTO_PERFIL_ACTUALIZADO));
+  }
+}
+
 /**
  * Limpia datos locales de una sesión estudiantil anterior para evitar
  * mezclar cursos, horarios o simulaciones entre dos cuentas en el mismo navegador.
@@ -35,16 +43,22 @@ export function limpiarDatosSesionAnterior() {
   const temaActual = localStorage.getItem("theme");
   const periodoActual = localStorage.getItem("unpPeriodoActivo");
   const matriculaActual = localStorage.getItem("unpMatriculaAbierta");
+  const storageVersion = localStorage.getItem("storageVersion");
 
   localStorage.clear();
 
   if (temaActual) localStorage.setItem("theme", temaActual);
   if (periodoActual) localStorage.setItem("unpPeriodoActivo", periodoActual);
   if (matriculaActual) localStorage.setItem("unpMatriculaAbierta", matriculaActual);
+  if (storageVersion) localStorage.setItem("storageVersion", storageVersion);
 }
 
 export function obtenerPeriodoActivoLocal() {
-  return localStorage.getItem("unpPeriodoActivo") || "2026-II";
+  const guardado = localStorage.getItem("unpPeriodoActivo");
+  if (!guardado || guardado === "2026-I" || guardado === "2026-II") {
+    return "2027-0";
+  }
+  return guardado;
 }
 
 /**

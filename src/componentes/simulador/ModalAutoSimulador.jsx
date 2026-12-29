@@ -13,9 +13,10 @@ export default function ModalAutoSimulador({
 }) {
   const isDark = tema === "dark";
   const anioActual = new Date().getFullYear();
+  const anioBase = Math.max(anioActual, Number(sugerido?.año) || 2027);
 
-  const [anioInicio, setAnioInicio] = useState(Number(sugerido?.año) || anioActual);
-  const [cicloInicio, setCicloInicio] = useState(sugerido?.ciclo || "I");
+  const [anioInicio, setAnioInicio] = useState(Number(sugerido?.año) || anioBase);
+  const [cicloInicio, setCicloInicio] = useState(sugerido?.ciclo || "0");
   const [limiteCreditos, setLimiteCreditos] = useState(22);
   const [incluirVerano, setIncluirVerano] = useState(true);
   const [usarCrucesFacultad, setUsarCrucesFacultad] = useState(true);
@@ -114,7 +115,7 @@ export default function ModalAutoSimulador({
                       : "bg-white border-slate-200 text-slate-900"
                   }`}
                 >
-                  {[anioActual, anioActual + 1, anioActual + 2].map((a) => (
+                  {[anioBase, anioBase + 1, anioBase + 2].map((a) => (
                     <option key={a} value={a}>{a}</option>
                   ))}
                 </select>
