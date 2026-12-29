@@ -55,6 +55,24 @@ import {
   FormularioEdicionCursoModal
 } from "../../componentes/horario/ModalesHorario";
 
+const PESO_PERIODO = { "0": 0, I: 1, II: 2, "1": 1, "2": 2 };
+
+function ordenarPeriodosCronologico(lista) {
+  const unicos = Array.from(new Set((lista || []).filter(Boolean)));
+  return unicos.sort((a, b) => {
+    const mA = String(a).trim().toUpperCase().match(/^(\d{4})-(0|I|II|1|2)$/);
+    const mB = String(b).trim().toUpperCase().match(/^(\d{4})-(0|I|II|1|2)$/);
+    if (mA && mB) {
+      const anioDiff = parseInt(mA[1], 10) - parseInt(mB[1], 10);
+      if (anioDiff !== 0) return anioDiff;
+      return (PESO_PERIODO[mA[2]] ?? 9) - (PESO_PERIODO[mB[2]] ?? 9);
+    }
+    if (mA) return -1;
+    if (mB) return 1;
+    return String(a).localeCompare(String(b));
+  });
+}
+
 export default function HorarioMatricula() {
   const { tema } = useTema();
   const isDark = tema === "dark";
@@ -64,7 +82,7 @@ export default function HorarioMatricula() {
   const periodoInicial = semestreQuery || obtenerPeriodoActivoLocal();
   const [semestres, setSemestres] = useState(() => {
     const base = ["2027-0", "2027-I", "2027-II", "2028-0", "2028-I"];
-    return base.includes(periodoInicial) ? base : [periodoInicial, ...base];
+    return ordenarPeriodosCronologico(base.includes(periodoInicial) ? base : [periodoInicial, ...base]);
   });
   const [semestreVista, setSemestreVista] = useState(periodoInicial);
 
@@ -181,7 +199,7 @@ export default function HorarioMatricula() {
           }
         } catch { /* noop */ }
       }
-      setSemestres(listaBaseSemestres);
+      setSemestres(ordenarPeriodosCronologico(listaBaseSemestres));
 
       if (idEstudiante) {
         try {
@@ -204,7 +222,7 @@ export default function HorarioMatricula() {
             });
 
             setHorariosPorSemestre(mapaCloud);
-            setSemestres(Array.from(semestresEncontrados));
+            setSemestres(ordenarPeriodosCronologico(Array.from(semestresEncontrados)));
             localStorage.setItem(storageKey, JSON.stringify(mapaCloud));
             return;
           }
@@ -393,7 +411,7 @@ export default function HorarioMatricula() {
     if (!nuevoSemestreInput.trim()) return;
     const nombreNormalizado = nuevoSemestreInput.trim().toUpperCase();
     if (!semestres.includes(nombreNormalizado)) {
-      const nuevaLista = [...semestres, nombreNormalizado];
+      const nuevaLista = ordenarPeriodosCronologico([...semestres, nombreNormalizado]);
       setSemestres(nuevaLista);
       setSemestreVista(nombreNormalizado);
       guardarHorarioSemestre(horariosPorSemestre, nuevaLista);
