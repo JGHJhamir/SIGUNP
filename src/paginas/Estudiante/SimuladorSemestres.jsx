@@ -15,11 +15,11 @@ import {
   LayoutGrid,
   Check,
   BookOpen,
-  Sparkles,
   ArrowUpRight,
   Sun,
   Building2,
-  Lock
+  Lock,
+  SlidersHorizontal
 } from "lucide-react";
 import {
   obtenerPlanPorKey,
@@ -658,15 +658,14 @@ export default function SimuladorSemestres() {
               <button
                 type="button"
                 onClick={() => setModalAutoSimulador(true)}
-                title="Simulador Automático UNP: Semestre I (Impar), Semestre II (Par) y Verano (1 curso crítico)"
-                className={`flex-1 sm:flex-none px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                className={`flex-1 sm:flex-none px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${subBg} ${
                   isDark
-                    ? "bg-amber-500/15 border-amber-400/35 text-amber-300 hover:bg-amber-500/25"
-                    : "bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100"
+                    ? "text-slate-100 hover:border-blue-400/50"
+                    : "text-slate-800 hover:border-blue-400"
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Simulador Automático</span>
+                <SlidersHorizontal className="w-3.5 h-3.5 text-blue-500" />
+                <span>Automático</span>
               </button>
             )}
 
@@ -842,10 +841,12 @@ export default function SimuladorSemestres() {
               <button
                 type="button"
                 onClick={() => setModalAutoSimulador(true)}
-                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-md shadow-amber-600/20"
+                className={`px-4 py-2.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${subBg} ${
+                  isDark ? "text-white hover:border-blue-400/50" : "text-slate-800 hover:border-blue-400"
+                }`}
               >
-                <Sparkles className="w-4 h-4" />
-                <span>Simulador Automático UNP</span>
+                <SlidersHorizontal className="w-4 h-4 text-blue-500" />
+                <span>Proyección automática</span>
               </button>
             )}
             <button
@@ -1163,7 +1164,6 @@ export default function SimuladorSemestres() {
       {modalAutoSimulador && (
         <ModalAutoSimulador
           tema={tema}
-          sugerido={sugerido}
           tieneSimulacionPrevia={semestresSimulados.length > 0}
           cantidadCursosConCruce={cantidadCursosConCruce}
           onGenerar={manejarGenerarAutoSimulacion}
