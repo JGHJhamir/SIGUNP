@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useTema } from "../../contexto/ContextoTema";
 import {
   Plus,
@@ -14,10 +14,16 @@ import {
   GraduationCap,
   LayoutGrid,
   Check,
-  BookOpen
+  BookOpen,
+  Sparkles,
+  ArrowUpRight,
+  Sun,
+  Building2
 } from "lucide-react";
 import {
   obtenerPlanPorKey,
+  obtenerElectivosPorKey,
+  obtenerMetaCarreraPorKey,
   cargarMallaCompletaDesdeNube
 } from "../../datos/planesEstudio";
 import { supabase } from "../../lib/supabase";
@@ -27,6 +33,13 @@ import {
   obtenerPeriodoActivoLocal
 } from "../../lib/sesion";
 import ModalCreadorSemestre from "../../componentes/simulador/ModalCreadorSemestre";
+import ModalAutoSimulador from "../../componentes/simulador/ModalAutoSimulador";
+import {
+  cargarCrucesFacultad,
+  generarProyeccionAutomatica
+} from "../../componentes/simulador/motorAutoSimulador";
+import ModalConfirmacion from "../../componentes/comunes/ModalConfirmacion";
+import { informacionGrupos } from "../../componentes/horario/datosHorario";
 
 const ROMANOS = { 1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII", 8: "VIII", 9: "IX", 10: "X", 11: "XI", 12: "XII", 13: "XIII", 14: "XIV" };
 
@@ -57,6 +70,7 @@ const siguienteSemestreSugerido = (semestresActuales) => {
 
 export default function SimuladorSemestres() {
   const { tema } = useTema();
+  const navegar = useNavigate();
   const [cursosAprobadosReales, setCursosAprobadosReales] = useState([]);
   const [semestresSimulados, setSemestresSimulados] = useState([]);
   const [asignacionCursos, setAsignacionCursos] = useState({});
@@ -66,23 +80,54 @@ export default function SimuladorSemestres() {
   const [semestreActivoId, setSemestreActivoId] = useState("");
   const [modoVista, setModoVista] = useState("general"); // "general" | "pestana"
   const [mostrarHistorialReal, setMostrarHistorialReal] = useState(false);
+  const [toastMensaje, setToastMensaje] = useState(null);
+  const [confirmacionModal, setConfirmacionModal] = useState(null);
 
   // Estado del asistente visual: null | { modo: "crear" } | { modo: "editar_cursos", semestre }
   const [modalAsistente, setModalAsistente] = useState(null);
+  const [modalAutoSimulador, setModalAutoSimulador] = useState(false);
 
   const carreraKey = obtenerCarreraActiva();
   const [planActual, setPlanActual] = useState(() => obtenerPlanPorKey(carreraKey));
+  const [electivosActuales, setElectivosActuales] = useState(() => obtenerElectivosPorKey(carreraKey));
+  const [metaCarrera, setMetaCarrera] = useState(() => obtenerMetaCarreraPorKey(carreraKey));
+  const [crucesFacultad, setCrucesFacultad] = useState({});
+  const [notasAuto, setNotasAuto] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(`simulacionNotasAuto_${carreraKey}`) || "{}");
+    } catch {
+      return {};
+    }
+  });
+
+  const notificarToast = (texto) => {
+    setToastMensaje(texto);
+    setTimeout(() => setToastMensaje(null), 4000);
+  };
 
   useEffect(() => {
     let activo = true;
     cargarMallaCompletaDesdeNube(carreraKey).then((res) => {
       if (!activo) return;
       if (Array.isArray(res.plan) && res.plan.length > 0) setPlanActual(res.plan);
+      if (Array.isArray(res.electivos)) setElectivosActuales(res.electivos);
+      if (res.meta) setMetaCarrera(res.meta);
     });
     return () => {
       activo = false;
     };
   }, [carreraKey]);
+
+  useEffect(() => {
+    let activo = true;
+    if (!metaCarrera?.facultad || !metaCarrera?.idEscuela) return undefined;
+    cargarCrucesFacultad(metaCarrera).then((mapa) => {
+      if (activo) setCrucesFacultad(mapa);
+    });
+    return () => {
+      activo = false;
+    };
+  }, [metaCarrera]);
 
   const planEstudiosCompleto = useMemo(() => {
     return planActual.flatMap((sem) =>
@@ -91,10 +136,23 @@ export default function SimuladorSemestres() {
         nombre: c.nombre,
         creditos: c.creditos,
         requisitos: c.requisitos || [],
+        reqCreditos: c.reqCreditos || 0,
         ciclo: sem.numeroCiclo
       }))
     );
   }, [planActual]);
+
+  const creditosRealesBase = useMemo(() => {
+    const crOblig = planEstudiosCompleto.reduce(
+      (acc, c) => acc + (cursosAprobadosReales.includes(c.id) ? (c.creditos || 0) : 0),
+      0
+    );
+    const crElec = electivosActuales.reduce(
+      (acc, e) => acc + (cursosAprobadosReales.includes(e.id) ? (e.creditos || 0) : 0),
+      0
+    );
+    return crOblig + crElec;
+  }, [planEstudiosCompleto, electivosActuales, cursosAprobadosReales]);
 
   useEffect(() => {
     const cargarSimulacionYAvance = async () => {
@@ -266,12 +324,11 @@ export default function SimuladorSemestres() {
     guardarSimulacion(actualizados, nuevaAsig, nuevosAprob);
   };
 
-  // Confirmar actualización de cursos de un semestre existente desde el asistente
-  const manejarConfirmarCursosSemestre = (idSemestre, cursosElegidos) => {
+  // Confirmar actualización de cursos (y límite de créditos) de un semestre existente
+  const manejarConfirmarCursosSemestre = (idSemestre, cursosElegidos, nuevoLimite) => {
     const nuevaAsig = { ...asignacionCursos };
     let nuevosAprob = [...aprobadosSimulacion];
 
-    // Quitar los que antes estaban en este semestre y ya no fueron seleccionados
     Object.keys(nuevaAsig).forEach((cursoId) => {
       if (nuevaAsig[cursoId] === idSemestre && !cursosElegidos.includes(cursoId)) {
         delete nuevaAsig[cursoId];
@@ -279,19 +336,155 @@ export default function SimuladorSemestres() {
       }
     });
 
-    // Asignar los nuevos seleccionados
     cursosElegidos.forEach((cursoId) => {
       nuevaAsig[cursoId] = idSemestre;
       if (!nuevosAprob.includes(cursoId)) nuevosAprob.push(cursoId);
     });
 
+    const semestresActualizados =
+      typeof nuevoLimite === "number"
+        ? semestresSimulados.map((s) =>
+            s.id === idSemestre ? { ...s, limiteCreditos: nuevoLimite } : s
+          )
+        : semestresSimulados;
+
+    setSemestresSimulados(semestresActualizados);
     setAsignacionCursos(nuevaAsig);
     setAprobadosSimulacion(nuevosAprob);
     setModalAsistente(null);
-    guardarSimulacion(semestresSimulados, nuevaAsig, nuevosAprob);
+    guardarSimulacion(semestresActualizados, nuevaAsig, nuevosAprob);
   };
 
-  const manejarEliminarSemestre = (idSemestre) => {
+  // Conteo de cursos del plan actual que tienen apertura con paridad contraria en otra escuela de la misma facultad
+  const cantidadCursosConCruce = useMemo(() => {
+    return planEstudiosCompleto.filter((c) => {
+      const entry = crucesFacultad[c.id];
+      if (!entry) return false;
+      const listaContraria = c.ciclo % 2 === 1 ? entry.par : entry.impar;
+      return Array.isArray(listaContraria) && listaContraria.length > 0;
+    }).length;
+  }, [planEstudiosCompleto, crucesFacultad]);
+
+  // Ejecutar motor automático UNP (I = Impar, II = Par, Verano = 1 curso prioritario + cruces de facultad)
+  const manejarGenerarAutoSimulacion = (opciones) => {
+    const resultado = generarProyeccionAutomatica({
+      planEstudiosCompleto,
+      cursosAprobadosReales,
+      creditosRealesBase,
+      semestresBase: semestresSimulados,
+      asignacionBase: asignacionCursos,
+      aprobadosBase: aprobadosSimulacion,
+      opciones,
+      crucesFacultad
+    });
+
+    setModalAutoSimulador(false);
+
+    if (resultado.semestres.length === 0) {
+      notificarToast("No se encontraron cursos habilitados para proyectar.");
+      return;
+    }
+
+    const nuevasNotas = opciones.reemplazarActual
+      ? resultado.notasAuto
+      : { ...notasAuto, ...resultado.notasAuto };
+
+    setSemestresSimulados(resultado.semestres);
+    setAsignacionCursos(resultado.asignacion);
+    setAprobadosSimulacion(resultado.aprobados);
+    setNotasAuto(nuevasNotas);
+    localStorage.setItem(`simulacionNotasAuto_${carreraKey}`, JSON.stringify(nuevasNotas));
+    setSemestreActivoId(resultado.semestres[0]?.id || "");
+    guardarSimulacion(resultado.semestres, resultado.asignacion, resultado.aprobados);
+
+    const { regulares, veranos, crucesUsados, egreso } = resultado.resumen;
+    const partes = [`${regulares} ciclos regulares`];
+    if (veranos > 0) partes.push(`${veranos} verano${veranos > 1 ? "s" : ""}`);
+    if (crucesUsados > 0) partes.push(`${crucesUsados} en otra escuela`);
+
+    notificarToast(
+      resultado.restantesCount === 0
+        ? `Proyección lista (${partes.join(" · ")}) · Egreso est.: ${egreso}`
+        : `Proyectado (${partes.join(" · ")}) · Quedan ${resultado.restantesCount} cursos pendientes.`
+    );
+  };
+
+  // Puente directo: enviar un semestre simulado al Horario de Matrícula
+  const manejarEnviarAlHorario = async (semestre) => {
+    const cursosDelSem = obtenerCursosDeSemestre(semestre.id);
+    if (cursosDelSem.length === 0) return;
+
+    const storageKey = `horario_semestres_${carreraKey}`;
+    let horariosExistentes = {};
+    try {
+      horariosExistentes = JSON.parse(localStorage.getItem(storageKey) || "{}");
+    } catch {
+      horariosExistentes = {};
+    }
+
+    const previo = horariosExistentes[semestre.id] || { cursos: [], detalles: {} };
+    const todosLosGrupos = Object.keys(informacionGrupos);
+    const detallesNuevos = {};
+    const gruposUsados = new Set();
+
+    // Conservar grupo/aula/docente si el curso ya existía en ese semestre del horario
+    cursosDelSem.forEach((c) => {
+      const detPrev = previo.detalles?.[c.id];
+      if (detPrev?.grupo && !gruposUsados.has(detPrev.grupo)) {
+        detallesNuevos[c.id] = detPrev;
+        gruposUsados.add(detPrev.grupo);
+      } else {
+        const libre = todosLosGrupos.find((g) => !gruposUsados.has(g)) || "grupo01";
+        detallesNuevos[c.id] = {
+          grupo: libre,
+          aula: detPrev?.aula || "Aula por definir",
+          docente: detPrev?.docente || ""
+        };
+        gruposUsados.add(libre);
+      }
+    });
+
+    const idsCursos = cursosDelSem.map((c) => c.id);
+    const nuevosHorarios = {
+      ...horariosExistentes,
+      [semestre.id]: { cursos: idsCursos, detalles: detallesNuevos }
+    };
+
+    localStorage.setItem(storageKey, JSON.stringify(nuevosHorarios));
+
+    let listaSem = ["2026-I", "2026-II", "2027-I", "2027-II"];
+    try {
+      const guardada = JSON.parse(localStorage.getItem(`semestres_lista_${carreraKey}`) || "[]");
+      if (Array.isArray(guardada) && guardada.length > 0) listaSem = guardada;
+    } catch { /* noop */ }
+    if (!listaSem.includes(semestre.id)) {
+      listaSem = [...listaSem, semestre.id];
+      localStorage.setItem(`semestres_lista_${carreraKey}`, JSON.stringify(listaSem));
+    }
+
+    const idEstudiante = obtenerIdentificadorEstudiante();
+    if (idEstudiante) {
+      try {
+        await supabase.from("estudiante_horarios").upsert(
+          {
+            codigo_universitario: idEstudiante,
+            carrera: carreraKey,
+            semestre: semestre.id,
+            cursos: idsCursos,
+            detalles: detallesNuevos,
+            updated_at: new Date().toISOString()
+          },
+          { onConflict: "codigo_universitario, carrera, semestre" }
+        );
+      } catch (e) {
+        console.warn("Aviso al enviar semestre a horario nube:", e);
+      }
+    }
+
+    navegar(`/estudiante/horario?semestre=${encodeURIComponent(semestre.id)}`);
+  };
+
+  const ejecutarEliminarSemestre = (idSemestre) => {
     const idx = semestresSimulados.findIndex((s) => s.id === idSemestre);
     if (idx === -1) return;
 
@@ -314,6 +507,22 @@ export default function SimuladorSemestres() {
     guardarSimulacion(conservar, nuevaAsig, nuevosAprob);
   };
 
+  const solicitarEliminarSemestre = (idSemestre) => {
+    const idx = semestresSimulados.findIndex((s) => s.id === idSemestre);
+    if (idx === -1) return;
+    const posteriores = semestresSimulados.length - 1 - idx;
+    setConfirmacionModal({
+      titulo: `¿Eliminar semestre ${idSemestre}?`,
+      descripcion:
+        posteriores > 0
+          ? `También se eliminarán ${posteriores} ${posteriores === 1 ? "semestre posterior" : "semestres posteriores"} para mantener la coherencia de prerrequisitos.`
+          : "Los cursos asignados a este semestre volverán a quedar pendientes por planificar.",
+      textoConfirmar: "Eliminar",
+      variante: "danger",
+      accion: () => ejecutarEliminarSemestre(idSemestre)
+    });
+  };
+
   const quitarCursoDeSemestre = (cursoId) => {
     const nuevaAsig = { ...asignacionCursos };
     delete nuevaAsig[cursoId];
@@ -332,23 +541,44 @@ export default function SimuladorSemestres() {
   };
 
   const limpiarTodo = () => {
-    if (window.confirm("¿Limpiar toda la simulación de semestres?")) {
-      setSemestresSimulados([]);
-      setAsignacionCursos({});
-      setAprobadosSimulacion([]);
-      setSemestreActivoId("");
-      guardarSimulacion([], {}, []);
-    }
+    setConfirmacionModal({
+      titulo: "¿Limpiar toda la simulación?",
+      descripcion: "Se borrarán todos los semestres proyectados y sus asignaciones. Tus cursos aprobados reales no se verán afectados.",
+      textoConfirmar: "Limpiar todo",
+      variante: "danger",
+      accion: () => {
+        setSemestresSimulados([]);
+        setAsignacionCursos({});
+        setAprobadosSimulacion([]);
+        setNotasAuto({});
+        localStorage.removeItem(`simulacionNotasAuto_${carreraKey}`);
+        setSemestreActivoId("");
+        guardarSimulacion([], {}, []);
+        notificarToast("Simulación restablecida.");
+      }
+    });
   };
 
   const obtenerCursosDeSemestre = (idSemestre) =>
     planEstudiosCompleto.filter((curso) => asignacionCursos[curso.id] === idSemestre);
 
   const validarPrerrequisitosCurso = (curso, idSemestreActual) => {
-    if (curso.requisitos.length === 0) return true;
     const idxActual = semestresSimulados.findIndex((s) => s.id === idSemestreActual);
     const idsPrevios = semestresSimulados.slice(0, idxActual).map((s) => s.id);
 
+    if (curso.reqCreditos > 0) {
+      const crSimPrevios = planEstudiosCompleto.reduce((acc, c) => {
+        if (cursosAprobadosReales.includes(c.id)) return acc;
+        const semC = asignacionCursos[c.id];
+        if (semC && idsPrevios.includes(semC) && aprobadosSimulacion.includes(c.id)) {
+          return acc + (c.creditos || 0);
+        }
+        return acc;
+      }, 0);
+      if (creditosRealesBase + crSimPrevios < curso.reqCreditos) return false;
+    }
+
+    if (!curso.requisitos || curso.requisitos.length === 0) return true;
     return curso.requisitos.every((reqId) => {
       if (cursosAprobadosReales.includes(reqId)) return true;
       const semReq = asignacionCursos[reqId];
@@ -373,6 +603,13 @@ export default function SimuladorSemestres() {
 
   return (
     <div className="space-y-3 sm:space-y-4">
+      {toastMensaje && (
+        <div className="fixed top-16 right-4 z-50 px-3.5 py-2.5 bg-emerald-600 text-white rounded-xl shadow-lg flex items-center gap-2 text-xs font-bold animate-fadeIn">
+          <CheckCircle2 className="w-4 h-4 text-emerald-100 shrink-0" />
+          <span>{toastMensaje}</span>
+        </div>
+      )}
+
       {/* Cabecera Editorial + Proyección de Egreso */}
       <div className={`rounded-2xl border p-3.5 sm:p-5 space-y-3 ${cardBg}`}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -397,7 +634,23 @@ export default function SimuladorSemestres() {
             </h1>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {cursosPendientes.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setModalAutoSimulador(true)}
+                title="Simulador Automático UNP: Semestre I (Impar), Semestre II (Par) y Verano (1 curso crítico)"
+                className={`flex-1 sm:flex-none px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                  isDark
+                    ? "bg-amber-500/15 border-amber-400/35 text-amber-300 hover:bg-amber-500/25"
+                    : "bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100"
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Simulador Automático</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setModalAsistente({ modo: "crear" })}
@@ -566,6 +819,16 @@ export default function SimuladorSemestres() {
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            {cursosPendientes.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setModalAutoSimulador(true)}
+                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-md shadow-amber-600/20"
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>Simulador Automático UNP</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setModalAsistente({ modo: "crear" })}
@@ -600,16 +863,29 @@ export default function SimuladorSemestres() {
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 font-mono text-[11px] font-extrabold ${
-                        isDark ? "bg-blue-500/15 text-blue-400" : "bg-blue-100 text-blue-700"
+                        semestre.ciclo === "0"
+                          ? isDark ? "bg-amber-500/20 text-amber-300" : "bg-amber-100 text-amber-800"
+                          : isDark ? "bg-blue-500/15 text-blue-400" : "bg-blue-100 text-blue-700"
                       }`}>
-                        {semestre.ciclo}
+                        {semestre.ciclo === "0" ? <Sun className="w-3.5 h-3.5" /> : semestre.ciclo}
                       </span>
                       <div className="min-w-0">
-                        <div className={`text-xs sm:text-sm font-extrabold font-mono leading-tight ${isDark ? "text-white" : "text-slate-900"}`}>
-                          {semestre.id}
+                        <div className="flex items-center gap-1.5">
+                          <span className={`text-xs sm:text-sm font-extrabold font-mono leading-tight ${isDark ? "text-white" : "text-slate-900"}`}>
+                            {semestre.id}
+                          </span>
+                          <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${
+                            semestre.ciclo === "0"
+                              ? "bg-amber-500/15 text-amber-600 dark:text-amber-300"
+                              : semestre.ciclo === "I"
+                                ? "bg-blue-500/12 text-blue-600 dark:text-blue-300"
+                                : "bg-violet-500/12 text-violet-600 dark:text-violet-300"
+                          }`}>
+                            {semestre.ciclo === "0" ? "Verano" : semestre.ciclo === "I" ? "Impar" : "Par"}
+                          </span>
                         </div>
                         <div className="text-[10px] font-mono text-slate-400">
-                          {cursosDeEsteSemestre.length} cursos ·{" "}
+                          {cursosDeEsteSemestre.length} {cursosDeEsteSemestre.length === 1 ? "curso" : "cursos"} ·{" "}
                           <span className={excedido ? "text-rose-500 font-bold" : "text-blue-600 dark:text-blue-400 font-bold"}>
                             {totalCreditos}/{semestre.limiteCreditos} CR
                           </span>
@@ -618,6 +894,22 @@ export default function SimuladorSemestres() {
                     </div>
 
                     <div className="flex items-center gap-1 shrink-0">
+                      {cursosDeEsteSemestre.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => manejarEnviarAlHorario(semestre)}
+                          title={`Enviar los ${cursosDeEsteSemestre.length} cursos de ${semestre.id} a tu Horario de Matrícula`}
+                          className={`px-2 py-1.5 rounded-lg text-[10.5px] font-bold flex items-center gap-1 cursor-pointer transition-colors ${
+                            isDark
+                              ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+                              : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                          }`}
+                        >
+                          <Calendar className="w-3 h-3" />
+                          <span className="hidden sm:inline">Horario</span>
+                          <ArrowUpRight className="w-3 h-3" />
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => setModalAsistente({ modo: "editar_cursos", semestre })}
@@ -632,7 +924,7 @@ export default function SimuladorSemestres() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => manejarEliminarSemestre(semestre.id)}
+                        onClick={() => solicitarEliminarSemestre(semestre.id)}
                         className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 cursor-pointer transition-colors"
                         title="Eliminar desde este semestre"
                       >
@@ -667,6 +959,15 @@ export default function SimuladorSemestres() {
                     cursosDeEsteSemestre.map((curso) => {
                       const aprobado = aprobadosSimulacion.includes(curso.id);
                       const reqOk = validarPrerrequisitosCurso(curso, semestre.id);
+                      const notaCurso = notasAuto[curso.id];
+                      const esParidadContraria =
+                        (semestre.ciclo === "I" && curso.ciclo % 2 === 0) ||
+                        (semestre.ciclo === "II" && curso.ciclo % 2 === 1);
+                      const cruceDetectado = esParidadContraria
+                        ? (semestre.ciclo === "I"
+                            ? crucesFacultad[curso.id]?.impar?.[0]
+                            : crucesFacultad[curso.id]?.par?.[0])
+                        : null;
 
                       return (
                         <div
@@ -696,7 +997,7 @@ export default function SimuladorSemestres() {
                             <div className={`text-xs font-semibold leading-snug ${isDark ? "text-slate-100" : "text-slate-900"}`}>
                               {curso.nombre}
                             </div>
-                            <div className="flex items-center gap-1.5 text-[10px] font-mono text-slate-400 mt-0.5">
+                            <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono text-slate-400 mt-0.5">
                               <span className="font-bold text-blue-600 dark:text-blue-400">{curso.id}</span>
                               <span>·</span>
                               <span>{curso.creditos} CR</span>
@@ -708,6 +1009,22 @@ export default function SimuladorSemestres() {
                                 </span>
                               )}
                             </div>
+
+                            {semestre.ciclo === "0" && notaCurso?.tipo === "verano" && (
+                              <div className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-300 text-[9.5px] font-bold">
+                                <Sun className="w-2.5 h-2.5 shrink-0" />
+                                <span>{notaCurso.motivo}</span>
+                              </div>
+                            )}
+
+                            {esParidadContraria && (cruceDetectado || notaCurso?.tipo === "cruce") && (
+                              <div className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 text-[9.5px] font-bold">
+                                <Building2 className="w-2.5 h-2.5 shrink-0" />
+                                <span>
+                                  Libre en {cruceDetectado?.escuela || notaCurso?.escuela} (C-{ROMANOS[cruceDetectado?.ciclo || notaCurso?.cicloOtro] || cruceDetectado?.ciclo})
+                                </span>
+                              </div>
+                            )}
                           </div>
 
                           <button
@@ -794,6 +1111,7 @@ export default function SimuladorSemestres() {
           cursosPendientes={cursosPendientes}
           asignacionCursos={asignacionCursos}
           cursosAprobadosReales={cursosAprobadosReales}
+          creditosRealesBase={creditosRealesBase}
           aprobadosSimulacion={aprobadosSimulacion}
           planEstudiosCompleto={planEstudiosCompleto}
           onConfirmarCrear={manejarConfirmarCrearSemestre}
@@ -801,6 +1119,33 @@ export default function SimuladorSemestres() {
           onCerrar={() => setModalAsistente(null)}
         />
       )}
+
+      {/* Modal de Configuración del Simulador Automático UNP */}
+      {modalAutoSimulador && (
+        <ModalAutoSimulador
+          tema={tema}
+          sugerido={sugerido}
+          tieneSimulacionPrevia={semestresSimulados.length > 0}
+          cantidadCursosConCruce={cantidadCursosConCruce}
+          onGenerar={manejarGenerarAutoSimulacion}
+          onCerrar={() => setModalAutoSimulador(false)}
+        />
+      )}
+
+      <ModalConfirmacion
+        abierto={Boolean(confirmacionModal)}
+        tema={tema}
+        titulo={confirmacionModal?.titulo}
+        descripcion={confirmacionModal?.descripcion}
+        textoConfirmar={confirmacionModal?.textoConfirmar}
+        variante={confirmacionModal?.variante || "danger"}
+        onConfirmar={() => {
+          const fn = confirmacionModal?.accion;
+          setConfirmacionModal(null);
+          fn?.();
+        }}
+        onCancelar={() => setConfirmacionModal(null)}
+      />
     </div>
   );
 }
