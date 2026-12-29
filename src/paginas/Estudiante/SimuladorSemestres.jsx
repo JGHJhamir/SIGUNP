@@ -18,7 +18,8 @@ import {
   Sparkles,
   ArrowUpRight,
   Sun,
-  Building2
+  Building2,
+  Lock
 } from "lucide-react";
 import {
   obtenerPlanPorKey,
@@ -409,10 +410,28 @@ export default function SimuladorSemestres() {
     );
   };
 
-  // Puente directo: enviar un semestre simulado al Horario de Matrícula
+  // Validar si un curso cumple TODOS sus prerrequisitos y reqCreditos con la Malla REAL del estudiante
+  const cursoHabilitadoEnMallaReal = (curso) => {
+    if (!curso) return false;
+    if (cursosAprobadosReales.includes(curso.id)) return false;
+    if (curso.reqCreditos > 0 && creditosRealesBase < curso.reqCreditos) return false;
+    return (curso.requisitos || []).every((reqId) => cursosAprobadosReales.includes(reqId));
+  };
+
+  // Puente directo: enviar un semestre simulado al Horario de Matrícula (solo si cumple Malla REAL)
   const manejarEnviarAlHorario = async (semestre) => {
     const cursosDelSem = obtenerCursosDeSemestre(semestre.id);
     if (cursosDelSem.length === 0) return;
+
+    const cursosBloqueadosReales = cursosDelSem.filter((c) => !cursoHabilitadoEnMallaReal(c));
+    if (cursosBloqueadosReales.length > 0) {
+      notificarToast(
+        `No puedes enviar ${semestre.id} al Horario: ${cursosBloqueadosReales.length} ${
+          cursosBloqueadosReales.length === 1 ? "curso aún requiere" : "cursos aún requieren"
+        } aprobar prerrequisitos en tu Malla Curricular real.`
+      );
+      return;
+    }
 
     const storageKey = `horario_semestres_${carreraKey}`;
     let horariosExistentes = {};
@@ -855,6 +874,9 @@ export default function SimuladorSemestres() {
             const totalCreditos = cursosDeEsteSemestre.reduce((sum, c) => sum + c.creditos, 0);
             const excedido = totalCreditos > semestre.limiteCreditos;
             const pctCr = Math.min(100, Math.round((totalCreditos / (semestre.limiteCreditos || 22)) * 100));
+            const cursosPendientesEnMallaReal = cursosDeEsteSemestre.filter((c) => !cursoHabilitadoEnMallaReal(c));
+            const habilitadoParaHorarioReal =
+              cursosDeEsteSemestre.length > 0 && cursosPendientesEnMallaReal.length === 0;
 
             return (
               <div key={semestre.id} className={`rounded-2xl border overflow-hidden flex flex-col ${cardBg}`}>
@@ -898,16 +920,33 @@ export default function SimuladorSemestres() {
                         <button
                           type="button"
                           onClick={() => manejarEnviarAlHorario(semestre)}
-                          title={`Enviar los ${cursosDeEsteSemestre.length} cursos de ${semestre.id} a tu Horario de Matrícula`}
+                          title={
+                            habilitadoParaHorarioReal
+                              ? `Enviar los ${cursosDeEsteSemestre.length} cursos de ${semestre.id} a tu Horario de Matrícula`
+                              : `Bloqueado: aprueba primero los prerrequisitos en tu Malla Curricular real (${cursosPendientesEnMallaReal.length} pendientes)`
+                          }
                           className={`px-2 py-1.5 rounded-lg text-[10.5px] font-bold flex items-center gap-1 cursor-pointer transition-colors ${
-                            isDark
-                              ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
-                              : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                            habilitadoParaHorarioReal
+                              ? isDark
+                                ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+                                : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                              : isDark
+                                ? "bg-white/[0.05] text-slate-500 hover:text-slate-300"
+                                : "bg-slate-200/70 text-slate-500 hover:text-slate-700"
                           }`}
                         >
-                          <Calendar className="w-3 h-3" />
-                          <span className="hidden sm:inline">Horario</span>
-                          <ArrowUpRight className="w-3 h-3" />
+                          {habilitadoParaHorarioReal ? (
+                            <>
+                              <Calendar className="w-3 h-3" />
+                              <span className="hidden sm:inline">Horario</span>
+                              <ArrowUpRight className="w-3 h-3" />
+                            </>
+                          ) : (
+                            <>
+                              <Lock className="w-3 h-3" />
+                              <span className="hidden sm:inline">Horario</span>
+                            </>
+                          )}
                         </button>
                       )}
                       <button
