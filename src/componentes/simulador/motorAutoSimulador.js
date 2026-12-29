@@ -149,7 +149,7 @@ export function generarProyeccionAutomatica({
   const {
     anioInicio = new Date().getFullYear(),
     cicloInicio = "I",
-    limiteCreditos = 22,
+    limiteCreditos = 26,
     incluirVerano = true,
     usarCrucesFacultad = true,
     reemplazarActual = true

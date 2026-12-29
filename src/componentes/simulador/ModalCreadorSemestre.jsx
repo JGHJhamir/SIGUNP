@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   X,
   Calendar,
@@ -19,16 +19,9 @@ import {
 const ROMANOS = { 1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII", 8: "VIII", 9: "IX", 10: "X", 11: "XI", 12: "XII", 13: "XIII", 14: "XIV" };
 
 const OPCIONES_CICLO = [
-  { id: "I", titulo: "Ciclo I", subtitulo: "Mar – Jul", etiqueta: "Regular", icono: BookOpen, creditosSugeridos: 22 },
-  { id: "II", titulo: "Ciclo II", subtitulo: "Ago – Dic", etiqueta: "Regular", icono: Calendar, creditosSugeridos: 22 },
+  { id: "I", titulo: "Ciclo I", subtitulo: "Mar – Jul", etiqueta: "Regular", icono: BookOpen, creditosSugeridos: 26 },
+  { id: "II", titulo: "Ciclo II", subtitulo: "Ago – Dic", etiqueta: "Regular", icono: Calendar, creditosSugeridos: 26 },
   { id: "0", titulo: "Ciclo 0", subtitulo: "Ene – Feb", etiqueta: "Verano", icono: Sun, creditosSugeridos: 11 }
-];
-
-const PRESETS_CREDITOS = [
-  { valor: 11, etiqueta: "Verano" },
-  { valor: 18, etiqueta: "Ligero" },
-  { valor: 22, etiqueta: "Regular" },
-  { valor: 26, etiqueta: "Intensivo" }
 ];
 
 export default function ModalCreadorSemestre({
@@ -41,6 +34,7 @@ export default function ModalCreadorSemestre({
   cursosPendientes = [],
   asignacionCursos = {},
   cursosAprobadosReales = [],
+  creditosRealesBase = 0,
   aprobadosSimulacion = [],
   planEstudiosCompleto = [],
   onConfirmarCrear,
@@ -52,7 +46,21 @@ export default function ModalCreadorSemestre({
 
   const [anio, setAnio] = useState(String(anioInicial || new Date().getFullYear()));
   const [ciclo, setCiclo] = useState(cicloInicial || "I");
-  const [limiteCreditos, setLimiteCreditos] = useState(cicloInicial === "0" ? 11 : 22);
+  const [limiteCreditos, setLimiteCreditos] = useState(() =>
+    esModoCursos && semestreEditando?.limiteCreditos
+      ? Math.min(26, semestreEditando.limiteCreditos)
+      : cicloInicial === "0"
+        ? 11
+        : 26
+  );
+
+  useEffect(() => {
+    const manejarEsc = (e) => {
+      if (e.key === "Escape") onCerrar?.();
+    };
+    window.addEventListener("keydown", manejarEsc);
+    return () => window.removeEventListener("keydown", manejarEsc);
+  }, [onCerrar]);
 
   // Cursos seleccionados en el paso 2
   const [seleccionados, setSeleccionados] = useState(() => {
@@ -66,7 +74,7 @@ export default function ModalCreadorSemestre({
   const [filtroCiclo, setFiltroCiclo] = useState("todos");
 
   const idSemestreActual = esModoCursos ? semestreEditando.id : `${anio}-${ciclo}`;
-  const limiteActual = esModoCursos ? semestreEditando.limiteCreditos : limiteCreditos;
+  const limiteActual = limiteCreditos;
   const yaExiste = !esModoCursos && semestresExistentes.some((s) => s.id === idSemestreActual);
 
   const aniosRapidos = useMemo(() => {
@@ -99,13 +107,27 @@ export default function ModalCreadorSemestre({
       .map((s) => s.id);
   }, [semestresExistentes, idSemestreActual]);
 
-  // Cursos habilitados para este semestre (respetando prerrequisitos y excluyendo asignados en OTROS semestres)
+  // Créditos acumulados antes de este semestre (reales + simulados previos aprobados)
+  const creditosAcumuladosAntes = useMemo(() => {
+    const crSimPrevios = planEstudiosCompleto.reduce((acc, c) => {
+      if (cursosAprobadosReales.includes(c.id)) return acc;
+      const semAsig = asignacionCursos[c.id];
+      if (semAsig && idsSemestresPrevios.includes(semAsig) && aprobadosSimulacion.includes(c.id)) {
+        return acc + (c.creditos || 0);
+      }
+      return acc;
+    }, 0);
+    return creditosRealesBase + crSimPrevios;
+  }, [planEstudiosCompleto, cursosAprobadosReales, asignacionCursos, idsSemestresPrevios, aprobadosSimulacion, creditosRealesBase]);
+
+  // Cursos habilitados para este semestre (respetando prerrequisitos, reqCreditos y excluyendo asignados en OTROS semestres)
   const cursosHabilitados = useMemo(() => {
     return cursosPendientes
       .filter((curso) => {
         const asignadoA = asignacionCursos[curso.id];
         if (asignadoA && asignadoA !== idSemestreActual) return false;
-        if (curso.requisitos.length === 0) return true;
+        if (curso.reqCreditos > 0 && creditosAcumuladosAntes < curso.reqCreditos) return false;
+        if (!curso.requisitos || curso.requisitos.length === 0) return true;
         return curso.requisitos.every((reqId) => {
           if (cursosAprobadosReales.includes(reqId)) return true;
           const semReq = asignacionCursos[reqId];
@@ -120,7 +142,8 @@ export default function ModalCreadorSemestre({
     cursosAprobadosReales,
     idsSemestresPrevios,
     aprobadosSimulacion,
-    mapaDesbloqueo
+    mapaDesbloqueo,
+    creditosAcumuladosAntes
   ]);
 
   const ciclosDisponibles = useMemo(() => {
@@ -160,15 +183,16 @@ export default function ModalCreadorSemestre({
   };
 
   const finalizar = (crearVacio = false) => {
+    const topeSeguro = Math.max(1, Math.min(26, parseInt(limiteCreditos, 10) || 26));
     if (esModoCursos) {
-      onConfirmarCursos(semestreEditando.id, seleccionados);
+      onConfirmarCursos(semestreEditando.id, seleccionados, topeSeguro);
     } else {
       onConfirmarCrear(
         {
           id: idSemestreActual,
           año: String(anio),
           ciclo,
-          limiteCreditos: Math.max(1, Math.min(30, parseInt(limiteCreditos, 10) || 22))
+          limiteCreditos: topeSeguro
         },
         crearVacio ? [] : seleccionados
       );
@@ -352,11 +376,11 @@ export default function ModalCreadorSemestre({
               </div>
             </div>
 
-            {/* Selector de Tope de Créditos (Presets + Stepper) */}
+            {/* Selector de Tope de Créditos (Máx. oficial UNP: 26 CR) */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label className={`text-[11px] font-bold uppercase tracking-wider ${isDark ? "text-slate-400" : "text-slate-500"}`}>
-                  Límite máximo de créditos
+                  Límite de créditos (máx. 26 CR)
                 </label>
                 <div className="flex items-center gap-1.5">
                   <button
@@ -372,36 +396,13 @@ export default function ModalCreadorSemestre({
                   </span>
                   <button
                     type="button"
-                    onClick={() => setLimiteCreditos((v) => Math.min(30, v + 1))}
+                    onClick={() => setLimiteCreditos((v) => Math.min(26, v + 1))}
                     className={`w-7 h-7 rounded-lg border flex items-center justify-center cursor-pointer ${subSurface}`}
                     aria-label="Aumentar créditos"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
                 </div>
-              </div>
-
-              <div className="grid grid-cols-4 gap-1.5">
-                {PRESETS_CREDITOS.map((preset) => {
-                  const activo = limiteCreditos === preset.valor;
-                  return (
-                    <button
-                      key={preset.valor}
-                      type="button"
-                      onClick={() => setLimiteCreditos(preset.valor)}
-                      className={`py-2 px-1.5 rounded-xl border text-center cursor-pointer transition-colors ${
-                        activo
-                          ? "bg-blue-700 border-blue-700 text-white"
-                          : `${subSurface} ${isDark ? "text-slate-300 hover:border-white/20" : "text-slate-700 hover:border-slate-300"}`
-                      }`}
-                    >
-                      <div className="text-xs font-extrabold font-mono">{preset.valor} CR</div>
-                      <div className={`text-[9px] font-medium ${activo ? "text-blue-100" : "text-slate-400"}`}>
-                        {preset.etiqueta}
-                      </div>
-                    </button>
-                  );
-                })}
               </div>
             </div>
 
@@ -420,19 +421,41 @@ export default function ModalCreadorSemestre({
             {/* Barra Viva de Créditos + Buscador + Filtros de Ciclo */}
             <div className={`px-4 sm:px-5 py-3 border-b space-y-2.5 shrink-0 ${isDark ? "border-white/[0.08] bg-[#0e131d]" : "border-slate-200 bg-slate-50/80"}`}>
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center justify-between gap-2 text-xs">
                   <span className={`font-bold ${isDark ? "text-slate-200" : "text-slate-800"}`}>
                     {seleccionados.length} {seleccionados.length === 1 ? "curso seleccionado" : "cursos seleccionados"}
                   </span>
-                  <span className={`font-mono font-extrabold ${
-                    excedido
-                      ? "text-rose-500"
-                      : creditosSeleccionados >= limiteActual * 0.85
-                        ? "text-amber-500"
-                        : "text-blue-600 dark:text-blue-400"
-                  }`}>
-                    {creditosSeleccionados} / {limiteActual} CR
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className={`font-mono font-extrabold ${
+                      excedido
+                        ? "text-rose-500"
+                        : creditosSeleccionados >= limiteActual * 0.85
+                          ? "text-amber-500"
+                          : "text-blue-600 dark:text-blue-400"
+                    }`}>
+                      {creditosSeleccionados} / {limiteActual} CR
+                    </span>
+                    {esModoCursos && (
+                      <div className={`inline-flex items-center rounded-lg border overflow-hidden ${subSurface}`}>
+                        <button
+                          type="button"
+                          onClick={() => setLimiteCreditos((v) => Math.max(6, v - 1))}
+                          aria-label="Reducir tope de créditos"
+                          className="px-1.5 py-0.5 text-slate-400 hover:text-blue-500 cursor-pointer"
+                        >
+                          <Minus className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setLimiteCreditos((v) => Math.min(26, v + 1))}
+                          aria-label="Aumentar tope de créditos"
+                          className="px-1.5 py-0.5 text-slate-400 hover:text-blue-500 cursor-pointer border-l border-white/10"
+                        >
+                          <Plus className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
                 <div className={`w-full h-1.5 rounded-full overflow-hidden ${isDark ? "bg-slate-800" : "bg-slate-200"}`}>
                   <div

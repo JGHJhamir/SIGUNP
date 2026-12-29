@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { X, Sparkles, Sun, Building2, Check, Layers } from "lucide-react";
 
-const TOPES_CREDITOS = [18, 20, 22, 24];
+const LIMITE_OFICIAL_UNP = 26;
 
 export default function ModalAutoSimulador({
   tema,
@@ -17,7 +17,6 @@ export default function ModalAutoSimulador({
 
   const [anioInicio, setAnioInicio] = useState(Number(sugerido?.año) || anioBase);
   const [cicloInicio, setCicloInicio] = useState(sugerido?.ciclo || "0");
-  const [limiteCreditos, setLimiteCreditos] = useState(22);
   const [incluirVerano, setIncluirVerano] = useState(true);
   const [usarCrucesFacultad, setUsarCrucesFacultad] = useState(true);
   const [reemplazarActual, setReemplazarActual] = useState(true);
@@ -30,7 +29,7 @@ export default function ModalAutoSimulador({
     onGenerar({
       anioInicio,
       cicloInicio,
-      limiteCreditos,
+      limiteCreditos: LIMITE_OFICIAL_UNP,
       incluirVerano,
       usarCrucesFacultad,
       reemplazarActual: tieneSimulacionPrevia ? reemplazarActual : true
@@ -94,7 +93,7 @@ export default function ModalAutoSimulador({
               <span>Reglas del motor académico</span>
             </div>
             <p className="opacity-90 leading-relaxed">
-              <strong>Semestre I:</strong> ciclos impares · <strong>Semestre II:</strong> ciclos pares ·{" "}
+              <strong>Semestre I:</strong> ciclos impares · <strong>Semestre II:</strong> ciclos pares (hasta <strong>26 CR</strong> máximo oficial UNP) ·{" "}
               <strong>Verano (0):</strong> 1 solo curso (el más atrasado o el que más cadenas abre). Todo queda editable al finalizar.
             </p>
           </div>
@@ -142,29 +141,6 @@ export default function ModalAutoSimulador({
               </div>
             </div>
           )}
-
-          {/* Tope de créditos */}
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-              Tope de créditos por semestre regular
-            </label>
-            <div className="grid grid-cols-4 gap-1.5">
-              {TOPES_CREDITOS.map((cr) => (
-                <button
-                  key={cr}
-                  type="button"
-                  onClick={() => setLimiteCreditos(cr)}
-                  className={`py-2 rounded-xl border text-xs font-mono font-bold cursor-pointer transition-colors ${
-                    limiteCreditos === cr
-                      ? "bg-blue-700 border-blue-700 text-white"
-                      : `${subSurface} ${isDark ? "text-slate-300 hover:text-white" : "text-slate-700 hover:text-slate-900"}`
-                  }`}
-                >
-                  {cr} CR
-                </button>
-              ))}
-            </div>
-          </div>
 
           {/* Toggles inteligentes */}
           <div className="space-y-2">

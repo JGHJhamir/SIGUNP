@@ -873,7 +873,7 @@ export default function SimuladorSemestres() {
             const cursosDeEsteSemestre = obtenerCursosDeSemestre(semestre.id);
             const totalCreditos = cursosDeEsteSemestre.reduce((sum, c) => sum + c.creditos, 0);
             const excedido = totalCreditos > semestre.limiteCreditos;
-            const pctCr = Math.min(100, Math.round((totalCreditos / (semestre.limiteCreditos || 22)) * 100));
+            const pctCr = Math.min(100, Math.round((totalCreditos / (semestre.limiteCreditos || 26)) * 100));
             const cursosPendientesEnMallaReal = cursosDeEsteSemestre.filter((c) => !cursoHabilitadoEnMallaReal(c));
             const habilitadoParaHorarioReal =
               cursosDeEsteSemestre.length > 0 && cursosPendientesEnMallaReal.length === 0;
